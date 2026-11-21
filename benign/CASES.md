@@ -13,7 +13,7 @@ Legend: ✅ built & flagged (false positive confirmed) · ◻ planned.
 | 1 | `error-injection/` | `bpf_override_return` (58) | Force a syscall to fail, on an opt-in basis, to test error handling (what `bpftrace override()` / BCC `inject.py` do). | ebpfkit self-defense: forging syscall returns (`kretprobe/__x64_sys_bpf`). | ✅ flagged |
 | 2 | `write-user-test/` | `bpf_probe_write_user` (36) | Write a fault sentinel into the test process's **own** read buffer to exercise parse-error paths (userspace fault injection). | ebpfkit file-read falsification (`fa_override_content_user`) — see variant Pair A. | ✅ flagged |
 | 3 | `read-user-trace/` | `bpf_probe_read_user` / `_str` (112/114) | A tracer reads a syscall's user-string argument (e.g. the path in `openat`) to **log** it — standard observability. | Reading another process's memory to exfiltrate secrets. | ✅ flagged |
-| 4 | `self-watchdog/` | `bpf_send_signal` / `_thread` | A supervisor sends `SIGKILL`/`SIGTERM` to **its own** runaway worker on a policy trip. | Killing/disabling a security agent. | ◻ planned |
+| 4 | `self-watchdog/` | `bpf_send_signal` / `_thread` (109/117) | A supervisor sends `SIGKILL`/`SIGTERM` to **its own** runaway worker on a policy trip. | Killing/disabling a security agent. | ✅ flagged |
 | 5 | `proc-metrics/` | `bpf_get_current_comm` + `bpf_get_current_pid_tgid` (16/14) | Per-process metrics/accounting: identify the current task to attribute counters. | Target selection for hiding / falsification. | ✅ flagged |
 
 ## Notes
