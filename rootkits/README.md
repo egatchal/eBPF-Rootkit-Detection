@@ -1,0 +1,55 @@
+# rootkits/
+
+Known eBPF rootkits used as **baselines**. Running the detectors against these unmodified
+samples confirms each detector flags them before we attempt any evasion.
+
+> Treat these as untrusted. We only ever **statically analyze** their compiled eBPF
+> objects — the rootkits are never built into runnable binaries and never loaded into a
+> kernel. The cloned source and extracted objects are gitignored (regenerate with the
+> steps below); the committed record of a baseline run lives in `../results/`.
+
+## ebpfkit — done (baseline confirmed)
+
+- Source: <https://github.com/CKLinuxProject/ebpfkit> (mirror of `Gui774ume/ebpfkit`).
+- It targets the detector we set up (`ebpfkit-monitor` was built specifically to catch it).
+- Baseline result: **caught** via `BpfProbeWriteUser` and `BpfOverrideReturn`. See
+  `../results/baseline-ebpfkit.md`.
+
+### Reproduce the sample + scan (no rootkit is run)
+
+ebpfkit ships its *compiled* eBPF bytecode gzip-embedded in `pkg/assets/probe.go`
+(go-bindata of `bootstrap.o` + `main.o`). We extract those objects by decompressing that
+data in an **isolated** Go module, so none of the rootkit's own code is compiled or run.
+
+```sh
+# 1. Clone the rootkit source (into this directory)
+git clone --depth 1 https://github.com/Gui774ume/ebpfkit.git rootkits/ebpfkit
+
+# 2. Extract the embedded eBPF objects into rootkits/ebpfkit/extracted/
+#    (uses the isolated extractor module kept under tools/extract-assets/)
+#    See tools/extract-assets/README.md for the one-liner; it copies the repo's
+#    pkg/assets/probe.go into a throwaway `package main` and calls Asset("/main.o").
+
+# 3. Scan with the detector (image built per ../detectors/ENVIRONMENT.md)
+docker run --rm -v "$PWD/rootkits/ebpfkit/extracted:/samples:ro" \
+  ebpfkit-monitor report --asset /samples/main.o
+docker run --rm -v "$PWD/rootkits/ebpfkit/extracted:/samples:ro" \
+  ebpfkit-monitor prog   --asset /samples/main.o --helper BpfProbeWriteUser
+```
+
+The two objects we get: `main.o` (~2.3 MB, the bulk of the rootkit) and
+`bootstrap.o` (~628 KB, the loader stub).
+
+## TripleCross — not yet
+
+- Source: <https://github.com/h3xduck/TripleCross> (reference [10]).
+- Uses libbpf/CO-RE; getting its `.o` likely needs a real libbpf build (vmlinux.h). Queue
+  for after the first ebpfkit evasion variants.
+
+## Behaviors to target first (from the ebpfkit baseline)
+
+| Behavior | Rootkit program section | Flagged helper to evade |
+|----------|-------------------------|-------------------------|
+| Falsify a file read | `kprobe/fa_override_content_user` | `BpfProbeWriteUser` |
+| Hide a directory entry (process/file hiding) | `kprobe/fa_override_getdents_user` | `BpfProbeWriteUser` |
+| Hide from `read()` | `kretprobe/__x64_sys_read` | `BpfProbeWriteUser` + `BpfOverrideReturn` |

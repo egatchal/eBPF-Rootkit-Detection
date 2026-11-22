@@ -1,0 +1,170 @@
+Program types report (detected 1 different types):
+  - BpfProgTypeKprobe:
+    * kprobe/vfs_getattr
+    * kprobe/__x64_sys_close
+    * kretprobe/__ia32_compat_sys_open
+    * kprobe/__x64_sys_kill
+    * kretprobe/__x64_sys_newlstat
+    * kretprobe/__ia32_compat_sys_openat
+    * kprobe/__x64_sys_read
+    * kretprobe/__x64_sys_lstat
+    * kretprobe/__x64_sys_openat
+    * kprobe/__x64_sys_unlinkat
+    * kretprobe/__x64_sys_stat
+    * kretprobe/__x64_sys_open
+    * kprobe/__x64_sys_unlink
+    * kretprobe/__x64_sys_fstat
+    * kprobe/__x64_sys_signal
+    * kretprobe/__x64_sys_read
+    * kretprobe/vfs_read
+    * kprobe/__x64_sys_finit_module
+    * kprobe/vfs_open
+    * kretprobe/__x64_sys_getdents64
+    * kprobe/__x64_sys_getdents64
+
+
+eBPF helpers report (detected 21 different helpers):
+  - BpfOverrideReturn:
+    * kretprobe/__x64_sys_open: 1
+    * kprobe/__x64_sys_signal: 1
+    * kprobe/__x64_sys_read: 1
+    * kretprobe/__x64_sys_stat: 1
+    * kprobe/__x64_sys_unlink: 256
+    * kretprobe/__x64_sys_fstat: 1
+    * kretprobe/__x64_sys_openat: 1
+    * kprobe/__x64_sys_unlinkat: 256
+    * kprobe/__x64_sys_kill: 1
+    * kretprobe/__ia32_compat_sys_openat: 1
+    * kretprobe/__ia32_compat_sys_open: 1
+    * kprobe/__x64_sys_finit_module: 1
+    * kretprobe/__x64_sys_newlstat: 1
+    * kretprobe/__x64_sys_lstat: 1
+    * kretprobe/__x64_sys_read: 2
+  - BpfProbeRead:
+    * kprobe/vfs_getattr: 106
+    * kprobe/__x64_sys_close: 1
+    * kprobe/__x64_sys_signal: 1
+    * kprobe/vfs_open: 106
+    * kprobe/__x64_sys_unlink: 1
+    * kprobe/__x64_sys_read: 2
+    * kprobe/__x64_sys_unlinkat: 2
+    * kprobe/__x64_sys_kill: 1
+    * kprobe/__x64_sys_getdents64: 2
+  - BpfGetCurrentComm:
+    * kprobe/vfs_open: 15
+    * kprobe/vfs_getattr: 15
+  - BpfGetCurrentPidTgid:
+    * kprobe/__x64_sys_close: 1
+    * kretprobe/__x64_sys_open: 1
+    * kretprobe/__x64_sys_newlstat: 1
+    * kretprobe/__x64_sys_fstat: 1
+    * kretprobe/__x64_sys_openat: 1
+    * kretprobe/__x64_sys_lstat: 1
+    * kprobe/vfs_getattr: 1
+    * kretprobe/__x64_sys_getdents64: 1
+    * kretprobe/__ia32_compat_sys_open: 1
+    * kretprobe/__x64_sys_read: 1
+    * kretprobe/vfs_read: 1
+    * kretprobe/__x64_sys_stat: 1
+    * kprobe/vfs_open: 1
+    * kretprobe/__ia32_compat_sys_openat: 1
+    * kprobe/__x64_sys_getdents64: 1
+    * kprobe/__x64_sys_read: 1
+  - BpfMapUpdateElem:
+    * kprobe/__x64_sys_read: 1
+    * kretprobe/__x64_sys_openat: 1
+    * kretprobe/__x64_sys_lstat: 1
+    * kprobe/vfs_open: 1
+    * kretprobe/__x64_sys_open: 1
+    * kprobe/vfs_getattr: 1
+    * kretprobe/__x64_sys_newlstat: 1
+    * kretprobe/__ia32_compat_sys_open: 1
+    * kretprobe/__x64_sys_stat: 1
+    * kretprobe/__ia32_compat_sys_openat: 1
+    * kprobe/__x64_sys_getdents64: 1
+    * kretprobe/__x64_sys_fstat: 1
+  - BpfTailCall:
+    * kretprobe/__x64_sys_getdents64: 1
+    * kretprobe/vfs_read: 1
+  - BpfMapDeleteElem:
+    * kprobe/__x64_sys_close: 3
+  - BpfMapLookupElem:
+    * kprobe/vfs_open: 15
+    * kprobe/__x64_sys_read: 1
+    * kretprobe/__x64_sys_stat: 1
+    * kretprobe/__x64_sys_getdents64: 1
+    * kretprobe/__x64_sys_newlstat: 1
+    * kretprobe/__x64_sys_lstat: 1
+    * kretprobe/__ia32_compat_sys_openat: 1
+    * kprobe/__x64_sys_getdents64: 1
+    * kretprobe/__ia32_compat_sys_open: 1
+    * kretprobe/__x64_sys_openat: 1
+    * kretprobe/__x64_sys_open: 1
+    * kprobe/vfs_getattr: 15
+    * kretprobe/__x64_sys_fstat: 1
+    * kretprobe/__x64_sys_read: 4
+    * kretprobe/vfs_read: 2
+  - BpfProbeReadStr:
+    * kprobe/vfs_open: 30
+    * kprobe/vfs_getattr: 30
+    * kprobe/__x64_sys_unlink: 1
+    * kprobe/__x64_sys_unlinkat: 1
+
+
+Map types report (detected 5 different types):
+  - BpfMapTypeProgArray:
+    * fa_progs
+      + kretprobe/__x64_sys_getdents64: 1
+      + kretprobe/vfs_read: 1
+    * xdp_progs
+    * tc_progs
+  - BpfMapTypeLruHash:
+    * fa_fd_actions
+      + kprobe/vfs_getattr: 1
+      + kretprobe/__ia32_compat_sys_openat: 1
+      + kretprobe/__ia32_compat_sys_open: 1
+      + kretprobe/__x64_sys_openat: 1
+      + kretprobe/__x64_sys_read: 1
+      + kretprobe/vfs_read: 1
+      + kretprobe/__x64_sys_newlstat: 1
+      + kprobe/__x64_sys_close: 1
+      + kretprobe/__x64_sys_fstat: 1
+      + kprobe/vfs_open: 1
+      + kretprobe/__x64_sys_open: 1
+      + kretprobe/__x64_sys_stat: 1
+      + kprobe/__x64_sys_read: 1
+      + kretprobe/__x64_sys_lstat: 1
+    * tcp_ip_scan_key
+    * network_scans
+    * fa_getdents
+      + kprobe/__x64_sys_close: 1
+      + kprobe/__x64_sys_getdents64: 1
+      + kretprobe/__x64_sys_getdents64: 1
+    * fa_fd_attrs
+      + kprobe/__x64_sys_close: 1
+      + kprobe/__x64_sys_read: 1
+      + kretprobe/__ia32_compat_sys_open: 1
+      + kretprobe/__x64_sys_openat: 1
+      + kretprobe/__x64_sys_read: 1
+      + kretprobe/__x64_sys_stat: 1
+      + kretprobe/__x64_sys_newlstat: 1
+      + kprobe/__x64_sys_getdents64: 1
+      + kretprobe/__x64_sys_fstat: 1
+      + kretprobe/__x64_sys_lstat: 1
+      + kretprobe/vfs_read: 1
+      + kretprobe/__x64_sys_open: 1
+      + kretprobe/__ia32_compat_sys_openat: 1
+    * arp_cache
+    * arp_ip_scan_key
+  - BpfMapTypePercpuArray:
+    * raw_packets
+  - BpfMapTypeArray:
+    * network_flow_keys
+    * network_flow_next_key
+    * fa_kmsgs
+  - BpfMapTypeHash:
+    * fa_path_attrs
+      + kprobe/vfs_open: 15
+      + kprobe/vfs_getattr: 15
+    * fa_fd_contents
+      + kretprobe/__x64_sys_read: 2
