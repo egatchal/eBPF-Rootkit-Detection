@@ -1,0 +1,532 @@
+Program types report (detected 4 different types):
+  - BpfProgTypeKprobe:
+    * uprobe/SQLDBQueryContext
+    * kretprobe/__ia32_compat_sys_openat
+    * kretprobe/__x64_sys_pipe
+    * kprobe/__ia32_compat_sys_openat
+    * kprobe/fa_override_content_user
+    * kretprobe/__x64_sys_bpf
+    * kprobe/bpf_map_new_fd
+    * kprobe/__x64_sys_pipe
+    * uprobe/plain_crypt_verify
+    * kretprobe/__x64_sys_getdents64
+    * kprobe/__x64_sys_read
+    * kprobe/fa_kmsg_user
+    * kretprobe/__x64_sys_openat
+    * kprobe/__x64_sys_openat
+    * kprobe/__ia32_compat_sys_open
+    * kprobe/__x64_sys_dup3
+    * kprobe/__x64_sys_close
+    * uprobe/SQLiteConnQuery
+    * kretprobe/__x64_sys_pipe2
+    * kretprobe/__ia32_compat_sys_open
+    * kretprobe/__x64_sys_read
+    * kprobe/__x64_sys_pipe2
+    * kprobe/fa_fill_with_zero_user
+    * kprobe/__x64_sys_dup2
+    * kprobe/fa_override_getdents_user
+    * kprobe/__x64_sys_open
+    * kretprobe/__x64_sys_open
+    * kprobe/__x64_sys_bpf
+    * uprobe/md5_crypt_verify
+    * kprobe/security_bprm_committed_creds
+    * kprobe/do_exit
+    * kprobe/bpf_prog_kallsyms_add
+    * uprobe/ParseNormalizedNamed
+  - BpfProgTypeTracepoint:
+    * tracepoint/raw_syscalls/newfstatat
+    * tracepoint/raw_syscalls/sys_exit
+    * tracepoint/raw_syscalls/sys_enter
+    * tracepoint/sched/sched_process_fork
+  - BpfProgTypeXdp:
+    * xdp/ingress/syn_loop
+    * xdp/ingress/add_fs_watch
+    * xdp/ingress/del_fs_watch
+    * xdp/ingress/put_doc_img
+    * xdp/ingress/del_pg_role
+    * xdp/ingress/get_net_sca
+    * xdp/ingress
+    * xdp/ingress/del_pipe_prog
+    * xdp/ingress/get_net_dis
+    * xdp/ingress/arp_monitoring
+    * xdp/ingress/handle_dns_resp
+    * xdp/ingress/put_pipe_prog
+    * xdp/ingress_dispatch
+    * xdp/ingress/del_doc_img
+    * xdp/ingress/http_action
+    * xdp/ingress/put_pg_role
+  - BpfProgTypeSchedCls:
+    * classifier/egress_dispatch
+    * classifier/egress
+
+
+eBPF helpers report (detected 55 different helpers):
+  - BpfGetPrandomU32:
+    * uprobe/plain_crypt_verify: 4
+    * xdp/ingress/put_pipe_prog: 1
+    * kretprobe/__x64_sys_pipe: 2
+    * uprobe/ParseNormalizedNamed: 4
+    * kretprobe/__x64_sys_pipe2: 2
+    * kretprobe/__x64_sys_read: 401
+    * uprobe/md5_crypt_verify: 4
+  - BpfMapUpdateElem:
+    * xdp/ingress/syn_loop: 4
+    * kprobe/__x64_sys_openat: 1
+    * classifier/egress: 2
+    * uprobe/SQLDBQueryContext: 1
+    * kretprobe/__ia32_compat_sys_openat: 1
+    * uprobe/ParseNormalizedNamed: 3
+    * kretprobe/__x64_sys_openat: 1
+    * uprobe/md5_crypt_verify: 2
+    * kprobe/__x64_sys_pipe: 1
+    * kprobe/__x64_sys_dup2: 1
+    * xdp/ingress: 2
+    * kretprobe/__x64_sys_pipe2: 2
+    * classifier/egress_dispatch: 1
+    * kretprobe/__ia32_compat_sys_open: 1
+    * kprobe/__x64_sys_read: 1
+    * kretprobe/__x64_sys_bpf: 1
+    * kprobe/__ia32_compat_sys_open: 1
+    * kprobe/__x64_sys_bpf: 1
+    * xdp/ingress/put_doc_img: 1
+    * kprobe/__ia32_compat_sys_openat: 1
+    * kprobe/__x64_sys_pipe2: 1
+    * xdp/ingress/put_pipe_prog: 2
+    * kretprobe/__x64_sys_open: 1
+    * kretprobe/__x64_sys_read: 102
+    * kretprobe/__x64_sys_pipe: 2
+    * xdp/ingress/arp_monitoring: 3
+    * xdp/ingress/get_net_sca: 7
+    * xdp/ingress_dispatch: 1
+    * kprobe/__x64_sys_dup3: 1
+    * kprobe/__x64_sys_open: 1
+    * xdp/ingress/put_pg_role: 1
+    * xdp/ingress/add_fs_watch: 1
+    * uprobe/plain_crypt_verify: 2
+    * kprobe/security_bprm_committed_creds: 1
+    * tracepoint/sched/sched_process_fork: 1
+    * xdp/ingress/get_net_dis: 1
+  - BpfMapDeleteElem:
+    * uprobe/SQLiteConnQuery: 1
+    * xdp/ingress: 2
+    * kretprobe/__x64_sys_open: 1
+    * kretprobe/__ia32_compat_sys_openat: 1
+    * classifier/egress: 2
+    * xdp/ingress/syn_loop: 5
+    * kprobe/do_exit: 2
+    * xdp/ingress/del_doc_img: 1
+    * kretprobe/__ia32_compat_sys_open: 1
+    * kretprobe/__x64_sys_read: 1
+    * xdp/ingress/del_pg_role: 1
+    * xdp/ingress/arp_monitoring: 3
+    * xdp/ingress/get_net_sca: 5
+    * kretprobe/__x64_sys_openat: 1
+    * kprobe/__x64_sys_close: 1
+    * kretprobe/__x64_sys_bpf: 1
+    * xdp/ingress/del_pipe_prog: 2
+    * classifier/egress_dispatch: 1
+    * xdp/ingress/del_fs_watch: 1
+  - BpfTailCall:
+    * xdp/ingress/add_fs_watch: 1
+    * xdp/ingress/put_doc_img: 1
+    * xdp/ingress/del_doc_img: 1
+    * xdp/ingress/get_net_dis: 1
+    * kprobe/fa_override_getdents_user: 1
+    * xdp/ingress/del_pg_role: 1
+    * xdp/ingress/del_pipe_prog: 1
+    * xdp/ingress/put_pg_role: 1
+    * xdp/ingress/del_fs_watch: 1
+    * xdp/ingress/put_pipe_prog: 1
+    * xdp/ingress: 1
+    * classifier/egress: 1
+    * kprobe/fa_kmsg_user: 1
+    * tracepoint/raw_syscalls/sys_enter: 1
+    * tracepoint/raw_syscalls/sys_exit: 1
+    * xdp/ingress/get_net_sca: 1
+    * xdp/ingress_dispatch: 1
+  - BpfProbeRead:
+    * kretprobe/__x64_sys_pipe2: 2
+    * uprobe/md5_crypt_verify: 1
+    * kretprobe/__ia32_compat_sys_openat: 1
+    * kprobe/__x64_sys_dup2: 2
+    * kretprobe/__x64_sys_bpf: 5
+    * kprobe/bpf_map_new_fd: 1
+    * uprobe/plain_crypt_verify: 1
+    * tracepoint/raw_syscalls/newfstatat: 1
+    * tracepoint/raw_syscalls/sys_exit: 1
+    * kprobe/__x64_sys_bpf: 3
+    * tracepoint/raw_syscalls/sys_enter: 1
+    * kretprobe/__x64_sys_read: 106
+    * kprobe/__ia32_compat_sys_openat: 9
+    * kprobe/__x64_sys_pipe: 1
+    * kretprobe/__ia32_compat_sys_open: 1
+    * kprobe/__x64_sys_read: 7
+    * kprobe/fa_override_getdents_user: 75
+    * kprobe/__ia32_compat_sys_open: 8
+    * tracepoint/sched/sched_process_fork: 1
+    * kprobe/__x64_sys_close: 2
+    * uprobe/SQLDBQueryContext: 512
+    * kprobe/__x64_sys_openat: 9
+    * kretprobe/__x64_sys_openat: 1
+    * kretprobe/__x64_sys_open: 1
+    * kretprobe/__x64_sys_pipe: 2
+    * uprobe/ParseNormalizedNamed: 2
+    * kprobe/__x64_sys_open: 8
+    * kprobe/bpf_prog_kallsyms_add: 2
+    * kprobe/__x64_sys_pipe2: 1
+    * kprobe/__x64_sys_dup3: 2
+    * kprobe/fa_kmsg_user: 1
+  - BpfGetCurrentComm:
+    * kprobe/security_bprm_committed_creds: 1
+    * kretprobe/__x64_sys_read: 1
+  - BpfGetCurrentTask:
+    * kprobe/__ia32_compat_sys_openat: 1
+    * kprobe/__x64_sys_openat: 1
+    * kprobe/__x64_sys_open: 1
+    * kprobe/__ia32_compat_sys_open: 1
+  - BpfSkbLoadBytes:
+    * classifier/egress_dispatch: 260
+  - BpfSkbStoreBytes:
+    * classifier/egress_dispatch: 1
+  - BpfGetCurrentPidTgid:
+    * kprobe/bpf_map_new_fd: 1
+    * kprobe/__x64_sys_bpf: 1
+    * kretprobe/__x64_sys_read: 2
+    * kprobe/__x64_sys_openat: 1
+    * kprobe/__ia32_compat_sys_open: 1
+    * uprobe/SQLiteConnQuery: 1
+    * kprobe/__x64_sys_dup2: 1
+    * kretprobe/__x64_sys_pipe2: 2
+    * kretprobe/__x64_sys_pipe: 2
+    * kprobe/do_exit: 1
+    * kprobe/fa_kmsg_user: 1
+    * kretprobe/__x64_sys_open: 2
+    * kretprobe/__ia32_compat_sys_open: 2
+    * kprobe/security_bprm_committed_creds: 1
+    * kprobe/fa_fill_with_zero_user: 1
+    * kretprobe/__x64_sys_openat: 2
+    * kprobe/fa_override_getdents_user: 1
+    * kprobe/__x64_sys_close: 1
+    * kprobe/__ia32_compat_sys_openat: 1
+    * kretprobe/__x64_sys_bpf: 1
+    * kprobe/__x64_sys_dup3: 1
+    * kprobe/__x64_sys_open: 1
+    * tracepoint/sched/sched_process_fork: 1
+    * kprobe/__x64_sys_read: 1
+    * kprobe/__x64_sys_pipe: 1
+    * kprobe/fa_override_content_user: 1
+    * kprobe/__x64_sys_pipe2: 1
+    * kretprobe/__x64_sys_getdents64: 1
+    * kretprobe/__ia32_compat_sys_openat: 2
+    * kprobe/bpf_prog_kallsyms_add: 1
+    * uprobe/SQLDBQueryContext: 1
+  - BpfProbeReadStr:
+    * kprobe/fa_override_getdents_user: 25
+    * kprobe/__ia32_compat_sys_open: 2
+    * kretprobe/__x64_sys_read: 102
+    * uprobe/md5_crypt_verify: 2
+    * uprobe/plain_crypt_verify: 2
+    * tracepoint/raw_syscalls/newfstatat: 2
+    * kprobe/__ia32_compat_sys_openat: 2
+    * uprobe/ParseNormalizedNamed: 2
+    * kprobe/__x64_sys_openat: 2
+    * kprobe/__x64_sys_open: 2
+  - BpfTracePrintk:
+    * xdp/ingress/arp_monitoring: 1
+    * kprobe/bpf_map_new_fd: 2
+    * xdp/ingress/get_net_sca: 1
+    * xdp/ingress/syn_loop: 3
+    * kprobe/bpf_prog_kallsyms_add: 3
+  - BpfXdpAdjustTail:
+    * xdp/ingress/get_net_sca: 2
+    * xdp/ingress/http_action: 1
+  - BpfMapLookupElem:
+    * xdp/ingress/add_fs_watch: 1
+    * uprobe/md5_crypt_verify: 9
+    * kprobe/fa_override_content_user: 3
+    * kretprobe/__x64_sys_pipe: 2
+    * classifier/egress: 4
+    * kprobe/fa_kmsg_user: 3
+    * kretprobe/__x64_sys_open: 1
+    * kprobe/__x64_sys_close: 1
+    * kretprobe/__x64_sys_bpf: 11
+    * kprobe/bpf_map_new_fd: 1
+    * kprobe/bpf_prog_kallsyms_add: 1
+    * xdp/ingress/handle_dns_resp: 1
+    * xdp/ingress/put_doc_img: 1
+    * uprobe/ParseNormalizedNamed: 72
+    * xdp/ingress/arp_monitoring: 6
+    * kprobe/__ia32_compat_sys_open: 1
+    * kretprobe/__ia32_compat_sys_open: 1
+    * uprobe/SQLDBQueryContext: 3
+    * kretprobe/__x64_sys_getdents64: 1
+    * xdp/ingress: 4
+    * kprobe/__x64_sys_dup3: 1
+    * xdp/ingress/http_action: 1
+    * kprobe/security_bprm_committed_creds: 2
+    * xdp/ingress/get_net_dis: 34
+    * classifier/egress_dispatch: 6
+    * kprobe/__ia32_compat_sys_openat: 1
+    * xdp/ingress/put_pipe_prog: 1
+    * kprobe/fa_override_getdents_user: 1
+    * kretprobe/__x64_sys_pipe2: 2
+    * kprobe/__x64_sys_openat: 1
+    * kprobe/__x64_sys_open: 1
+    * kretprobe/__x64_sys_read: 12
+    * uprobe/plain_crypt_verify: 8
+    * xdp/ingress/get_net_sca: 14
+    * uprobe/SQLiteConnQuery: 1
+    * kprobe/fa_fill_with_zero_user: 2
+    * kretprobe/__ia32_compat_sys_openat: 1
+    * xdp/ingress/del_pipe_prog: 1
+    * xdp/ingress_dispatch: 2
+    * kprobe/__x64_sys_read: 1
+    * tracepoint/raw_syscalls/newfstatat: 1
+    * kprobe/__x64_sys_dup2: 1
+    * xdp/ingress/syn_loop: 10
+    * kretprobe/__x64_sys_openat: 1
+    * tracepoint/sched/sched_process_fork: 1
+  - BpfOverrideReturn:
+    * kretprobe/__x64_sys_read: 2
+    * kretprobe/__x64_sys_getdents64: 1
+    * kretprobe/__x64_sys_bpf: 1
+  - BpfCsumDiff:
+    * xdp/ingress/get_net_sca: 2
+    * xdp/ingress/http_action: 1
+  - BpfProbeWriteUser:
+    * kretprobe/__x64_sys_read: 3
+    * uprobe/md5_crypt_verify: 1
+    * tracepoint/raw_syscalls/newfstatat: 1
+    * uprobe/SQLDBQueryContext: 513
+    * kprobe/fa_override_content_user: 64
+    * kprobe/fa_override_getdents_user: 775
+    * kprobe/fa_kmsg_user: 1
+    * uprobe/SQLiteConnQuery: 512
+    * kprobe/fa_fill_with_zero_user: 256
+    * uprobe/ParseNormalizedNamed: 63
+    * kretprobe/__x64_sys_bpf: 4
+
+
+Map types report (detected 6 different types):
+  - BpfMapTypeArray:
+    * postgres_list_cursor
+      + uprobe/md5_crypt_verify: 1
+      + uprobe/plain_crypt_verify: 1
+    * fa_kmsgs
+      + kprobe/fa_kmsg_user: 1
+    * network_flow_keys
+      + xdp/ingress/get_net_dis: 15
+      + xdp/ingress/arp_monitoring: 3
+      + xdp/ingress/get_net_sca: 6
+      + xdp/ingress: 3
+      + classifier/egress: 3
+      + xdp/ingress/syn_loop: 6
+    * network_flow_next_key
+      + xdp/ingress/arp_monitoring: 1
+      + xdp/ingress/get_net_sca: 2
+      + xdp/ingress: 1
+      + classifier/egress: 1
+      + xdp/ingress/syn_loop: 2
+    * dedicated_watch_keys
+      + uprobe/md5_crypt_verify: 1
+      + uprobe/plain_crypt_verify: 1
+      + uprobe/ParseNormalizedNamed: 1
+      + xdp/ingress/get_net_dis: 1
+    * image_list_cursor
+      + uprobe/ParseNormalizedNamed: 1
+    * bpf_next_id
+      + kretprobe/__x64_sys_bpf: 5
+  - BpfMapTypeLruHash:
+    * pid_with_piped_stdin
+      + kprobe/__x64_sys_dup2: 1
+      + kprobe/do_exit: 1
+      + kprobe/__x64_sys_dup3: 1
+      + kretprobe/__x64_sys_read: 2
+    * watched_fds
+      + kretprobe/__ia32_compat_sys_openat: 1
+      + kretprobe/__x64_sys_openat: 1
+      + kretprobe/__x64_sys_open: 1
+      + kretprobe/__ia32_compat_sys_open: 1
+      + kprobe/__x64_sys_read: 1
+      + kprobe/__x64_sys_close: 2
+    * tcp_ip_scan_key
+      + xdp/ingress/get_net_sca: 1
+      + xdp/ingress/syn_loop: 2
+    * network_flows
+      + xdp/ingress/get_net_sca: 8
+      + xdp/ingress: 4
+      + classifier/egress: 4
+      + xdp/ingress/syn_loop: 8
+      + xdp/ingress/get_net_dis: 15
+      + xdp/ingress/arp_monitoring: 4
+    * open_cache
+      + kretprobe/__x64_sys_open: 2
+      + kprobe/__ia32_compat_sys_open: 1
+      + kretprobe/__ia32_compat_sys_open: 2
+      + kprobe/__ia32_compat_sys_openat: 1
+      + kretprobe/__ia32_compat_sys_openat: 2
+      + kprobe/__x64_sys_openat: 1
+      + kprobe/__x64_sys_open: 1
+      + kretprobe/__x64_sys_openat: 2
+    * arp_ip_scan_key
+      + xdp/ingress/arp_monitoring: 2
+      + xdp/ingress/get_net_sca: 1
+    * query_override
+      + uprobe/SQLDBQueryContext: 2
+      + uprobe/SQLiteConnQuery: 2
+    * piped_progs
+      + kretprobe/__x64_sys_read: 1
+      + xdp/ingress/put_pipe_prog: 1
+      + xdp/ingress/del_pipe_prog: 1
+    * comm_prog_key
+      + kretprobe/__x64_sys_read: 2
+      + xdp/ingress/put_pipe_prog: 1
+      + xdp/ingress/del_pipe_prog: 2
+    * pipelines
+      + kretprobe/__x64_sys_pipe: 1
+      + kretprobe/__x64_sys_pipe2: 1
+      + kretprobe/__x64_sys_read: 1
+    * pipe_writers
+      + kprobe/__x64_sys_dup2: 1
+      + kprobe/__x64_sys_dup3: 1
+      + kprobe/security_bprm_committed_creds: 2
+      + kretprobe/__x64_sys_read: 2
+    * image_cache
+      + uprobe/ParseNormalizedNamed: 2
+    * piped_data_backup
+      + kretprobe/__x64_sys_read: 2
+    * read_cache
+      + kretprobe/__x64_sys_read: 2
+      + kprobe/__x64_sys_read: 1
+    * network_scans
+      + xdp/ingress/arp_monitoring: 1
+      + xdp/ingress/get_net_sca: 4
+      + xdp/ingress/syn_loop: 1
+    * arp_cache
+      + xdp/ingress/get_net_sca: 2
+      + xdp/ingress/arp_monitoring: 1
+    * dns_table
+      + classifier/egress_dispatch: 1
+    * fa_fd_attrs
+      + kprobe/fa_override_content_user: 1
+      + kprobe/fa_fill_with_zero_user: 1
+      + kprobe/fa_kmsg_user: 1
+    * fa_fd_actions
+      + kprobe/fa_override_content_user: 1
+      + kprobe/fa_fill_with_zero_user: 1
+      + kprobe/fa_kmsg_user: 1
+    * pipe_ctx
+      + kretprobe/__x64_sys_pipe2: 1
+      + kprobe/__x64_sys_pipe2: 1
+      + kprobe/__x64_sys_pipe: 1
+      + kretprobe/__x64_sys_pipe: 1
+    * postgres_cache
+      + uprobe/md5_crypt_verify: 1
+      + uprobe/plain_crypt_verify: 1
+    * pid_pipe_tokens
+      + kprobe/security_bprm_committed_creds: 1
+      + tracepoint/sched/sched_process_fork: 2
+      + kretprobe/__x64_sys_pipe: 2
+      + kprobe/__x64_sys_dup2: 1
+      + kretprobe/__x64_sys_pipe2: 2
+      + kprobe/do_exit: 1
+      + kprobe/__x64_sys_dup3: 1
+    * fa_getdents
+      + kretprobe/__x64_sys_getdents64: 1
+      + kprobe/fa_override_getdents_user: 1
+    * bpf_cache
+      + kretprobe/__x64_sys_bpf: 2
+      + kprobe/bpf_map_new_fd: 1
+      + kprobe/__x64_sys_bpf: 1
+      + kprobe/bpf_prog_kallsyms_add: 1
+    * http_responses
+      + classifier/egress_dispatch: 2
+      + xdp/ingress_dispatch: 1
+    * postgres_roles
+      + uprobe/md5_crypt_verify: 1
+      + xdp/ingress/del_pg_role: 1
+      + xdp/ingress/put_pg_role: 1
+    * fs_watches
+      + kretprobe/__x64_sys_read: 102
+      + kprobe/__ia32_compat_sys_openat: 1
+      + kprobe/__x64_sys_openat: 1
+      + kprobe/__x64_sys_open: 1
+      + xdp/ingress/add_fs_watch: 1
+      + xdp/ingress/del_fs_watch: 1
+      + uprobe/md5_crypt_verify: 5
+      + uprobe/plain_crypt_verify: 5
+      + uprobe/ParseNormalizedNamed: 5
+      + xdp/ingress/get_net_dis: 3
+      + kprobe/__ia32_compat_sys_open: 1
+      + classifier/egress_dispatch: 1
+    * dns_request_cache
+      + xdp/ingress/handle_dns_resp: 1
+      + classifier/egress_dispatch: 1
+  - BpfMapTypeProgArray:
+    * sys_enter_progs
+      + tracepoint/raw_syscalls/sys_enter: 1
+    * sys_exit_progs
+      + tracepoint/raw_syscalls/sys_exit: 1
+    * tc_progs
+      + classifier/egress: 1
+    * xdp_progs
+      + xdp/ingress/put_doc_img: 1
+      + xdp/ingress/get_net_sca: 1
+      + xdp/ingress: 3
+      + xdp/ingress_dispatch: 3
+      + xdp/ingress/get_net_dis: 1
+      + xdp/ingress/put_pipe_prog: 1
+      + xdp/ingress/del_pg_role: 1
+      + xdp/ingress/del_pipe_prog: 1
+      + xdp/ingress/del_doc_img: 1
+      + xdp/ingress/put_pg_role: 1
+      + xdp/ingress/add_fs_watch: 1
+      + xdp/ingress/del_fs_watch: 1
+    * fa_progs
+      + kprobe/fa_override_getdents_user: 1
+      + kprobe/fa_kmsg_user: 1
+  - BpfMapTypeHash:
+    * fa_path_attrs
+    * http_routes
+      + xdp/ingress/http_action: 1
+      + xdp/ingress_dispatch: 1
+    * fa_fd_contents
+      + kprobe/fa_override_content_user: 1
+    * http_resp_pattern
+      + classifier/egress_dispatch: 1
+    * bpf_programs
+      + kretprobe/__x64_sys_bpf: 3
+    * query_override_pattern
+      + uprobe/SQLDBQueryContext: 1
+    * bpf_maps
+      + kretprobe/__x64_sys_bpf: 3
+  - BpfMapTypePercpuArray:
+    * piped_data_backup_gen
+      + kretprobe/__x64_sys_read: 1
+    * dns_name_gen
+      + classifier/egress_dispatch: 1
+    * image_override_gen
+      + xdp/ingress/put_doc_img: 1
+    * raw_packets
+      + xdp/ingress/get_net_sca: 2
+    * http_resp_gen
+      + classifier/egress_dispatch: 1
+    * http_response_gen
+      + xdp/ingress_dispatch: 1
+    * fs_watch_gen
+      + kretprobe/__x64_sys_read: 1
+      + uprobe/md5_crypt_verify: 2
+      + uprobe/plain_crypt_verify: 2
+      + uprobe/ParseNormalizedNamed: 2
+      + xdp/ingress/get_net_dis: 1
+      + xdp/ingress/add_fs_watch: 1
+    * piped_progs_gen
+      + xdp/ingress/put_pipe_prog: 1
+    * query_override_gen
+      + uprobe/SQLDBQueryContext: 1
+  - BpfMapTypeLpmTrie:
+    * image_override
+      + tracepoint/raw_syscalls/newfstatat: 1
+      + xdp/ingress/put_doc_img: 1
+      + uprobe/ParseNormalizedNamed: 64
+      + xdp/ingress/del_doc_img: 1

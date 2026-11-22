@@ -1,0 +1,29 @@
+# Build artifacts
+*.o
+*.ll
+*.bc
+*.so
+*.a
+*.out
+vmlinux.h
+
+# eBPF / BPF CO-RE skeletons
+*.skel.h
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Logs / local results scratch
+*.log
+tmp/
+scratch/
+
+# Keep the known-positive detector fixture (overrides *.o above)
+!detectors/fixtures/demo.bpf.o
+
+# Cloned rootkit source + extracted bytecode (regenerate via rootkits/README.md).
+# Do not commit a whole rootkit; the saved detector reports in results/ are the record.
+rootkits/ebpfkit/
