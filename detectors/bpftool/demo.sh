@@ -14,6 +14,18 @@
 # Requires: Docker running (Docker Desktop on Windows shares the WSL2 kernel).
 set -euo pipefail
 
+export MSYS_NO_PATHCONV=1   # keep MSYS/Git-Bash from mangling container paths
+
+# Host path for `docker -v`: Windows path under MSYS/Git-Bash, POSIX elsewhere.
+# Same translation the top-level demo.sh uses, so this runs in Docker from any
+# shell (Git-Bash, WSL, native Linux) — not only from inside WSL.
+hostpath() {
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) (cd "$1" && pwd -W) ;;
+    *)                    (cd "$1" && pwd)    ;;
+  esac
+}
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 default_sample="$here/../../benign/write-user-test/src/self_write_test.bpf.o"
 obj="${1:-$default_sample}"
@@ -23,7 +35,7 @@ if [ ! -f "$obj" ]; then
   echo "   (compile a benign case first, e.g. in benign/write-user-test/src/)" >&2
   exit 1
 fi
-objdir="$(cd "$(dirname "$obj")" && pwd)"
+objdir="$(hostpath "$(dirname "$obj")")"
 objname="$(basename "$obj")"
 
 if ! docker image inspect bpftool-detector >/dev/null 2>&1; then
