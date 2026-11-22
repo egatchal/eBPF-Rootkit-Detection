@@ -31,11 +31,29 @@ The `--load` form reuses the `bpftool` detector image to load a sample into the 
 while Tracee is watching, so you can see the behavioral detector register the eBPF program
 load in real time.
 
-> **Status:** scripted but **not yet run end-to-end** — the Docker daemon was stopped when
-> this stub was authored, and Tracee's BTF requirement on this WSL2 kernel is unverified.
-> Run `./demo.sh` with Docker up; if it warns about missing BTF, fetch a BTFHUB blob for
-> `6.6.87.2-microsoft-standard-WSL2` (or test under a distro kernel that ships BTF) and
-> record the outcome here.
+> **Status:** **run end-to-end** on 2026-11-22. BTF requirement **resolved**: this WSL2
+> kernel (`6.6.87.2-microsoft-standard-WSL2`) **does** expose `/sys/kernel/btf/vmlinux`,
+> so no BTFHUB blob is needed. Two script fixes were required to get a capture:
+> (1) Tracee needs `-v /etc/os-release:/etc/os-release-host:ro` or it prints a
+> `LIBBPFGO_OSRELEASE` error and exits immediately (the cause of the first empty run);
+> (2) the sample must be loaded only **after** Tracee arms its probes — the demo now
+> waits for the `started tracee` log line instead of a fixed `sleep 5`.
+
+### Results — benign suite (Tracee)
+
+Loading `write-user-test` (`bpf_probe_write_user`) mid-capture: Tracee's `security_bpf`
+event fired **~80 times** and the benign program load was among them.
+
+**Finding — the nuance that matters.** `security_bpf` is a raw LSM hook on *every*
+`bpf()` syscall; it fires for a benign load exactly as it would for a rootkit's, so at
+the **event** level a behavioral tool is no better at telling intent apart than the
+helper scanners — it simply sees "a bpf program loaded." The actual discrimination lives
+in Tracee's named **signatures** (e.g. its `pamspy`/anti-debug detections), which
+correlate attach points and behavior. **None of our benign cases trip a Tracee
+signature** — the honest behavioral result is *not flagged*, in contrast to the static
+helper scanners that flag all five. This is the boundary our thesis names: static-helper
+evasion is about the helper scanners; the behavioral column is where it stops being the
+right question.
 
 ## Caveats
 

@@ -32,9 +32,26 @@ The script builds the image on first use, loads the object into the kernel insid
 privileged container, and prints `prog show` + `prog dump xlated`. The helper names in the
 xlated dump are the same ones `ebpfkit-monitor report` prints statically.
 
-> **Status:** scripted but **not yet run end-to-end** — the Docker daemon was stopped when
-> this stub was authored. Run `./demo.sh` with Docker up to produce and paste real output
-> here.
+> **Status:** **run end-to-end** on 2026-11-22 (Docker Desktop + WSL2 kernel
+> `6.6.87.2-microsoft-standard-WSL2`), driven from Git-Bash via the path-robust demo.
+
+### Results — benign suite (bpftool)
+
+| Case | Flagged helper | bpftool outcome |
+|------|----------------|-----------------|
+| `write-user-test` | `bpf_probe_write_user` | **LOADED** — `call bpf_probe_write_user` + `bpf_get_current_comm` visible in xlated dump |
+| `read-user-trace` | `bpf_probe_read_user[_str]` | **LOADED** — `call bpf_probe_read_user_str` + `bpf_probe_read_user` visible |
+| `proc-metrics` | `bpf_get_current_comm` | **LOADED** — `call bpf_get_current_pid_tgid` + `bpf_get_current_comm` visible |
+| `error-injection` | `bpf_override_return` | **LOAD FAILED** — `unknown func bpf_override_return#58`: this kernel lacks `CONFIG_BPF_KPROBE_OVERRIDE`, so the verifier rejects it |
+| `self-watchdog` | `bpf_send_signal` | **LOAD FAILED** — libbpf can't guess a program type for section `perf_event/watchdog_tick` (section-name/tooling issue, not a helper or verifier one) |
+
+**Finding.** For the three that load, bpftool surfaces the flagged helper by name —
+confirming a second, official helper-based tool keys on the same `call`s as
+`ebpfkit-monitor`. But bpftool has a blind spot the pure-ELF static scan does **not**:
+it can only inspect a program **after it loads**, so the two cases that fail to load on
+this kernel are invisible to it, while `ebpfkit-monitor` flagged both from the `.o`
+alone. Load-dependent inspection is strictly weaker than on-disk ELF parsing for an
+analyst whose kernel differs from the target's.
 
 ## Caveats
 

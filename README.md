@@ -21,8 +21,18 @@ Every benign case is a legitimate use of a flagged helper, yet the detector flag
 showing it keys on the helper, not intent (false positives). See `benign/CASES.md`. The
 real rootkit baseline (ebpfkit = CAUGHT) is in `results/baseline-ebpfkit.md`.
 
-> Covers the static detector only. A "visible before/after effect" demo (loading a
-> variant and watching a victim `read()` return falsified bytes) needs the WSL2
+For the **full three-detector matrix** (static ELF scan + bpftool load-dump + Tracee
+behavioral), all in Docker, one command:
+
+```sh
+./run-detectors.sh              # add --no-tracee to skip the ~30s behavioral run
+```
+
+It regenerates the table in `benign/CASES.md` from scratch. Runs in Docker from Git-Bash,
+WSL, or Linux — nothing is installed on the host.
+
+> `./demo.sh` covers the static detector only. A "visible before/after effect" demo
+> (loading a variant and watching a victim `read()` return falsified bytes) needs the WSL2
 > load+attach harness — not built yet; see `variants/falsify-file-read/`.
 
 ---
