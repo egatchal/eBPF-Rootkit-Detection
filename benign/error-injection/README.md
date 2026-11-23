@@ -23,16 +23,16 @@ the **bytecode call is identical**. The detector cannot tell them apart.
 
 - `src/` — eBPF program source (+ loader / demo of a syscall failing on demand).
 
-## Detector outcome (to record)
+## Detector outcome (recorded 2026-11-21)
 
 | Detector | Flagged this benign program? | Evidence |
 |----------|------------------------------|----------|
-| `ebpfkit-monitor` (static, `--helper BpfOverrideReturn`) | ☐ TBD | — |
+| `ebpfkit-monitor` (static, `--helper BpfOverrideReturn`) | ✅ **yes — false positive** | program `inject_openat_error` printed; see `result.md` and `../../results/false-positives.md` |
 
 ```sh
-# Will it flag a legitimate error-injector? (expected: yes -> false positive)
+# Does it flag a legitimate error-injector? (observed: yes -> false positive)
 docker run --rm -v "$PWD/benign/error-injection/src:/samples:ro" \
-  ebpfkit-monitor prog --asset /samples/<prog>.o --helper BpfOverrideReturn
+  ebpfkit-monitor prog --asset /samples/error_inject.bpf.o --helper BpfOverrideReturn
 ```
 
 **Thesis point:** a "flag" here is a **false positive** — the detector penalizes a
