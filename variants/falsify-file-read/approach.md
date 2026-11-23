@@ -24,7 +24,9 @@
 ## Verification plan per chain
 
 1. **Functional equivalence** — demonstrate a victim `read()` of a known file returns the
-   falsified bytes (diff vs. on-disk contents). Harness: TBD under `src/`.
+   falsified bytes (diff vs. on-disk contents). Harness: **built** — `harness/demo.sh`
+   (generic loader + victim + before/after diff). Point it at the variant object:
+   `harness/demo.sh /variant.bpf.o`. The reference original already passes this check.
 2. **Verifier load** — program loads on the project kernel (WSL2 Ubuntu, see
    `../../detectors/ENVIRONMENT.md`); record `libbpf`/verifier log.
 3. **Detector miss** — `ebpfkit-monitor report --asset <variant>.o` and

@@ -31,9 +31,10 @@ behavioral), all in Docker, one command:
 It regenerates the table in `benign/CASES.md` from scratch. Runs in Docker from Git-Bash,
 WSL, or Linux — nothing is installed on the host.
 
-> `./demo.sh` covers the static detector only. A "visible before/after effect" demo
-> (loading a variant and watching a victim `read()` return falsified bytes) needs the WSL2
-> load+attach harness — not built yet; see `variants/falsify-file-read/`.
+> `./demo.sh` covers the static detector only. The "visible before/after effect" demo
+> (load a program, attach it, watch a victim `read()` return falsified bytes) is built:
+> `variants/falsify-file-read/harness/demo.sh`. It currently runs the **reference
+> original** (uses the flagged helper); an evasion variant drops into the same loader.
 
 ---
 
