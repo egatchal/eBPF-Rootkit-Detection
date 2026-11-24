@@ -65,13 +65,19 @@ fd/file behind the read, tamper via a cooperating map path, or act on kernel str
 rather than swapping one write helper for another. That design question is for
 `../variants/falsify-file-read/approach.md` — flagged here so it is not a surprise later.
 
-## Behavior → watched helper → candidate chain (to resolve per variant)
+## Behavior → watched helper → outcome (resolved 2026-11-24)
 
-| Behavior (baseline) | Rootkit section | Watched helper to evade | Candidate direction (unverified) |
-|---------------------|-----------------|-------------------------|----------------------------------|
-| Falsify a file read | `kprobe/fa_override_content_user` | `BpfProbeWriteUser` | redirect fd/offset; map-driven delivery |
-| Hide a directory entry | `kprobe/fa_override_getdents_user` | `BpfProbeWriteUser` | rewrite via kernel struct; alternate buffer path |
-| Hide from `read()` | `kretprobe/__x64_sys_read` | `BpfProbeWriteUser` + `BpfOverrideReturn` | adjust return/len without override; kernel-side edit |
+| Behavior (baseline) | Rootkit section | Watched helper to evade | Outcome |
+|---------------------|-----------------|-------------------------|---------|
+| Falsify a file read | `kprobe/fa_override_content_user` | `BpfProbeWriteUser` | **Walled off** — `../variants/falsify-file-read/` (Strategy 1) |
+| Hide a directory entry | `kprobe/fa_override_getdents_user` | `BpfProbeWriteUser` | **Walled off** — incl. LinkPro `d_reclen`-merge; `../variants/hide-dirent/` |
+| Hide from `read()` | `kretprobe/__x64_sys_read` | `BpfProbeWriteUser` + `BpfOverrideReturn` | **Walled off** — `../variants/hide-from-read/` |
+
+All three reduce to the same wall: reaching the effect means modifying what userspace sees
+in its buffer, whose only eBPF primitive is `bpf_probe_write_user`; the single buffer-free
+alternative (`bpf_override_return`) is also watched and only coarsely truncates. Consolidated
+in `evasion-matrix.md`. The one place the wall bends (a cooperating reader) weakens the
+threat model — Strategy 2, not yet built.
 
 ## Sources
 
