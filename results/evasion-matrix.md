@@ -65,10 +65,18 @@ with `../variants/falsify-file-read/strategy1-wall/test.sh`).
 
 ## Bottom line
 
-- **0 of 3 behaviors evade** the helper-based detector as a pure-eBPF attack on an untouched
-  victim. The detector's narrow blind spot (it only watches two helpers) holds up here — not
-  through cleverness, but because the kernel offers a single write-into-another-process
-  primitive and no kernel-write primitive at all.
+- **Semantic evasion — 0 of 3 behaviors evade.** No behavior reaches its effect using only
+  unflagged helpers: the kernel offers a single write-into-another-process primitive
+  (`bpf_probe_write_user`) and no kernel-write primitive at all, and kfuncs do not add one.
+  Within the helper model, the detector is robust.
+- **Operational evasion — yes, via kfunc parser-poison.** You do **not** need to drop the
+  flagged helper. Keep `bpf_probe_write_user` doing the work and add a throwaway **kfunc**:
+  the `.ksyms` section it introduces crashes `ebpfkit-monitor`'s 2021-era parser, so it never
+  reports the flagged write. Demonstrated verifier-accepted **and** detector-missed with the
+  write intact (`../variants/falsify-file-read/kfunc-evasion/`). **Caveat:** this exploits
+  parser brittleness, not a semantic gap — a detector that fails *closed* on a parse error,
+  or one built on modern libbpf/bpftool, would not be fooled. Recommendation for defenders:
+  handle kfuncs/`.ksyms` and treat unparseable objects as suspicious.
 - **The one escape is Strategy 2** (stage content in a map, have a *cooperating* user-space
   reader deliver it): the in-kernel program emits only benign map ops, but the attack no
   longer fools a fully untouched victim. Documented, not yet built —
