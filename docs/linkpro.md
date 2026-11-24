@@ -82,6 +82,56 @@ entirely in **userland** when eBPF is off. Defeating or detecting the eBPF path 
 defeat the attacker — it removes one of their tools. Helper-based eBPF detection is one lens,
 not a complete defense.
 
+## Obtaining the Hide object (for a real-sample detector run)
+
+To answer the open question above with evidence, we would run
+`ebpfkit-monitor report` on LinkPro's actual Hide BPF object — the same static-only
+method we use for `ebpfkit`. Availability, checked 2026-11-24:
+
+**The embedded objects are not independently distributed.** The Hide/Knock objects live
+*inside* the LinkPro Go executable ("parent binary") as embedded resources, exactly like
+`ebpfkit` embeds its objects. Malware repositories catalog the parent binary, not the
+embedded `.o`. So the path is: obtain a parent binary → carve the Hide object out of it →
+analyze the object. The parent is a live backdoor; it is **never run**, only opened to lift
+out the (static-only) `.o`.
+
+**Known hashes (SHA-256), from the Synacktiv YARA rules** (`synacktiv/synacktiv-rules`,
+`2025/linkpro/mal_linkpro_elf.yar`, rules dated 2025-10-13):
+
+| Artifact | SHA-256 | Note |
+|----------|---------|------|
+| Parent binary (passive sample) | `d5b2202b7308b25bda8e106552dafb8b6e739ca62287ee33ec77abe4016e698b` | acquisition target |
+| Parent binary (active sample) | `1368f3a8a8254feea14af7dc928af6847cab8fcceec4f21e0166843a75e81964` | acquisition target |
+| **Hide** BPF object | `b8c8f9888a8764df73442ea78393fe12464e160d840c0e7e573f5d9ea226e164` | what we want to scan; embedded |
+| Knock BPF object | `364c680f0cab651bb119aa1cd82fefda9384853b1e8f467bcad91c9bdef097d3` | embedded |
+| `libld.so` fallback | `b11a1aa2809708101b0e2067bd40549fac4880522f7086eb15b71bfb322ff5e7` | embedded, userland |
+| `arp_diag.ko` module | `9fc55dd37ec38990bb27ea2bc18dff0bb2d16ad7aa562ab35a6b63453c397075` | embedded, never loaded |
+
+**Where to get a parent binary (both need access we do not currently have):**
+
+- **VirusTotal** — almost certainly lists both parent hashes; *downloading* needs VT
+  Enterprise / academic access. A **uci.edu** affiliation is the most promising lever
+  (check with UCI IT/security or an advisor for VT academic access).
+- **MalwareBazaar** (abuse.ch) — may host the parents (free account; samples arrive zipped
+  with password `infected`). Presence was **not confirmed**: automated fetch hit an
+  anti-bot interstitial, so it must be checked from a real browser.
+
+**Carving the Hide object once a parent is in hand:** the embedded BPF modules are
+`ET_REL` ELF objects with `e_machine == 0xf7` (BPF). Scan the parent for ELF magic
+(`\x7fELF`) with that machine type and extract each region — no execution. Our
+`../tools/extract-assets/` already carves `ebpfkit`'s embedded objects and is the natural
+place to add a generic "carve BPF `.o` from any binary" mode.
+
+**Verifying a carved object is the right one:** confirm its SHA-256 is `b8c8f988…` and that
+it contains the Hide marker strings from the Synacktiv rule `MAL_LinkPro_Hide_ELF_BPF_Oct25`
+— `"BPF cmd: %d, start_id: %u"` and `"HIDING NEXT_ID: %u"`.
+
+> Expected payoff is bounded: our Strategy 1 wall predicts the Hide object will show
+> `bpf_probe_write_user` for the `d_reclen` write (plus `bpf_override_return`). A real-sample
+> run corroborates that; the only high-value surprise would be its **absence**, which would
+> be a counterexample to the wall. Source rules/hashes:
+> <https://github.com/synacktiv/synacktiv-rules/tree/main/2025/linkpro>.
+
 ## Confidence and gaps
 
 - **Verbatim-sourced:** the two modules, their attach points, `bpf_override_return` use for
