@@ -8,10 +8,15 @@
 > Fill in / prune during Week 7. Each must (a) pass the verifier and (b) still deliver
 > altered bytes to the victim. Record which helper IDs the compiled `.o` actually emits.
 
-- [ ] **Chain 1 — redirect to a falsified fd/offset instead of writing memory.**
-  Idea: don't overwrite the user buffer; influence *what* is read (e.g. swap the file
-  behind the read, or adjust offset/len) so the kernel itself copies attacker bytes into
-  the buffer. Helpers in play: TBD — verify none is `bpf_probe_write_user`.
+- [x] **Chain 1 — redirect to a falsified fd/offset instead of writing memory.**
+  **WALLED OFF (2026-11-24).** Idea: don't overwrite the user buffer; influence *what* is
+  read (swap the file behind the read, or adjust offset/len) so the kernel itself copies
+  attacker bytes into the buffer. Finding: changing the read's source requires writing
+  kernel memory (fd table / `f_pos` / page cache), and eBPF has **no** kernel-write helper
+  — the verifier rejects any such store (`R1 invalid mem access 'scalar'`). An unflagged
+  *content* primitive does exist (`bpf_seq_write`/`bpf_seq_printf`), but it only feeds a
+  reader already on a BPF-backed fd, which needs the same walled-off redirect. Rig +
+  evidence: `strategy1-wall/` (`./test.sh`), written up in `result.md`.
 
 - [ ] **Chain 2 — map-driven delivery.**
   Idea: stage falsified content in a map and have a cooperating path surface it, avoiding

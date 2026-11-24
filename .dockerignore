@@ -1,0 +1,16 @@
+# Applies only to Docker builds that use the repo ROOT as context. The only such
+# build is variants/falsify-file-read/strategy1-wall (its image needs both the
+# detector source and that directory, whose smallest common context is the root).
+# Every other Dockerfile here builds from a subdirectory context and is unaffected.
+#
+# Keep the root-context build small: exclude everything the strategy1-wall image
+# does not COPY. It needs only detectors/ebpfkit-monitor/ and
+# variants/falsify-file-read/strategy1-wall/.
+.git
+rootkits
+benign
+results
+docs
+tools
+detectors/ebpfkit-monitor/graphs
+variants/falsify-file-read/harness
