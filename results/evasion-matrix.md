@@ -73,10 +73,12 @@ with `../variants/falsify-file-read/strategy1-wall/test.sh`).
   flagged helper. Keep `bpf_probe_write_user` doing the work and add a throwaway **kfunc**:
   the `.ksyms` section it introduces crashes `ebpfkit-monitor`'s 2021-era parser, so it never
   reports the flagged write. Demonstrated verifier-accepted **and** detector-missed with the
-  write intact (`../variants/falsify-file-read/kfunc-evasion/`). **Caveat:** this exploits
-  parser brittleness, not a semantic gap — a detector that fails *closed* on a parse error,
-  or one built on modern libbpf/bpftool, would not be fooled. Recommendation for defenders:
-  handle kfuncs/`.ksyms` and treat unparseable objects as suspicious.
+  write intact (`../variants/falsify-file-read/kfunc-evasion/`). **Caveat (confirmed):** this
+  exploits parser brittleness, not a semantic gap. It evades **only** `ebpfkit-monitor`; the
+  suite's second static detector, **`bpftool prog dump xlated`, catches it** — it loads the
+  program and shows `bpf_probe_write_user` (and the kfuncs) by name. Recommendation for
+  defenders: use a load-then-dump tool, handle kfuncs/`.ksyms`, and treat unparseable objects
+  as suspicious.
 - **The one escape is Strategy 2** (stage content in a map, have a *cooperating* user-space
   reader deliver it): the in-kernel program emits only benign map ops, but the attack no
   longer fools a fully untouched victim. Documented, not yet built —

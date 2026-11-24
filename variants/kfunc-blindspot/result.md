@@ -47,9 +47,10 @@ program opaque to this static helper-based detector.
 - This is a property of **ebpfkit-monitor's vendored 2021-era `ebpf-go` parser**, which
   predates kfunc support — not proof that *all* helper-based detectors fail on kfuncs. The
   specific failure is on the `.ksyms` BTF datasec.
-- A **modern** tool may behave differently: `bpftool prog dump xlated` on a *loaded* program
-  typically shows kfunc calls by name. Testing that contrast (load the object and dump it) is
-  the natural follow-up and would show "old static analyzer crashes vs. current tool sees it."
+- A **modern** tool behaves differently — **confirmed 2026-11-24**: after loading, `bpftool
+  prog dump xlated` shows the kfunc calls *by name* (`call bpf_rcu_read_lock#226464`). So the
+  contrast is real: the old static ELF parser crashes, the current load-then-dump tool sees
+  everything. Evidence in `../falsify-file-read/kfunc-evasion/result.md`.
 - Not tested here: whether any kfunc provides a user/kernel **write** primitive (the other
   half of an actual evasion). This result is about detector *visibility*, not a new write.
 

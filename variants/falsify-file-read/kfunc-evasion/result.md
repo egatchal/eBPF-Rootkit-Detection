@@ -52,6 +52,25 @@ Against the three evaluation criteria:
   outside any helper-ID watch by construction — but since Idea A fails, that gap does not
   (today) yield a write primitive. The only working evasion here is the parser crash.
 
+## Cross-detector check — does the second static detector (bpftool) reach the same path? **NO**
+
+The evasion is specific to `ebpfkit-monitor`'s static ELF parse. `bpftool` works differently:
+it loads the program and dumps the kernel's translated bytecode, so the `.ksyms` ELF quirk
+never applies. Confirmed 2026-11-24 — after `bpftool prog load`, `bpftool prog dump xlated`
+shows the flagged write in plain sight (and even names the kfuncs):
+
+```
+0: (85) call bpf_rcu_read_lock#226464
+6: (85) call bpf_probe_write_user#-92096      <-- CAUGHT, despite the kfunc
+7: (85) call bpf_rcu_read_unlock#226512
+```
+
+So against the project's detector suite the kfunc parser-poison **only evades
+`ebpfkit-monitor`; `bpftool` catches it** (and is not blind to kfuncs either — it prints them
+by name). This nails down that the evasion is a tool-robustness bug in one static ELF parser,
+not a property of helper-based detection in general. Concrete defender takeaway: a
+load-then-dump tool (bpftool) or a fail-closed static parser defeats it.
+
 ## Significance
 
 The sharp, honest result: *helper-based static detection is semantically robust for this
