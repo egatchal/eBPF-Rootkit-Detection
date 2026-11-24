@@ -11,10 +11,14 @@ Contents:
   deferred to after the first variants, per `../rootkits/README.md`.)
 - ✅ **false-positives.md** — benign programs using flagged helpers, across all three
   detectors (static detectors false-positive; behavioral does not).
-- ◻ **evasion.md** — for each variant: functional-equivalence check, verifier load, and
-  detector outcome (caught / missed). **Pending variants** (`../variants/`, not started).
+- ✅ **evasion-matrix.md** — per-behavior detector outcome across all three target
+  behaviors (falsify-file-read, hide-dirent, hide-from-read). **0 of 3 evade** as a
+  pure-eBPF attack on an untouched victim; all reduce to the same `bpf_probe_write_user`
+  wall. Reproduce with `../variants/scan-helpers.sh` and
+  `../variants/falsify-file-read/strategy1-wall/test.sh`.
 - ◻ **combinations.md** — whether detectors still recognize malice when multiple permitted
-  helpers are combined. **Pending variants.**
+  helpers are combined. **Pending.**
 
 The headline measurement: the number of behaviors that evade detection while remaining
-functional and accepted by the verifier.
+functional and accepted by the verifier. **Current: 0 of 3** (see `evasion-matrix.md`); the
+only escape is the weaker-threat-model Strategy 2, not yet built.
