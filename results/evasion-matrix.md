@@ -52,10 +52,14 @@ with `../variants/falsify-file-read/strategy1-wall/test.sh`).
 - **Tooling caveat:** `bpftool feature probe` reports only 187 helpers and **omits**
   `bpf_probe_write_user` and `bpf_override_return` — it is a filtered view, so the
   authoritative enumeration uses the `bpf_func_id` enum, not `feature probe`.
-- **Open frontier (NOT covered):** **kfuncs** are a separate BTF-based mechanism, not in the
-  helper enum and not matched by the detector's helper-ID scan. Whether a kfunc offers a
-  user/kernel write — and whether `ebpfkit-monitor` even reports kfunc calls — is unverified
-  and is the most likely place a helper-ID-based detector actually fails. Also: the enum was
+- **Open frontier — kfuncs (partially answered 2026-11-24):** kfuncs are a separate
+  BTF-based mechanism, not in the helper enum and not matched by the detector's helper-ID
+  scan. **Confirmed:** a single kfunc call makes an object *unanalyzable* by
+  `ebpfkit-monitor` — it aborts on the `.ksyms` section and emits no report at all, not even
+  the object's ordinary helper calls (`../variants/kfunc-blindspot/`). So kfuncs are a real
+  blind spot for this detector (caveat: specific to its 2021-era parser; a modern
+  `bpftool`/libbpf may differ). **Still open:** whether any kfunc provides a user/kernel
+  *write* primitive (the other half of an actual evasion). Also: the enum was
   read from the container's uapi header (a 6.x header), not a direct readout of the running
   kernel's internal table; they are essentially the same modern set but not proven identical.
 
