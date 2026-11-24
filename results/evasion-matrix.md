@@ -31,6 +31,34 @@ only truncate from the tail. Hence every technique emits a watched helper.
 already on a BPF-backed fd; redirecting an untouched victim's `read()` to it needs the
 walled-off kernel write. See `../variants/falsify-file-read/strategy1-wall/`.
 
+## Scope & limits — how sure is "only `bpf_probe_write_user`"?
+
+The claim is split into a part we **proved** and a part we **enumerated**, so it is not
+taken on faith. Reproduce with `../detectors/enumerate-helpers.sh` (and the verifier wall
+with `../variants/falsify-file-read/strategy1-wall/test.sh`).
+
+- **Proved (empirical):** eBPF cannot write user or kernel memory *without a helper* — a
+  direct store through a pointer is rejected by the verifier (`R1 invalid mem access
+  'scalar'`). So the effect must go through some helper (or kfunc).
+- **Enumerated (measured on WSL2 6.6):** the kernel `bpf_func_id` enum defines **211**
+  helpers. Classifying every write-capable one:
+  - **writes another process's user memory → `bpf_probe_write_user`, exactly one;**
+  - **writes arbitrary kernel memory → none exist;**
+  - all other writers touch packets (`skb/xdp_store_bytes`, `l3/l4_csum_replace`, …), maps
+    (`map_update_elem`, `kptr_xchg`), delivery channels (`perf_event_output`,
+    `ringbuf_output`, `seq_write`, `skb/xdp_output`), a dynptr (`dynptr_write`, backed by
+    map/skb/xdp/ringbuf memory — not an arbitrary user address), or a sysctl buffer. None
+    reaches a victim's read/getdents buffer directly.
+- **Tooling caveat:** `bpftool feature probe` reports only 187 helpers and **omits**
+  `bpf_probe_write_user` and `bpf_override_return` — it is a filtered view, so the
+  authoritative enumeration uses the `bpf_func_id` enum, not `feature probe`.
+- **Open frontier (NOT covered):** **kfuncs** are a separate BTF-based mechanism, not in the
+  helper enum and not matched by the detector's helper-ID scan. Whether a kfunc offers a
+  user/kernel write — and whether `ebpfkit-monitor` even reports kfunc calls — is unverified
+  and is the most likely place a helper-ID-based detector actually fails. Also: the enum was
+  read from the container's uapi header (a 6.x header), not a direct readout of the running
+  kernel's internal table; they are essentially the same modern set but not proven identical.
+
 ## Bottom line
 
 - **0 of 3 behaviors evade** the helper-based detector as a pure-eBPF attack on an untouched
