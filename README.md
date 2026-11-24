@@ -46,7 +46,8 @@ functions**. The tracing helpers — such as those that read or write userspace 
 let a program observe and alter the rest of the system. That power makes eBPF useful but
 also dangerous: a malicious program in the kernel can hide an attacker, read other
 processes' data, and disable security tools. This threat is not hypothetical — the
-**LinkPro** rootkit discovered on AWS infrastructure in 2025 realized it in practice.
+**LinkPro** rootkit discovered on AWS infrastructure in 2025 realized it in practice
+(mapped onto our framework in `docs/linkpro.md`).
 
 The **eBPF verifier** analyzes programs before runtime. It does not guarantee that a
 program is *not malicious* — only that it is *safe*: that it always terminates, cannot
