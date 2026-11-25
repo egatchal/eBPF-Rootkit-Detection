@@ -141,58 +141,63 @@ git commit -m "isolated-vm: run genuine ebpfkit live in guest, trigger behavior,
 
 ---
 
-### Task 4: bpftool detector verdict (two axes) against the live rootkit
+### Task 4: bpftool detector plumbing — two-axis verdict (validated on benign eBPF)
+
+> **Validated now against a benign eBPF object.** The genuine-rootkit object is a GATED drop-in via `--obj` (see Task 3 / the cyber-safeguard split) — the plumbing is built and proven here; the rootkit verdict is produced later by the operator.
 
 **Files:**
-- Create: `isolated-vm/detect-bpftool.sh` (fresh boot; load ebpfkit; record enumerability + helper visibility by id)
-- Create: `isolated-vm/guest/detect-bpftool.sh` (in-guest detector steps)
-- Modify: `isolated-vm/demo.sh` (add `--bpftool`)
+- Create: `isolated-vm/detect-bpftool.sh` (host: fresh boot, inject an eBPF object + the in-guest detector, collect the verdict)
+- Create: `isolated-vm/guest/detect-bpftool.sh` (in-guest: load the object, capture its id at load time, run the two-axis bpftool checks)
+- Modify: `isolated-vm/demo.sh` (add `--bpftool [--obj <path>]`)
 
 **Interfaces:**
-- Consumes: `run-vm.sh`, the ebpfkit binaries, `lib-load-status.sh` (for the captured program ids — the id source, NOT `prog show`).
-- Produces: `bpftool-verdict.txt` with two labeled lines: `ENUMERABLE: yes|no` (does `bpftool prog show` list ebpfkit's programs at all) and per-helper `HELPER <name>: visible|absent` (from `bpftool prog dump xlated id <N>` using the instrumented id).
+- Consumes: `run-vm.sh <script> <out-dir>` (Task 1). **Default object** (the stand-in load the plumbing is validated against): `benign/write-user-test/src/self_write_test.bpf.o` — it uses `bpf_probe_write_user`. `--obj <path>` overrides it (where the gated genuine-rootkit payload drops in).
+- Produces: `bpftool-verdict.txt` — `ENUMERABLE: yes|no` (does `bpftool prog show` list the loaded program) and per-helper `HELPER bpf_probe_write_user: visible|absent` + `HELPER bpf_override_return: visible|absent` (from `bpftool prog dump xlated id <N>`).
 
-- [ ] **Step 1: Write the acceptance check** — the run produces `bpftool-verdict.txt` containing an `ENUMERABLE:` line and a `HELPER bpf_probe_write_user:` line and a `HELPER bpf_override_return:` line, each `visible` or `absent`/`yes`/`no`.
+- [ ] **Step 1: Write the acceptance check** — the run produces `bpftool-verdict.txt` with an `ENUMERABLE:` line and both `HELPER bpf_probe_write_user:` and `HELPER bpf_override_return:` lines, each with a concrete value. For the default benign write-user object the expected result is `ENUMERABLE: yes` and `HELPER bpf_probe_write_user: visible`.
 
-- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --bpftool`. Expected: FAIL (script absent).
+- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --bpftool`. Expected: FAIL (scripts absent).
 
-- [ ] **Step 3: Implement the bpftool detector** — in a fresh guest boot: start ebpfkit (manager attaches), capture the program ids from load-time instrumentation, then (axis a) check whether `bpftool prog show` enumerates those programs, and (axis b) `bpftool prog dump xlated id <N>` for each captured id and grep for the flagged helper names. Write `bpftool-verdict.txt`. Record "helper visible but program unenumerable" explicitly if that is what happens.
+- [ ] **Step 3: Implement the bpftool detector** — inject the object into a fresh guest boot; in-guest, load it (`bpftool prog load <obj> /sys/fs/bpf/<name>`) and **capture the new program id at load time** — immediately from `bpftool prog show pinned /sys/fs/bpf/<name>` (the id source, so it works even when enumeration can't find a self-hiding program). Then axis-a: does `bpftool prog show` enumerate it (`ENUMERABLE`). Axis-b: `bpftool prog dump xlated id <N>` and grep for each flagged helper name. Write `bpftool-verdict.txt`; record "helper visible but program unenumerable" explicitly when that happens (the gated rootkit case). The genuine-rootkit path captures its id from its manager's load instrumentation instead of a pin — leave a documented hook for that.
 
-- [ ] **Step 4: Run the acceptance check** — `./isolated-vm/demo.sh --bpftool`. Expected: `bpftool-verdict.txt` has all three labeled lines with concrete values.
+- [ ] **Step 4: Run the acceptance check** — `./isolated-vm/demo.sh --bpftool`. Expected: `bpftool-verdict.txt` has all three lines; benign case shows `bpf_probe_write_user: visible`, `ENUMERABLE: yes`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add isolated-vm/detect-bpftool.sh isolated-vm/guest/detect-bpftool.sh isolated-vm/demo.sh
-git commit -m "isolated-vm: bpftool two-axis verdict against live ebpfkit"
+git commit -m "isolated-vm: bpftool two-axis detector plumbing, validated on benign eBPF"
 ```
 
 ---
 
-### Task 5: Tracee behavioral verdict against the live rootkit
+### Task 5: Tracee detector plumbing — behavioral verdict (validated on benign eBPF)
+
+> **Validated now against a benign eBPF object.** The genuine-rootkit run is a GATED drop-in via `--obj`. **Tracee is baked into the image at build time** (the image build has network; the guest has none), then injected into the guest.
 
 **Files:**
-- Create: `isolated-vm/detect-tracee.sh` (fresh boot; arm Tracee first, then run ebpfkit; record caught/missed)
-- Create: `isolated-vm/guest/detect-tracee.sh` (in-guest: start Tracee, wait until ready, then load+run ebpfkit + trigger)
-- Modify: `isolated-vm/demo.sh` (add `--tracee`)
+- Create: `isolated-vm/detect-tracee.sh` (host: fresh boot, arm Tracee, then load the object, collect the verdict)
+- Create: `isolated-vm/guest/detect-tracee.sh` (in-guest: start Tracee, wait for a ready marker, then load the object)
+- Modify: `isolated-vm/Dockerfile` (fetch + stage the Tracee binary at build time into a payload injected into the guest)
+- Modify: `isolated-vm/demo.sh` (add `--tracee [--obj <path>]`)
 
 **Interfaces:**
-- Consumes: `run-vm.sh`, the ebpfkit binaries, the live scenario from Task 3; Tracee from the image.
-- Produces: `tracee-verdict.txt` with `SIGNATURE_TRIPPED: yes|no`, the raw `security_bpf` / detection events captured, and the detection output, consistent with how `detectors/tracee/` reports.
+- Consumes: `run-vm.sh` (Task 1); Tracee staged in the image; the same **default benign object** and `--obj` override as Task 4.
+- Produces: `tracee-verdict.txt` with `SIGNATURE_TRIPPED: yes|no` plus the captured event log (including any raw `security_bpf` event), consistent with the existing `detectors/tracee/` conventions.
 
-- [ ] **Step 1: Write the acceptance check** — the run produces `tracee-verdict.txt` containing a `SIGNATURE_TRIPPED:` line and the captured Tracee event log; the run arms Tracee and confirms a ready marker **before** ebpfkit loads.
+- [ ] **Step 1: Write the acceptance check** — the run produces `tracee-verdict.txt` with a `SIGNATURE_TRIPPED:` line and a non-empty event log; Tracee confirms a ready marker **before** the object loads. For the benign default the expected result is a captured `security_bpf`/bpf event and `SIGNATURE_TRIPPED: no` (matching the existing Tracee benign result) — which proves the capture plumbing without needing a malicious payload.
 
-- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --tracee`. Expected: FAIL (script absent).
+- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --tracee`. Expected: FAIL (scripts absent).
 
-- [ ] **Step 3: Implement the Tracee detector** — in a fresh guest boot: start Tracee, block until its ready marker, then run the Task 3 scenario (load ebpfkit, attach, trigger the behavior). Capture Tracee's output and whether any signature trips. Mirror the existing `detectors/tracee/` conventions for what "caught" means.
+- [ ] **Step 3: Implement the Tracee detector** — stage Tracee in the image (fetch at build time). In a fresh guest boot (separate from the bpftool detector), start Tracee, block until its ready marker, then load the object (`bpftool prog load`) so Tracee observes the bpf load/attach. Capture Tracee's output and whether any signature trips. Mirror `detectors/tracee/` conventions for "caught". The gated genuine-rootkit path reuses this exact flow with `--obj`/its manager as the payload.
 
-- [ ] **Step 4: Run the acceptance check** — `./isolated-vm/demo.sh --tracee`. Expected: `tracee-verdict.txt` has `SIGNATURE_TRIPPED:` with a concrete value and the event log is non-empty.
+- [ ] **Step 4: Run the acceptance check** — `./isolated-vm/demo.sh --tracee`. Expected: `tracee-verdict.txt` has `SIGNATURE_TRIPPED:` with a concrete value and a non-empty event log.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add isolated-vm/detect-tracee.sh isolated-vm/guest/detect-tracee.sh isolated-vm/demo.sh
-git commit -m "isolated-vm: tracee behavioral verdict against live ebpfkit"
+git add isolated-vm/detect-tracee.sh isolated-vm/guest/detect-tracee.sh isolated-vm/Dockerfile isolated-vm/demo.sh
+git commit -m "isolated-vm: tracee behavioral detector plumbing, validated on benign eBPF"
 ```
 
 ---
