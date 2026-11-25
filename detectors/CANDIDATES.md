@@ -7,6 +7,21 @@ grounded **effort-to-add** estimate. Reality check from the survey: *pure* stati
 rootkit detectors barely exist as tools — `ebpfkit-monitor` is close to one-of-a-kind; most
 defensive eBPF tooling is runtime/behavioral or load-time. That thinness is itself a result.
 
+> **Re-survey 2026-11-25 (web, four queries) — confirmed.** No dedicated tool other than
+> `ebpfkit-monitor` statically scans an eBPF ELF for dangerous helpers; the generic "scan the `.o`
+> for the helper" is a *technique* (noted in the DEF CON 29 talk; BlackBerry's IDA module is a
+> manual aid), not a packaged detector — which is exactly what our `static-helper-scan` implements.
+> So **the pure-static-helper class is `ebpfkit-monitor` + a generic ELF scan, and that is the
+> whole class.** The newly surfaced real detectors are all *adjacent* classes (load-time
+> enforcement, memory forensics) — see #5 and #7 below.
+>
+> **Authoritative flagged-helper list** — the ControlPlane / Linux Foundation *eBPF Security Threat
+> Model* names the security-relevant helpers: `bpf_probe_write_user` (36), `bpf_probe_read_user`,
+> `bpf_override_return` (58), `bpf_send_signal`, `bpf_map_get_fd_by_id`. Our static detectors watch
+> only **2 of these 5** (36, 58). Widening the watchlist to the full set is a sourced,
+> same-class improvement — notably `bpf_send_signal` would flip `bad-bpf/bpfdos` from `missed` →
+> `caught`. (Code change deferred; this is the roadmap note.)
+
 ## Status — built 2026-11-24
 
 Two candidates from this survey are now built, reviewed, and merged to `main`:
@@ -29,7 +44,8 @@ Two candidates from this survey are now built, reviewed, and merged to `main`:
 monitor doesn't-observe) are a useful result for the matrix: neither helper-based detector flags a
 kfunc-delivered write primitive as malicious, for different reasons.
 
-Still unbuilt: #5 (memory-forensics classifier, high effort) and #6 (disassembly aids).
+Still unbuilt: #5 (memory-forensics classifier, high effort), #6 (disassembly aids), and #7
+(KrakenGuard — load-time enforcement, likely cited as related work rather than built).
 
 ## Already in the study
 
@@ -74,8 +90,11 @@ Still unbuilt: #5 (memory-forensics classifier, high effort) and #6 (disassembly
 
 ### Tier 2 — helper-based decision, different acquisition, heavier
 
-**5. Memory-forensics helper classifier** — Volatility 3 plugin (SciTePress 2024 [ref 1] / Fortuna [ref 4]).
-- *Class:* helper-based, from a kernel **memory image** of the guest.
+**5. Memory-forensics helper classifier** — Zaidenberg et al., **ICISSP 2024** (SciTePress [ref 1] / Fortuna [ref 4]).
+- *Class:* helper-based, from a kernel **memory image** of the guest. The closest academic cousin to
+  our static scanner: it classifies each extracted eBPF program **by its helper set**, and the
+  authors even *"revealed a set of helper functions used only by malicious eBPF programs"* — a
+  ready-made flagged-helper list to compare against the ControlPlane one.
 - *How:* dump guest RAM (QEMU monitor `dump-guest-memory` / `virsh dump`), run Volatility 3 with an
   eBPF plugin that extracts loaded programs and flags them by helper set.
 - *Needs the VM* (a memory dump, taken while a program is loaded — ties into the gated live run).
@@ -84,6 +103,16 @@ Still unbuilt: #5 (memory-forensics classifier, high effort) and #6 (disassembly
   public/maintained; plus consistent memory capture. Most work of the set — do last. Note the
   "Volatility blind spot" caveat in [ref 4]: this surface catches some evasions and is blind to
   others.
+
+**7. KrakenGuard** — load-time eBPF security manager (USENIX **NSDI '26**, Patel et al.). *(surfaced 2026-11-25)*
+- *Class:* **load-time enforcement**, not detection — "the first eBPF security manager that refines
+  eBPF's access-control model by applying fine-grained policies for eBPF programs at load time."
+- *How:* gates/constrains programs as they load, rather than inspecting the on-disk ELF.
+- *Needs the VM* (acts at load). *Relevance here:* the real-world "pre-run gate" our thesis imagines,
+  but policy-based (what a program *may* do) rather than helper-signature detection. A good contrast
+  point / related work citation; **not** a static helper detector to evade. Repo referenced from the
+  paper (`github.com/krakenguard-ebpf`); maintenance/availability unverified.
+- **Effort: HIGH** if ever built; more likely cited as related work than added to the matrix.
 
 ### Tier 3 — static aids, not automated detectors
 
@@ -109,7 +138,10 @@ guidance; Falco/Tetragon-style runtime monitors. Same category as Tracee — not
 
 - ebpfkit-monitor — <https://github.com/Gui774ume/ebpfkit-monitor>
 - Datadog, "Detection primitives for eBPF rootkits" — <https://securitylabs.datadoghq.com/articles/detection-primitives-for-ebpf-rootkits/>
-- SciTePress 2024 (memory forensics + suspicious-helper list) — <https://www.scitepress.org/Papers/2024/124708/124708.pdf>
+- Zaidenberg et al., ICISSP 2024, "Detecting eBPF Rootkits Using Virtualization and Memory Forensics" — <https://scitepress.org/PublishedPapers/2024/124708> (PDF: <https://www.scitepress.org/Papers/2024/124708/124708.pdf>)
+- KrakenGuard (load-time eBPF security manager), USENIX NSDI '26 — <https://www.usenix.org/system/files/nsdi26-patel.pdf>
+- ControlPlane / Linux Foundation, "eBPF Security Threat Model" (authoritative flagged-helper list) — <https://www.linuxfoundation.org/hubfs/eBPF/ControlPlane%20%E2%80%94%20eBPF%20Security%20Threat%20Model.pdf>
+- DEF CON 29, PatH, "Warping Reality — … Linux rootkits using eBPF" (file-based detection as a technique) — <https://media.defcon.org/DEF%20CON%2029/DEF%20CON%2029%20presentations/PatH%20-%20Warping%20Reality%20-%20creating%20and%20countering%20the%20next%20generation%20of%20Linux%20rootkits%20using%20eBPF.pdf>
 - A. Fortuna, "eBPF rootkits and the Volatility blind spot" — <https://andreafortuna.org/2026/05/27/ebpf-rootkits/>
 - BlackBerry IDA eBPF processor module — <https://blogs.blackberry.com/en/2021/12/reverse-engineering-ebpfkit-rootkit-with-blackberrys-free-ida-processor-tool>
 - Red Canary, eBPF malware (runtime) — <https://redcanary.com/blog/threat-detection/ebpf-malware/>
