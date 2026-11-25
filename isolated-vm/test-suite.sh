@@ -6,7 +6,8 @@
 #   --vm             add bpftool tracee loadtime (a VM boot per run; slow). Ignored with --detector.
 #   --mal <path>     malicious object by path (repeatable). The genuine rootkit is operator-run/gated.
 # Benign targets = every case dir under benign/. Malicious targets = --mal paths PLUS everything dropped in
-# mal/<name>/ (prebuilt *.bpf.o preferred, else a single *.bpf.c compiled in Docker; a failed compile = error).
+# mal/<name>/ (EVERY prebuilt *.bpf.o is a target; else each *.bpf.c is compiled in Docker, a failed compile = error).
+# A multi-program sample (e.g. a rootkit repo's many *.bpf.o) yields one verdict per program, labeled <name>/<program>.
 # Per pair it calls test.sh and parses its VERDICT line.
 # Benign "caught" = FALSE POSITIVE; malicious "caught" = DETECTION; "error" is counted separately.
 set -uo pipefail
@@ -41,20 +42,28 @@ add_mal() {  # path label
   case "$mal_seen" in *"|$k|"*) return ;; esac
   mal_seen="$mal_seen$k|"; mal_t+=("$1"); mal_l+=("$2")
 }
-resolve_mal_dir() {  # dir label -> add object, compiling a lone *.bpf.c if no *.bpf.o
-  local d="$1" l="$2" o c
-  o="$(ls "$d"/*.bpf.o 2>/dev/null | head -n1 || true)"
-  if [ -z "$o" ]; then
-    c="$(ls "$d"/*.bpf.c 2>/dev/null | head -n1 || true)"
-    [ -n "$c" ] || return 0
-    echo ">> building $l/$(basename "$c") in Docker (clang -target bpf)..." >&2
-    if docker run --rm -v "$(hostpath "$d"):/w" -w /w alpine:3.20         sh -c "apk add --no-cache clang llvm >/dev/null 2>&1 && clang -O2 -g -target bpf -c '$(basename "$c")' -o '$(basename "${c%.c}.o")'" >&2; then
-      o="${c%.c}.o"
-    else
-      echo "!! build failed for $c (recorded as error)" >&2; add_mal "" "$l"; return 0
-    fi
+resolve_mal_dir() {  # dir label -> add EVERY *.bpf.o (per-program); else compile each *.bpf.c
+  local d="$1" l="$2" o c stem multi=0 objs=() srcs=()
+  while IFS= read -r o; do [ -n "$o" ] && objs+=("$o"); done < <(ls "$d"/*.bpf.o 2>/dev/null || true)
+  # label is "<name>/<program>" when a dir holds several programs, else just "<name>"
+  sublabel() { if [ "$multi" -eq 1 ]; then echo "$l/$(basename "$1" .bpf.o)"; else echo "$l"; fi; }
+  if [ "${#objs[@]}" -gt 0 ]; then
+    [ "${#objs[@]}" -gt 1 ] && multi=1
+    for o in "${objs[@]}"; do add_mal "$o" "$(sublabel "$o")"; done
+    return 0
   fi
-  add_mal "$o" "$l"
+  while IFS= read -r c; do [ -n "$c" ] && srcs+=("$c"); done < <(ls "$d"/*.bpf.c 2>/dev/null || true)
+  [ "${#srcs[@]}" -gt 0 ] || return 0
+  [ "${#srcs[@]}" -gt 1 ] && multi=1
+  for c in "${srcs[@]}"; do
+    stem="$(basename "$c" .bpf.c)"
+    echo ">> building $l/$stem.bpf.c in Docker (clang -target bpf)..." >&2
+    if docker run --rm -v "$(hostpath "$d"):/w" -w /w alpine:3.20         sh -c "apk add --no-cache clang llvm >/dev/null 2>&1 && clang -O2 -g -target bpf -c '$(basename "$c")' -o '$(basename "${c%.c}.o")'" >&2; then
+      add_mal "${c%.c}.o" "$(sublabel "${c%.c}.o")"
+    else
+      echo "!! build failed for $c (recorded as error)" >&2; add_mal "" "$(sublabel "${c%.c}.o")"
+    fi
+  done
 }
 for m in ${mals[@]+"${mals[@]}"}; do add_mal "$m" "$(basename "$m")"; done
 for d in "$root"/mal/*/; do [ -d "$d" ] && resolve_mal_dir "${d%/}" "$(basename "$d")"; done
