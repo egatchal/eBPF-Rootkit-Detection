@@ -15,10 +15,16 @@ Record of results: [`../results/live-rootkit-testbed.md`](../results/live-rootki
   (TCG) fallback**, so it will not boot on a machine without nested virtualization. Check first:
 
   ```sh
-  docker run --rm --device /dev/kvm alpine ls -l /dev/kvm   # prints the device on success, errors if KVM is unavailable
+  # Git-Bash / MSYS: the MSYS_NO_PATHCONV=1 prefix is REQUIRED (see below). Linux/WSL: drop it.
+  MSYS_NO_PATHCONV=1 docker run --rm --device /dev/kvm alpine ls -l /dev/kvm
   ```
 
-  From Git-Bash, prefix with `MSYS_NO_PATHCONV=1` so the `/dev/kvm` path isn't rewritten.
+  Success prints the device (`crw-rw---- ... /dev/kvm`); an error means KVM is unavailable.
+
+  > **Git-Bash gotcha:** without `MSYS_NO_PATHCONV=1`, Git-Bash rewrites `/dev/kvm` into a Windows
+  > path and Docker fails with `error gathering device information while adding custom device "C"`.
+  > That is **not** a missing-KVM error — just a path-rewrite. The testbed scripts (`demo.sh`,
+  > `run-vm.sh`) already set `MSYS_NO_PATHCONV=1` internally, so this only bites the manual check above.
 - **Run every command from the repository root** (the paths below are written that way).
 - **First run is slow (~700 MB of downloads).** It fetches the Ubuntu 24.04 cloud image (~620 MB)
   and builds a Docker image that pulls Tracee (~100 MB+) — expect several minutes. Both are cached
@@ -137,6 +143,9 @@ instead of a misleading "clean" verdict.
 
 ## Troubleshooting
 
+- **`error gathering device information while adding custom device "C"` (Git-Bash):** not a KVM
+  problem — Git-Bash rewrote the `/dev/kvm` path. Re-run the command with a `MSYS_NO_PATHCONV=1`
+  prefix. The testbed scripts already do this internally, so it only affects the manual check command.
 - **`/dev/kvm` not found / QEMU won't start:** KVM isn't exposed to containers (nested virt off, or
   Docker Desktop not sharing it). Run the KVM check in Prerequisites — there is no TCG fallback.
 - **"Cannot connect to the Docker daemon":** Docker isn't running — start Docker Desktop / `dockerd`.
