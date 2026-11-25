@@ -21,11 +21,18 @@ Every benign case is a legitimate use of a flagged helper, yet the detector flag
 showing it keys on the helper, not intent (false positives). See `benign/CASES.md`. The
 real rootkit baseline (ebpfkit = CAUGHT) is in `results/baseline-ebpfkit.md`.
 
-For the **full three-detector matrix** (static ELF scan + bpftool load-dump + Tracee
-behavioral), all in Docker, one command:
+To run **any detector against any program** (benign case name or a `.o` path) with one
+uniform caught/missed verdict:
 
 ```sh
-./run-detectors.sh              # add --no-tracee to skip the ~30s behavioral run
+./isolated-vm/test.sh <static-scan|ebpfkit-monitor|bpftool|tracee|loadtime> <case|path.o>
+```
+
+For the benign matrix in one command (`--vm` adds the VM detectors):
+
+```sh
+./run-detectors.sh              # static-scan + ebpfkit-monitor x 5 benign cases (Docker, fast)
+./run-detectors.sh --vm         # also bpftool/tracee/loadtime (a fresh VM boot each)
 ```
 
 It regenerates the table in `benign/CASES.md` from scratch. Runs in Docker from Git-Bash,

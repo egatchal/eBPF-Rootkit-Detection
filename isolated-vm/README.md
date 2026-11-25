@@ -217,3 +217,62 @@ Limitations to address for the gated rootkit run (not fixed here):
 - `find_sym` takes the first matching clone (`.isra.N` / `.constprop.N`) in kallsyms order, preferring
   the plain symbol only if present. The clone name and argument order are build-specific (verified
   only on 6.8.0-147).
+
+## Unified front door: `test.sh`
+
+```sh
+./isolated-vm/test.sh <detector> <target>
+```
+
+- `<detector>`: `static-scan` | `ebpfkit-monitor` | `bpftool` | `tracee` | `loadtime`
+- `<target>`: a benign case name (a dir under `benign/`, e.g. `write-user-test`) **or** a path to any
+  compiled `.o` (an existing file wins; otherwise `benign/<name>/src/*.bpf.o`, built in Docker if absent).
+
+| Detector | Runs in | Dispatches to |
+|---|---|---|
+| `static-scan` | Docker, no VM | `detectors/static-helper-scan/demo.sh` |
+| `ebpfkit-monitor` | Docker, no VM | `ebpfkit-monitor report` on the ELF (`detectors/README.md`) |
+| `bpftool` | fresh VM | `demo.sh --bpftool --obj <path>` |
+| `tracee` | fresh VM | `demo.sh --tracee --obj <path>` |
+| `loadtime` | fresh VM | `demo.sh --loadtime --obj <path>` |
+
+Every run ends with `VERDICT <detector> <target>: caught|missed|error (...)` and a `DETAIL` pointer
+(for VM modes, the `.cache/<detector>-out/out/<detector>-verdict.txt` file). "caught" means the detector
+surfaced a flagged helper (`bpf_probe_write_user` / `bpf_override_return`) or, for `tracee`, tripped a
+signature. `error` (exit 2) means no verdict could be produced, e.g. the object failed to load in the guest.
+
+## Historical result: WSL2-era demos (retired)
+
+`detectors/bpftool/` and `detectors/tracee/` were privileged-container demos on the Docker Desktop WSL2
+kernel (`6.6.87.2-microsoft-standard-WSL2`, run 2026-11-22). They were retired in favour of the VM modes
+above (`--bpftool`, `--tracee`, `--loadtime`), which use a clean, known 6.8 kernel. Their recorded
+findings are preserved here.
+
+**bpftool (load, then `prog dump xlated`).** Same detection class as `ebpfkit-monitor` but it inspects a
+program only *after* it loads into the kernel. Documented blind spot (Datadog, "detection primitives for
+eBPF rootkits"): a rootkit using `bpf_override_return` can hide its own programs from `bpftool prog show`
+*enumeration*; fetching by explicit id (`prog show id N`) can expose the gap (the VM `--bpftool` mode
+checks both axes: `ENUMERABLE` and `HELPER ...`).
+
+| Case | Flagged helper | bpftool outcome (WSL2 kernel 6.6) |
+|------|----------------|-----------------|
+| `write-user-test` | `bpf_probe_write_user` | LOADED; `call bpf_probe_write_user` + `bpf_get_current_comm` visible in xlated dump |
+| `read-user-trace` | `bpf_probe_read_user[_str]` | LOADED; both read helpers visible |
+| `proc-metrics` | `bpf_get_current_comm` | LOADED; `bpf_get_current_pid_tgid` + `bpf_get_current_comm` visible |
+| `error-injection` | `bpf_override_return` | LOAD FAILED: `unknown func bpf_override_return#58` (kernel lacks `CONFIG_BPF_KPROBE_OVERRIDE`) |
+| `self-watchdog` | `bpf_send_signal` | LOAD FAILED: libbpf cannot guess program type for section `perf_event/watchdog_tick` (tooling issue) |
+
+*Finding:* bpftool surfaces the flagged helper by name for the three that load, matching `ebpfkit-monitor`,
+but it is blind to anything that fails to load on the analyst's kernel; on-disk ELF parsing flagged all five.
+Load-dependent inspection is strictly weaker than static ELF parsing.
+
+**Tracee (behavioral).** Correlates eBPF-load events with the perf events a program attaches to; a different
+class from the helper scanners (static-helper evasion does not claim to beat it). Loading `write-user-test`
+mid-capture made Tracee's raw `security_bpf` event fire ~80 times, the benign load among them. *Finding:*
+`security_bpf` is a raw LSM hook on every `bpf()` syscall, so at event level it cannot tell benign from
+malicious; discrimination lives in named signatures (e.g. `pamspy`/anti-debug detections), and **none of the
+five benign cases tripped one** (behavioral verdict: not flagged, vs. the static scanners flagging all five).
+Operational notes from that era: Tracee needed `/etc/os-release` mounted as `os-release-host` and the sample
+loaded only after the `started tracee` log line; the WSL2 kernel exposed BTF so no BTFHUB blob was needed.
+Caveat: the benign cases are static fixtures, so Tracee's behavioral signal is limited without real
+attach points. Reference: <https://www.aquasec.com/blog/detecting-ebpf-malware-with-tracee/>.

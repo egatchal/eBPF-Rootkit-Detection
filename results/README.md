@@ -26,4 +26,4 @@ only escape is the weaker-threat-model Strategy 2, not yet built.
 Also: ✅ **live-rootkit-testbed.md** — isolated disposable-VM testbed for the live detectors
 (bpftool two-axis, Tracee behavioral). Plumbing **validated on benign eBPF only**;
 genuine-ebpfkit live verdicts are **pending** (gated, operator-run). Does not change the
-on-disk static claims above. Reproduce: `../isolated-vm/demo.sh --all`.
+on-disk static claims above. Reproduce: `../isolated-vm/demo.sh --all`, or one detector x target via `../isolated-vm/test.sh`. The retired WSL2-era bpftool/Tracee benign results are preserved in `../isolated-vm/README.md` ("Historical result").

@@ -30,27 +30,16 @@ docker build -t ebpfkit-monitor .
 docker run --rm -v "$PWD/fixtures:/samples:ro" ebpfkit-monitor report --asset /samples/demo.bpf.o
 ```
 
-### bpftool (G. — upstream kernel CLI) — stub, demo scripted
+### bpftool and Tracee: now VM modes
 
-- `bpftool/` — second **static/helper-based** opinion. `prog dump xlated` shows each
-  helper `call` by id/name; dumps a program **after it loads** into the kernel (needs the
-  WSL2 path), unlike ebpfkit-monitor's on-disk ELF parse.
-- One-command demo: `detectors/bpftool/demo.sh [<.o>]` (builds image, loads a sample,
-  dumps helper calls). Has a documented `bpftool prog show` enumeration blind spot.
-- Status: **run end-to-end (2026-11-22)**; runs in Docker from any shell. 3/5 benign cases
-  load and show the flagged helper; 2/5 can't load on this kernel (a blind spot the ELF
-  scan doesn't have). Results in `bpftool/README.md` and `../benign/CASES.md`.
+The old WSL2 privileged-container demos (`detectors/bpftool/`, `detectors/tracee/`) were retired.
+Both detectors run in the disposable VM: `./isolated-vm/test.sh bpftool <target>` and
+`./isolated-vm/test.sh tracee <target>` (see `../isolated-vm/README.md`). Their recorded WSL2-era
+findings (bpftool `prog show` enumeration blind spot + per-case load table; Tracee benign
+`security_bpf`-but-no-signature result) are preserved in `../isolated-vm/README.md`
+("Historical result: WSL2-era demos").
 
-### Tracee (Aqua Security) — stub, demo scripted
-
-- `tracee/` — **runtime/behavioral** contrast. Correlates eBPF-load events with the perf
-  events a program attaches to; marks the boundary our static-helper evasion does not
-  claim to cross.
-- One-command demo: `detectors/tracee/demo.sh [--load <.o>]`. Needs privileged container
-  + kernel BTF (CO-RE) + `-v /etc/os-release:/etc/os-release-host:ro`.
-- Status: **run end-to-end (2026-11-22)**. WSL2 6.6 BTF availability **confirmed present**
-  (no BTFHUB blob needed). Behavioral result: raw `security_bpf` fires on benign loads,
-  but no signature trips → benign suite **not flagged**. See `tracee/README.md`.
+One front door for all detectors: `./isolated-vm/test.sh <static-scan|ebpfkit-monitor|bpftool|tracee|loadtime> <case|path.o>`.
 
 ## Still to study
 
