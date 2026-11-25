@@ -1,0 +1,7 @@
+== /samples/demo.bpf.o
+  program kprobe/demo_flagged [demo_flagged]
+    helper #112 bpf_probe_read_user
+    helper #36 bpf_probe_write_user
+    !! FLAGGED: bpf_probe_write_user
+  summary: 1 program(s), 1 with flagged helper (bpf_probe_write_user=36, bpf_override_return=58)
+  self-check [kprobe/demo_flagged]: raw 0x85 opcodes=2 parsed calls=2
