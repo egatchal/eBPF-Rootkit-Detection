@@ -42,7 +42,7 @@ fi
 echo ">> booting disposable guest (KVM, restrict=on)..." >&2
 docker run --rm --device /dev/kvm \
   -v "$cache:/cache" -v "$sdir:/task:ro" -v "$outdir:/out" -v "$inner:/vm-inner.sh:ro" \
-  "${payload_args[@]}" -e OWNER="$(id -u):$(id -g)" -e SCRIPT="/task/$sname" isolated-vm bash /vm-inner.sh
+  ${payload_args[@]+"${payload_args[@]}"} -e OWNER="$(id -u):$(id -g)" -e SCRIPT="/task/$sname" isolated-vm bash /vm-inner.sh
 
 log="$2/guest.log"
 [ -s "$log" ] || { echo "!! no guest output captured (see $2/console.log)" >&2; exit 1; }

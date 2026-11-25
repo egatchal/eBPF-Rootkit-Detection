@@ -24,9 +24,17 @@ ID=$(bpftool -j prog show pinned "/sys/fs/bpf/$name" | sed -n 's/.*"id":\([0-9]*
 [ -n "$ID" ] || { echo "ERROR: could not capture program id" | tee "$out"; exit 4; }
 # -----------------------------------------------------------------------------
 
-if bpftool prog show 2>/dev/null | grep -qE "^$ID:"; then ENUM=yes; else ENUM=no; fi
+# Axis a: distinguish "command failed" from "ran, program not listed".
+show=$(bpftool prog show 2>&1); rc=$?
+if [ "$rc" -ne 0 ]; then echo "SHOW FAILED (rc=$rc): $show" | tee "$out"; exit 5; fi
+if echo "$show" | grep -qE "^$ID:"; then ENUM=yes; else ENUM=no; fi
 
-xl=$(bpftool prog dump xlated id "$ID" 2>&1)
+# Axis b: never trust "absent" unless the dump succeeded and holds real disassembly.
+xl=$(bpftool prog dump xlated id "$ID" 2>&1); rc=$?
+if [ "$rc" -ne 0 ]; then echo "DUMP FAILED (rc=$rc): $xl" | tee "$out"; exit 6; fi
+if ! echo "$xl" | grep -qE '^ *[0-9]+: \([0-9a-f]{2}\)'; then
+  echo "DUMP FAILED: no disassembly in output: $xl" | tee "$out"; exit 6
+fi
 echo "$xl" | head -40
 {
   echo "PROG_ID: $ID"
