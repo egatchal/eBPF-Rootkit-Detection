@@ -3,7 +3,7 @@
 # Input : data ISO (label DETDATA) with loadtime/ (loadtime-monitor + loadtime.bpf.o) and the eBPF *.o under test
 # Output: /var/tmp/out/loadtime-verdict.txt
 #   MONITOR_ARMED: yes   (kprobes on bpf_check + check_helper_call attached BEFORE the load)
-#   LOAD_OBSERVED: yes   (the monitor saw the verifier run for THIS program, matched by prog name)
+#   LOAD_OBSERVED: yes   (the monitor saw the verifier run for THIS program, attributed by loader pid, name for display)
 #   HELPER_IDS: <ids>    (the kernel's own helper-id set for that load, from insn->imm in check_helper_call)
 #   HELPER <name> (id N): seen            per captured helper
 #   HELPER bpf_probe_write_user: seen|absent / bpf_override_return: seen|absent   (flagged helpers; only
@@ -41,7 +41,11 @@ echo "MONITOR: $(grep '^ARMED' /root/events.txt)"
 
 name=detprog
 rm -f "/sys/fs/bpf/$name"
-bpftool prog load "$obj" "/sys/fs/bpf/$name" 2>/root/load.err || die "LOAD FAILED: $(cat /root/load.err)" 4
+# Run the load as a background child so we know the loading task's own pid: the kernel-side BEGIN/HELPER
+# events carry the loader's tgid, which is the key for attribution (names are display-only).
+bpftool prog load "$obj" "/sys/fs/bpf/$name" 2>/root/load.err &
+lpid=$!
+wait "$lpid" || die "LOAD FAILED: $(cat /root/load.err)" 4
 echo "LOADED: $name"
 # Program name as the kernel recorded it == attr->prog_name seen by the monitor.
 pname=$(bpftool -j prog show pinned "/sys/fs/bpf/$name" | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' | head -1)
@@ -54,9 +58,13 @@ cp /root/events.txt /var/tmp/out/ 2>/dev/null
 # Dropped events (ringbuf full / tid-map full) would look like "helper absent": fail instead.
 grep -qx 'DROPS 0' /root/events.txt || die "monitor dropped events or never reported its drop counter ($(grep ^DROPS /root/events.txt)); verdict withheld" 11
 
-# The load of THIS program: BEGIN event from bpftool whose prog name matches.
-seq=$(grep "^BEGIN .* comm=bpftool prog=$pname\$" /root/events.txt | tail -1 | sed 's/^BEGIN seq=\([0-9]*\) .*/\1/')
-[ -n "$seq" ] || die "monitor never observed the BPF_PROG_LOAD of '$pname' (no BEGIN from bpftool)" 9
+# The load of THIS program: attributed by the loader's pid ($lpid = the kernel's tgid for the task that issued
+# BPF_PROG_LOAD), NOT by name. Among that pid's BEGINs prefer the one whose name equals the loaded program's
+# name truncated to 15 chars (BPF_OBJ_NAME_LEN-1); otherwise take that pid's last BEGIN.
+pn15=${pname:0:15}
+seq=$(grep "^BEGIN seq=[0-9]* pid=$lpid " /root/events.txt | grep " prog=$pn15\$" | tail -1 | sed 's/^BEGIN seq=\([0-9]*\) .*/\1/')
+[ -n "$seq" ] || seq=$(grep "^BEGIN seq=[0-9]* pid=$lpid " /root/events.txt | tail -1 | sed 's/^BEGIN seq=\([0-9]*\) .*/\1/')
+[ -n "$seq" ] || die "monitor never observed the BPF_PROG_LOAD of '$pname' (no BEGIN from loader pid $lpid; saw $(grep -c '^BEGIN' /root/events.txt) BEGIN, $(grep -c '^HELPER' /root/events.txt) HELPER)" 9
 ids=$(grep "^HELPER seq=$seq " /root/events.txt | sed 's/.* id=\([0-9]*\) name=\(.*\)$/\1 \2/' | sort -un)
 [ -n "$ids" ] || die "load of '$pname' observed (seq $seq) but no helper-call insns captured; probe args likely wrong for this kernel" 10
 {
