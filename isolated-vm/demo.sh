@@ -42,7 +42,7 @@ gen_doc() {
     echo "**Tracee behavioral detector** (\`tracee-verdict.txt\`):"
     echo
     echo '```'
-    grep -E '^(SIGNATURE_TRIPPED|POSITIVE_CONTROL|BASELINE_NOISE|EXCLUDED_SIGS|SECURITY_BPF_EVENTS|TRACEE_READY):' "$tv"
+    grep -E '^(SIGNATURE_TRIPPED|POSITIVE_CONTROL|BASELINE_NOISE|EXCLUDED_SIGS|SECURITY_BPF_EVENTS|TRACEE_READY):' "$tv" | sed 's/[[:space:]]*$//'
     echo '```'
   } > "$frag"
   awk -v frag="$frag" '
