@@ -44,7 +44,9 @@ fi
 [ -f "$obj" ] || { echo "!! object not found: $obj" >&2; exit 64; }
 echo ">> detector=$det object=$obj"
 
-FLAGGED_RE='bpf_probe_write_user|bpf_override_return'
+# Watched helpers = ControlPlane/LF eBPF Security Threat Model in-program set (see
+# detectors/static-helper-scan/scan.sh). bpftool/loadtime parse these from HELPER lines.
+FLAGGED_RE='bpf_probe_write_user|bpf_override_return|bpf_send_signal|bpf_probe_read_user'
 verdict="error"; detail=""; where=""; rc=0
 
 case "$det" in

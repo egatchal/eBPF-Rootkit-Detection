@@ -10,7 +10,9 @@ COPY gen-helpers.sh /tmp/
 RUN sh /tmp/gen-helpers.sh > /helpers.tsv \
  && [ "$(wc -l < /helpers.tsv)" -gt 150 ] \
  && grep -qx "$(printf '36\tbpf_probe_write_user')" /helpers.tsv \
- && grep -qx "$(printf '58\tbpf_override_return')" /helpers.tsv
+ && grep -qx "$(printf '58\tbpf_override_return')" /helpers.tsv \
+ && grep -qx "$(printf '109\tbpf_send_signal')" /helpers.tsv \
+ && grep -qx "$(printf '112\tbpf_probe_read_user')" /helpers.tsv
 COPY scan.sh /usr/local/bin/static-helper-scan
 RUN chmod +x /usr/local/bin/static-helper-scan
 ENTRYPOINT ["static-helper-scan"]

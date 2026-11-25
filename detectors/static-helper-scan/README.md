@@ -1,8 +1,11 @@
 # static-helper-scan — independent static helper scanner (candidate #4)
 
-Lists, per eBPF program in a compiled `.o`, every helper it calls (id + name), flagging
-`bpf_probe_write_user` (36) and `bpf_override_return` (58). **Pure static**: no kernel, no
-root, no VM.
+Lists, per eBPF program in a compiled `.o`, every helper it calls (id + name), flagging the
+**ControlPlane / Linux Foundation eBPF Security Threat Model** in-program helper set:
+`bpf_probe_write_user` (36), `bpf_override_return` (58), `bpf_send_signal` (109), and
+`bpf_probe_read_user` (112). (`bpf_map_get_fd_by_id` from that list is a `bpf()` syscall
+command, not an in-program helper, so it cannot appear as a call instruction.) **Pure static**:
+no kernel, no root, no VM.
 
 ## How it decides
 `llvm-objdump -dr` (LLVM's BPF disassembler) -> awk. A BPF call is opcode `0x85`; the
@@ -10,7 +13,9 @@ root, no VM.
 helper id, mapped to a name via a table generated at image build from the kernel uapi
 `linux/bpf.h` (`__BPF_FUNC_MAPPER`, `gen-helpers.sh`). LLVM <=15 emits kfunc/extern calls as
 `src=1, imm=-1` plus an `R_BPF_64_32` reloc; those are reported as `kfunc/extern call: <symbol>`.
-No blocklist beyond the two flagged ids; the verdict is "is a flagged helper present".
+No blocklist beyond the flagged ids (defined once in `scan.sh`); the verdict is "is a flagged
+helper present". Widening this set is a deliberate detection tradeoff — see the measured
+false-positive cost in `../../results/false-positives.md`.
 
 ## Run
 ```sh

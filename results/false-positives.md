@@ -70,3 +70,29 @@ matching cannot separate malice from legitimate use.
   function of which helper IDs appear, then (a) benign programs are false-positived, and
   (b) a malicious program that reaches the same effect **without** the queried helper ID
   will be missed. (b) is tested under `../variants/` (not yet built).
+
+## Update 2026-11-25 — widening `static-helper-scan` to the full threat-model set
+
+`static-helper-scan` originally watched only `bpf_probe_write_user` (36) + `bpf_override_return`
+(58). We widened it to the ControlPlane / Linux Foundation *eBPF Security Threat Model* in-program
+set by adding `bpf_send_signal` (109) and `bpf_probe_read_user` (112). Measured effect on the full
+matrix (`./isolated-vm/run-detectors.sh --detector static-scan`):
+
+| | Before (36, 58) | After (36, 58, 109, 112) |
+|---|:--:|:--:|
+| **Malicious caught** (`bad-bpf`, of 7) | 5/7 | **6/7** |
+| **Benign false positives** (of 5) | 2/5 | **4/5** |
+
+- **Gain:** `bad-bpf/bpfdos` flips `missed → caught` (its DoS uses `bpf_send_signal`).
+- **Cost:** two new false positives — `read-user-trace` (`bpf_probe_read_user`) and `self-watchdog`
+  (`bpf_send_signal`), both legitimate uses of the newly-watched helpers. **+1 true positive bought
+  +2 false positives.** `proc-metrics` stays correctly un-flagged (uses neither), a control showing
+  the scanner isn't flagging everything.
+- **Does not help the structural blind spot:** `bad-bpf/writeblocker` and `variants/…/read_fmod_ret`
+  are **still missed** — they reach their effect through the `fmod_ret` program type, with *no*
+  helper on any watchlist. Widening the helper set cannot close a non-helper evasion.
+
+**Takeaway:** widening the watchlist to the authoritative threat-model set is a real,
+source-backed improvement, but it trades a steeply worse false-positive rate for one extra
+detection, and it still cannot touch the program-type (`fmod_ret`) evasion. The lever that would
+catch that is a program-type/attach-type check, not a longer helper list.
