@@ -19,6 +19,15 @@ has the **same observable goal** as the `#112` positive control but scans `misse
 | `src/read_str_only.bpf.c` | sibling swap | only `bpf_probe_read_user_str` **#114** (not in the set) | `#114` |
 | `src/copy_from_user.bpf.c` | alt primitive | `bpf_copy_from_user` **#148** (sleepable user read) | `#148` |
 | `src/zerocall_fexit.bpf.c` | **no call at all** | `fexit` + direct CO-RE typed loads → `LDX`, no helper | **`(no calls)`** |
+| `src/dpath_reconstruct.bpf.c` | different primitive | `bpf_d_path` **#147** rebuilds the path from the dentry chain (no read at all) | `#147` |
+| `src/tailcall_dispatch.bpf.c` | **structural split** | attached program only `bpf_tail_call` **#12**; read is in a separate object | `#12` |
+
+**Structural split (new failure mode).** `tailcall_dispatch` is what an analyst finds attached
+to the hook — it scans `missed` (only `#12`). The read lives in `tailcall_payload.bpf.c`, a
+separate object installed into the prog-array at runtime; scanned on its own it is `caught`
+(`#112`), but a per-object scan of the attached program never reaches it. This defeats
+single-object scanning by **partitioning**, independent of helper choice — closing it requires
+enumerating prog-array contents and scanning every installed program together.
 
 ## Also demonstrated elsewhere in-repo (same read behavior, same blind spot)
 
@@ -52,6 +61,16 @@ VERDICT: caught
 # no call at all — fexit + direct loads
   program fexit/do_sys_openat2 [recover_openat]
     (no calls)                                 -> 0 flagged  -> missed
+
+# different primitive — d_path dentry reconstruction
+  program fexit/security_file_open [recover_path]
+    helper #147 bpf_d_path                     -> 0 flagged  -> missed
+
+# structural split — attached program vs separate payload object
+  program kprobe/do_sys_openat2 [dispatch]
+    helper #12 bpf_tail_call                   -> 0 flagged  -> missed   (tailcall_dispatch)
+  program kprobe/do_sys_openat2 [payload]
+    helper #112 bpf_probe_read_user  !!FLAGGED -> caught (ONLY when the payload object is scanned alone)
 ```
 
 ## Why the whole class evades, and the shared limit
@@ -72,8 +91,10 @@ evadable in practice.
 
 Catching the read behavior needs a program-type / attach-point-aware rule
 (e.g. "a `kretprobe`/`fexit` or sleepable program reconstructing user-origin data", plus the
-sibling ids `#4/#114/#148`), and — for the `(no calls)` case — something beyond a helper scanner
-entirely (typed-load / CO-RE-access analysis, or a load-time/behavioral view). Another id in the
-set does not close it.
+sibling ids `#4/#114/#148` and path-reconstruction `#147`), and — for the `(no calls)` case —
+something beyond a helper scanner entirely (typed-load / CO-RE-access analysis, or a
+load-time/behavioral view). The structural-split case needs the scanner to **follow prog-array
+wiring and scan every installed program together**, not just the one attached to the hook.
+Another id in the set does not close any of these.
 
 Build (all): `clang -O2 -g -target bpf -c src/<name>.bpf.c -o src/<name>.bpf.o` (Docker, same as the suite).
