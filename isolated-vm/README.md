@@ -7,6 +7,24 @@ infrastructure; **no rootkit code is in this directory**.
 
 Record of results: [`../results/live-rootkit-testbed.md`](../results/live-rootkit-testbed.md).
 
+## Prerequisites
+
+- **Docker running** (Docker Desktop on Windows/macOS, or `dockerd` on Linux). Everything runs in
+  containers — nothing is installed on your host.
+- **KVM must be available to containers.** This testbed is KVM-accelerated and has **no software
+  (TCG) fallback**, so it will not boot on a machine without nested virtualization. Check first:
+
+  ```sh
+  docker run --rm --device /dev/kvm alpine ls -l /dev/kvm   # prints the device on success, errors if KVM is unavailable
+  ```
+
+  From Git-Bash, prefix with `MSYS_NO_PATHCONV=1` so the `/dev/kvm` path isn't rewritten.
+- **Run every command from the repository root** (the paths below are written that way).
+- **First run is slow (~700 MB of downloads).** It fetches the Ubuntu 24.04 cloud image (~620 MB)
+  and builds a Docker image that pulls Tracee (~100 MB+) — expect several minutes. Both are cached
+  (under `isolated-vm/.cache/` and the Docker image), so later runs just boot the guest (roughly a
+  minute per mode).
+
 ## Modes
 
 ```
@@ -29,6 +47,42 @@ Default object is the benign `benign/write-user-test`; verdicts land in
   `kernel_module_loading`, proving the detector can fire), `BASELINE_NOISE` (signatures firing on
   the stock kernel at rest, subtracted). Fails loudly if Tracee is unarmed or crashes.
 
+## Expected output
+
+`--smoke` ends with `SMOKE_OK` (exit 0) after printing its checks:
+
+```
+KERNEL: 6.8.0-147-generic
+PASS: CONFIG_BPF_KPROBE_OVERRIDE=y
+PASS: BTF /sys/kernel/btf/vmlinux present
+PASS: bpftool prog show works
+PASS: non-loopback interface is UP with an IPv4 address
+PASS: no route out: connect to 1.1.1.1/53 failed
+SMOKE_OK
+```
+
+`--bpftool` on the benign default writes `bpftool-verdict.txt`:
+
+```
+PROG_ID: 32
+ENUMERABLE: yes
+HELPER bpf_probe_write_user: visible
+HELPER bpf_override_return: absent
+```
+
+`--tracee` on the benign default writes `tracee-verdict.txt`:
+
+```
+POSITIVE_CONTROL: pass (module <name> -> kernel_module_loading)
+BASELINE_NOISE: ftrace_hook hooked_seq_ops
+SIGNATURE_TRIPPED: no
+```
+
+(`PROG_ID` and the exact module name vary run to run; a non-6.8 kernel prints a `WARNING` but still
+passes if the capability checks hold.) A run that can't prove the detector was live — bpftool
+erroring, or Tracee unarmed/crashed — fails loudly with an `ERROR`/`FAILED` line and a non-zero exit
+instead of a misleading "clean" verdict.
+
 ## Harness details
 
 - Isolation: `-nic user,restrict=on` (guest has no route out). `-nic none` hangs cloud-init.
@@ -38,6 +92,19 @@ Default object is the benign `benign/write-user-test`; verdicts land in
   come back in `<out-dir>/out/`.
 - `run-vm.sh` exits with the script's exit code. Outputs: `guest.log`, `console.log`.
 - Requires Docker with `--device /dev/kvm`. Works from Git-Bash/WSL/Linux.
+
+## Troubleshooting
+
+- **`/dev/kvm` not found / QEMU won't start:** KVM isn't exposed to containers (nested virt off, or
+  Docker Desktop not sharing it). Run the KVM check in Prerequisites — there is no TCG fallback.
+- **"Cannot connect to the Docker daemon":** Docker isn't running — start Docker Desktop / `dockerd`.
+- **First run looks stuck:** it's downloading the cloud image and building the image; watch the
+  Docker build output, give it a few minutes.
+- **A detector exits non-zero with `ERROR`/`FAILED` and no verdict line:** that's intentional — the
+  detector couldn't prove it was live (e.g. object failed to load, Tracee didn't arm), so it refuses
+  to emit a misleading verdict. The `guest.log` / `console.log` in the out dir show why.
+- **Reclaiming space:** `isolated-vm/.cache/` (cached base image + per-run outputs) is gitignored and
+  safe to delete; it's re-created on the next run.
 
 ## The `--obj` drop-in and the gated genuine-rootkit run
 
