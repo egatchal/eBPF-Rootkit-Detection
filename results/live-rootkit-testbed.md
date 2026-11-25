@@ -34,8 +34,8 @@ HELPER bpf_override_return: absent
 TRACEE_READY: yes (before load)
 POSITIVE_CONTROL: pass (module dummy -> kernel_module_loading)
 EXCLUDED_SIGS: none
-BASELINE_NOISE: ftrace_hook hooked_seq_ops
-SECURITY_BPF_EVENTS: 11
+BASELINE_NOISE: ftrace_hook:__hid_bpf_tail_call ftrace_hook:__ia32_compat_sys_process_vm_writev ftrace_hook:__ia32_compat_sys_ptrace ftrace_hook:__ia32_sys_dup ftrace_hook:__ia32_sys_dup2 ftrace_hook:__ia32_sys_dup3 ftrace_hook:__ia32_sys_process_vm_writev ftrace_hook:__ia32_sys_ptrace ftrace_hook:__x64_sys_dup ftrace_hook:__x64_sys_dup2 ftrace_hook:__x64_sys_dup3 ftrace_hook:__x64_sys_process_vm_writev ftrace_hook:__x64_sys_ptrace hooked_seq_ops
+SECURITY_BPF_EVENTS: 22
 SIGNATURE_TRIPPED: no
 ```
 <!-- BENIGN-VALIDATION:END -->
