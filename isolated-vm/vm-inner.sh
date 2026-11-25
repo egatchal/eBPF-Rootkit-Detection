@@ -51,9 +51,22 @@ runcmd:
 U
 genisoimage -quiet -output "$W/seed.iso" -volid cidata -joliet -rock "$W/seed/user-data" "$W/seed/meta-data"
 
+# Optional data ISO (label DETDATA) for inputs too big for the base64 seed path.
+# Carries /data (host DATA_DIR) and, when WITH_TRACEE=1, the build-time-staged /opt/tracee
+# (as /tracee). The guest finds it with `blkid -t LABEL=DETDATA`.
+DATA_ARGS=()
+if [ -d /data ] || [ "${WITH_TRACEE:-}" = 1 ]; then
+  mkdir "$W/data"
+  if [ -d /data ]; then cp -r /data/. "$W/data/"; fi
+  if [ "${WITH_TRACEE:-}" = 1 ]; then cp -r /opt/tracee "$W/data/tracee"; fi
+  genisoimage -quiet -output "$W/data.iso" -volid DETDATA -iso-level 3 -joliet -rock "$W/data"
+  DATA_ARGS=(-drive file="$W/data.iso",if=virtio,format=raw,media=cdrom)
+fi
+
 # restrict=on: guest gets NAT'd DHCP/DNS only; no route to the host or the internet.
-timeout 600 qemu-system-x86_64 -enable-kvm -cpu host -m 2048 -smp 2 -nographic -nic user,restrict=on \
+timeout 600 qemu-system-x86_64 -enable-kvm -cpu host -m 3072 -smp 2 -nographic -nic user,restrict=on \
   -drive file="$W/disk.qcow2",if=virtio -drive file="$W/seed.iso",if=virtio,format=raw,media=cdrom \
+  ${DATA_ARGS[@]+"${DATA_ARGS[@]}"} \
   < /dev/null > /out/console.log 2>&1 || echo "!! qemu exited non-zero/timeout" >&2
 
 tr -d '\r' < /out/console.log > "$W/console.clean"
