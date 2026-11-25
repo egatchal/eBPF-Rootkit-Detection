@@ -51,6 +51,9 @@ alive || die "monitor died during capture; verdict withheld: $(cat /root/monitor
 kill "$mpid"; wait "$mpid" 2>/dev/null
 cp /root/events.txt /var/tmp/out/ 2>/dev/null
 
+# Dropped events (ringbuf full / tid-map full) would look like "helper absent": fail instead.
+grep -qx 'DROPS 0' /root/events.txt || die "monitor dropped events or never reported its drop counter ($(grep ^DROPS /root/events.txt)); verdict withheld" 11
+
 # The load of THIS program: BEGIN event from bpftool whose prog name matches.
 seq=$(grep "^BEGIN .* comm=bpftool prog=$pname\$" /root/events.txt | tail -1 | sed 's/^BEGIN seq=\([0-9]*\) .*/\1/')
 [ -n "$seq" ] || die "monitor never observed the BPF_PROG_LOAD of '$pname' (no BEGIN from bpftool)" 9
@@ -62,6 +65,9 @@ ids=$(grep "^HELPER seq=$seq " /root/events.txt | sed 's/.* id=\([0-9]*\) name=\
   echo "MONITOR_ARMED: yes (before load)"
   echo "PROBES: $(grep '^ARMED' /root/events.txt | sed 's/ARMED probe=//') (kprobe), bpf_check (kprobe)"
   echo "PROG_NAME: $pname"
+  echo "DROPPED_EVENTS: 0"
+  echo "COVERAGE: helper calls only; kfunc calls (check_kfunc_call) NOT observed - an \"absent\" verdict is not proof of a benign program"
+  echo "COVERAGE: only loads AFTER the monitor armed are seen; programs already loaded are invisible"
   echo "LOAD_OBSERVED: yes"
   echo "HELPER_IDS: $(echo "$ids" | awk '{printf "%s ", $1}' | sed 's/ $//')"
   echo "$ids" | while read -r i n; do echo "HELPER $n (id $i): seen"; done
