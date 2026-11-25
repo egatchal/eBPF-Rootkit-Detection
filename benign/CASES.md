@@ -39,7 +39,7 @@ inspect (load-dependent blind spot) · — = not flagged.
 - **Tracee (behavioral) does not flag any benign case.** Its raw `security_bpf` event
   fires on every bpf load (benign included), but no named signature trips — so the
   behavioral column is a clean *not-flagged*, which is exactly the boundary our evasion
-  thesis says it does not cross. Per-detector detail: `detectors/{bpftool,tracee}/README.md`.
+  thesis says it does not cross. Per-detector detail (recorded WSL2-era results; the demos now live in the VM modes): `isolated-vm/README.md` ("Historical result").
 
 ## Notes
 
