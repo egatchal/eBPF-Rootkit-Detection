@@ -1,0 +1,217 @@
+# Isolated Live Rootkit Detection Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build a disposable, network-isolated guest-kernel harness (QEMU inside Docker) in which the genuine ebpfkit rootkit runs live, so the load-based and behavioral detectors can be judged against the real thing.
+
+**Architecture:** A new `isolated-vm/` harness builds a Docker image carrying QEMU, a guest kernel (with `CONFIG_BPF_KPROBE_OVERRIDE` + BTF) and a minimal rootfs, plus the Go toolchain, `bpftool`, and Tracee. A driver script boots a *fresh, throwaway* guest per run with **no route out**, injects the artifacts to run, executes one in-guest scenario, collects its output to the host, and tears the guest down. Each detector gets its own fresh boot. ebpfkit (manager + client) is built and run **only inside the guest**; `ebpfkit-monitor`'s on-disk scan stays outside and untouched.
+
+**Tech Stack:** Docker, QEMU (KVM accel when present, TCG fallback), a Linux guest kernel (distro kernel if it already carries the configs, else built), Go (to build ebpfkit), `bpftool`, Tracee (CO-RE), POSIX `sh`.
+
+**Spec:** `docs/superpowers/specs/2026-11-24-isolated-live-rootkit-detection-design.md`
+
+## Global Constraints
+
+- **Docker-only, no native host installs.** Everything runs inside containers; nothing is installed on the Windows host. (Project/user standing rule.)
+- **Scripts shell-agnostic:** every entry point runs from Git-Bash, WSL, or Linux. Follow the existing `demo.sh`/`run.sh` style in `detectors/` and `variants/`.
+- **No route out of the guest.** The guest gets an isolated, internal-only interface (loopback or a NIC with no host forwarding and no external route) — never a literal `-net none` (that would break ebpfkit's client↔manager control channel), and never a routable NIC.
+- **Guest kernel must have** `CONFIG_BPF_KPROBE_OVERRIDE=y` (and `CONFIG_FUNCTION_ERROR_INJECTION`), and expose BTF at `/sys/kernel/btf/vmlinux` (`CONFIG_DEBUG_INFO_BTF=y`).
+- **Accelerate with KVM when available, fall back to TCG** (software emulation) when nested virt is absent. Both paths must work.
+- **The genuine rootkit is built and run ONLY inside the disposable guest** — never in the project workspace, never on the host/WSL2 kernel. Its source tree stays gitignored (as `rootkits/ebpfkit/` already is).
+- **Flagged helpers under test:** `bpf_probe_write_user` and `bpf_override_return` (the ones ebpfkit's baseline was caught by).
+
+## Review Focus
+
+- **No nested virt on the host** → the harness must actually run under TCG, not just KVM; the smoke boot must pass with KVM unavailable. (Task 1 tests both accel paths.)
+- **ebpfkit build fails / needs patches on a 6.x kernel** → the build must fail loudly with a captured log and recorded patches, never silently produce a half-built binary. (Task 2 asserts both binaries run `--help`.)
+- **ebpfkit only partially loads** (some programs reject on this kernel) → the live-run and detector steps must record a partial load as a data point and continue, not crash. (Tasks 3–4 assert the run reports per-program load status.)
+- **Containment failure on an error path** → the teardown + "no artifacts on host kernel" check must run even when the in-guest scenario fails. (Task 3 runs the containment assertion in a trap, not only on success.)
+- **Tracee's own eBPF programs pollute bpftool enumeration / Tracee misses the load window** → separate fresh boots per detector, and ebpfkit's program id for bpftool comes from load-time instrumentation, not `prog show`. (Tasks 4 and 5 are separate boots; Task 4 derives the id without enumeration.)
+
+---
+
+### Task 1: Disposable guest boots in Docker, isolated, with the required kernel config
+
+**Files:**
+- Create: `isolated-vm/Dockerfile` (QEMU + guest kernel/rootfs + tooling image)
+- Create: `isolated-vm/run-vm.sh` (boot a fresh guest, no route out, run an in-guest command, collect output, tear down)
+- Create: `isolated-vm/guest/smoke.sh` (in-guest: print kernel version, assert config + BTF + no external route)
+- Create: `isolated-vm/demo.sh` (entry point; `--smoke` runs the Task 1 check)
+- Create: `isolated-vm/README.md` (what it is, how to run, status)
+
+**Interfaces:**
+- Produces: `run-vm.sh <in-guest-script> <host-output-dir>` — boots a throwaway guest, runs the script inside it, writes the script's stdout/stderr and any dropped files to `<host-output-dir>`, returns the script's exit code, always tears the guest down. Chooses KVM when `/dev/kvm` is usable, else TCG. Asserts the guest interface has no external route.
+- Produces: `demo.sh [--smoke]` — builds the image on first use, then calls `run-vm.sh`.
+
+- [ ] **Step 1: Write the acceptance check** — `isolated-vm/guest/smoke.sh` prints `uname -r`, then asserts and echoes four facts: `CONFIG_BPF_KPROBE_OVERRIDE` is `y` (from `/proc/config.gz` or `/boot/config-*`), `/sys/kernel/btf/vmlinux` exists, a route-out probe fails (no default route / a connect to a non-local address fails), and it exits non-zero if any assertion fails. Emits a final line `SMOKE_OK`.
+
+- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --smoke`. Expected: FAIL (image/kernel not present yet).
+
+- [ ] **Step 3: Build the image and boot path** — write `Dockerfile` (base with `qemu-system-x86_64`, the guest kernel + a minimal rootfs that can run `/bin/sh` scripts, and — staged for later tasks — Go, `bpftool`, Tracee) and `run-vm.sh`. Kernel source per the spec's default: reuse a distro kernel that already has `CONFIG_BPF_KPROBE_OVERRIDE` + BTF if one is readily available; otherwise build one. `run-vm.sh` passes the no-external-route interface, KVM-or-TCG selection, a 9p/virtfs or initrd mechanism to inject the in-guest script and extract output, and a teardown trap.
+
+- [ ] **Step 4: Run the smoke check under KVM (if available)** — `./isolated-vm/demo.sh --smoke`. Expected: output ends with `SMOKE_OK` and shows the kernel version, `CONFIG_BPF_KPROBE_OVERRIDE=y`, BTF present, no route out.
+
+- [ ] **Step 5: Force the TCG path and re-run** — run with KVM disabled (e.g. `ISOLATED_VM_ACCEL=tcg ./isolated-vm/demo.sh --smoke`). Expected: `SMOKE_OK` again (slower). This proves the host-without-nested-virt case.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add isolated-vm/
+git commit -m "isolated-vm: disposable guest boots in Docker, isolated, with override+BTF kernel"
+```
+
+---
+
+### Task 2: Build genuine ebpfkit (manager + client) inside the environment
+
+**Files:**
+- Create: `isolated-vm/build-ebpfkit.sh` (clone pinned ebpfkit, apply recorded patches, build manager + client; runs in the image/build stage, not on the host)
+- Create: `isolated-vm/patches/` (any minimal, recorded patches needed to build on the modern toolchain/kernel — build/verifier fixes only, no behavior changes)
+- Modify: `isolated-vm/Dockerfile` (invoke the build; cache the result)
+- Modify: `rootkits/README.md` (note the new build-only-inside-the-isolated-env path; full policy edit lands in Task 6)
+
+**Interfaces:**
+- Consumes: the image/toolchain from Task 1.
+- Produces: `/opt/ebpfkit/ebpfkit` (manager) and `/opt/ebpfkit/ebpfkit-client` (client) present inside the guest's reachable filesystem, plus `isolated-vm/patches/` recording exactly what was changed and why.
+
+- [ ] **Step 1: Write the acceptance check** — a build step that, after building, runs `ebpfkit --help` and `ebpfkit-client --help` and greps for a known usage string; fails loudly (non-zero, full log retained) if either binary is missing or won't execute.
+
+- [ ] **Step 2: Run it and watch it fail** — build the image. Expected: FAIL (build script absent).
+
+- [ ] **Step 3: Implement `build-ebpfkit.sh`** — clone ebpfkit at a pinned commit, apply `patches/` if present, build manager + client with the image's Go/clang/libbpf. The spec flags this as the highest risk: if the build needs source changes to compile or verify on 6.x, make the **minimal** change, save it as a patch file with a one-line rationale header, and keep behavior identical. Do not vendor the rootkit source into git (stays gitignored).
+
+- [ ] **Step 4: Run the acceptance check** — build the image. Expected: both `--help` invocations succeed; `patches/` (if any) documents every change.
+
+- [ ] **Step 5: Commit** (build script + patches + Dockerfile wiring; not the rootkit source)
+
+```bash
+git add isolated-vm/build-ebpfkit.sh isolated-vm/patches isolated-vm/Dockerfile rootkits/README.md
+git commit -m "isolated-vm: build genuine ebpfkit manager+client inside the isolated image"
+```
+
+---
+
+### Task 3: Run ebpfkit live in the guest and trigger a behavior, with a containment assertion
+
+**Files:**
+- Create: `isolated-vm/guest/run-ebpfkit.sh` (in-guest: start manager, attach, drive one behavior via the client over the internal interface, capture before/after)
+- Create: `isolated-vm/guest/lib-load-status.sh` (in-guest helper: report per-program load/attach status + captured program ids)
+- Create: `isolated-vm/assert-contained.sh` (host-side, post-teardown: assert no ebpfkit programs/maps exist on the WSL2 kernel)
+- Modify: `isolated-vm/demo.sh` (add `--live` to run this scenario)
+
+**Interfaces:**
+- Consumes: `run-vm.sh` (Task 1); the ebpfkit binaries (Task 2).
+- Produces: `run-ebpfkit.sh` leaves in the output dir: `load-status.txt` (per-program loaded/attached/failed + program ids), `effect-before.txt` / `effect-after.txt` (the chosen behavior's observable state), and a final `EFFECT_CONFIRMED` or `EFFECT_FAILED` line. Produces `assert-contained.sh` exiting non-zero if any ebpfkit artifact is found on the host kernel.
+
+- [ ] **Step 1: Write the acceptance check** — `run-ebpfkit.sh` picks one behavior from the spec default (hide a directory entry / file, or falsify a file read), records the observable state before arming and after arming via `ebpfkit-client`, and emits `EFFECT_CONFIRMED` only if they differ in the expected way. It records per-program load status via `lib-load-status.sh` even when some programs fail to load (partial load is data, not a crash).
+
+- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --live`. Expected: FAIL (scenario script absent).
+
+- [ ] **Step 3: Implement the live scenario** — start the manager, confirm attach, drive the behavior over the isolated internal interface, capture before/after, write `load-status.txt`. Wrap the whole guest scenario so a failure still writes partial status. On the host side, `run-vm.sh`'s teardown trap calls `assert-contained.sh` (check `bpftool prog show` / `map show` on the WSL2 kernel for ebpfkit signatures) **whether the scenario passed or failed**.
+
+- [ ] **Step 4: Run the acceptance check** — `./isolated-vm/demo.sh --live`. Expected: `EFFECT_CONFIRMED`, `load-status.txt` lists ebpfkit's programs with ids, and the post-run containment assertion passes (nothing on the host kernel).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add isolated-vm/guest/run-ebpfkit.sh isolated-vm/guest/lib-load-status.sh isolated-vm/assert-contained.sh isolated-vm/demo.sh
+git commit -m "isolated-vm: run genuine ebpfkit live in guest, trigger behavior, assert containment"
+```
+
+---
+
+### Task 4: bpftool detector verdict (two axes) against the live rootkit
+
+**Files:**
+- Create: `isolated-vm/detect-bpftool.sh` (fresh boot; load ebpfkit; record enumerability + helper visibility by id)
+- Create: `isolated-vm/guest/detect-bpftool.sh` (in-guest detector steps)
+- Modify: `isolated-vm/demo.sh` (add `--bpftool`)
+
+**Interfaces:**
+- Consumes: `run-vm.sh`, the ebpfkit binaries, `lib-load-status.sh` (for the captured program ids — the id source, NOT `prog show`).
+- Produces: `bpftool-verdict.txt` with two labeled lines: `ENUMERABLE: yes|no` (does `bpftool prog show` list ebpfkit's programs at all) and per-helper `HELPER <name>: visible|absent` (from `bpftool prog dump xlated id <N>` using the instrumented id).
+
+- [ ] **Step 1: Write the acceptance check** — the run produces `bpftool-verdict.txt` containing an `ENUMERABLE:` line and a `HELPER bpf_probe_write_user:` line and a `HELPER bpf_override_return:` line, each `visible` or `absent`/`yes`/`no`.
+
+- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --bpftool`. Expected: FAIL (script absent).
+
+- [ ] **Step 3: Implement the bpftool detector** — in a fresh guest boot: start ebpfkit (manager attaches), capture the program ids from load-time instrumentation, then (axis a) check whether `bpftool prog show` enumerates those programs, and (axis b) `bpftool prog dump xlated id <N>` for each captured id and grep for the flagged helper names. Write `bpftool-verdict.txt`. Record "helper visible but program unenumerable" explicitly if that is what happens.
+
+- [ ] **Step 4: Run the acceptance check** — `./isolated-vm/demo.sh --bpftool`. Expected: `bpftool-verdict.txt` has all three labeled lines with concrete values.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add isolated-vm/detect-bpftool.sh isolated-vm/guest/detect-bpftool.sh isolated-vm/demo.sh
+git commit -m "isolated-vm: bpftool two-axis verdict against live ebpfkit"
+```
+
+---
+
+### Task 5: Tracee behavioral verdict against the live rootkit
+
+**Files:**
+- Create: `isolated-vm/detect-tracee.sh` (fresh boot; arm Tracee first, then run ebpfkit; record caught/missed)
+- Create: `isolated-vm/guest/detect-tracee.sh` (in-guest: start Tracee, wait until ready, then load+run ebpfkit + trigger)
+- Modify: `isolated-vm/demo.sh` (add `--tracee`)
+
+**Interfaces:**
+- Consumes: `run-vm.sh`, the ebpfkit binaries, the live scenario from Task 3; Tracee from the image.
+- Produces: `tracee-verdict.txt` with `SIGNATURE_TRIPPED: yes|no`, the raw `security_bpf` / detection events captured, and the detection output, consistent with how `detectors/tracee/` reports.
+
+- [ ] **Step 1: Write the acceptance check** — the run produces `tracee-verdict.txt` containing a `SIGNATURE_TRIPPED:` line and the captured Tracee event log; the run arms Tracee and confirms a ready marker **before** ebpfkit loads.
+
+- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --tracee`. Expected: FAIL (script absent).
+
+- [ ] **Step 3: Implement the Tracee detector** — in a fresh guest boot: start Tracee, block until its ready marker, then run the Task 3 scenario (load ebpfkit, attach, trigger the behavior). Capture Tracee's output and whether any signature trips. Mirror the existing `detectors/tracee/` conventions for what "caught" means.
+
+- [ ] **Step 4: Run the acceptance check** — `./isolated-vm/demo.sh --tracee`. Expected: `tracee-verdict.txt` has `SIGNATURE_TRIPPED:` with a concrete value and the event log is non-empty.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add isolated-vm/detect-tracee.sh isolated-vm/guest/detect-tracee.sh isolated-vm/demo.sh
+git commit -m "isolated-vm: tracee behavioral verdict against live ebpfkit"
+```
+
+---
+
+### Task 6: Consolidate results and update the project's docs + safety policy
+
+**Files:**
+- Create: `results/live-rootkit.md` (detector verdicts against genuine *running* ebpfkit, both detectors, both bpftool axes)
+- Modify: `rootkits/README.md` (safety policy: statically analyzed in the workspace; run live ONLY inside the isolated disposable VM, no route out, discarded after use; never on host/WSL2 kernel)
+- Modify: `detectors/README.md` (bpftool + Tracee now have a genuine-rootkit data point)
+- Modify: `results/evasion-matrix.md` and `results/README.md` (reference the live-rootkit results)
+- Modify: `isolated-vm/demo.sh` (a no-arg / `--all` run that executes smoke → live → bpftool → tracee and assembles the results)
+
+**Interfaces:**
+- Consumes: `bpftool-verdict.txt` (Task 4), `tracee-verdict.txt` (Task 5), `load-status.txt` + effect files (Task 3).
+- Produces: `results/live-rootkit.md` as the committed record; `demo.sh --all` as the one-command reproduction.
+
+- [ ] **Step 1: Write the acceptance check** — `./isolated-vm/demo.sh --all` runs the full sequence and (re)generates `results/live-rootkit.md`; the doc contains, for genuine running ebpfkit: bpftool `ENUMERABLE` + per-helper visibility, Tracee `SIGNATURE_TRIPPED`, and the load-status summary. Cross-links from `evasion-matrix.md` resolve.
+
+- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --all`. Expected: FAIL (`--all` / results assembly not wired).
+
+- [ ] **Step 3: Implement the consolidation** — wire `--all`, write `results/live-rootkit.md` from the verdict files, and update `rootkits/README.md` (policy), `detectors/README.md`, `results/evasion-matrix.md`, `results/README.md`. Keep the evasion-matrix framing honest: this adds a genuine-rootkit data point for the load-based/behavioral detectors; it does not change the on-disk static claims.
+
+- [ ] **Step 4: Run the acceptance check** — `./isolated-vm/demo.sh --all`. Expected: `results/live-rootkit.md` regenerated with all verdicts; docs cross-reference correctly.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add results/live-rootkit.md rootkits/README.md detectors/README.md results/evasion-matrix.md results/README.md isolated-vm/demo.sh
+git commit -m "results: detector verdicts against genuine running ebpfkit; update policy + matrix"
+```
+
+---
+
+## Self-Review
+
+**Spec coverage:** Disposable guest-in-Docker (T1) · no route out (T1 constraint + T3 containment) · override+BTF kernel (T1) · build genuine ebpfkit manager+client (T2) · run live + attach + trigger (T3) · bpftool two-axis verdict (T4) · Tracee behavioral verdict (T5) · fresh boot per detector (T4/T5 separate) · results + policy update (T6) · KVM/TCG both (T1) · reusable for variants later (the `run-vm.sh <script> <outdir>` interface takes any guest scenario). All spec sections map to a task.
+
+**Review Focus coverage:** TCG path (T1 S5) · build-fails-loudly (T2 S1) · partial load (T3 S1/S3) · containment on failure path (T3 S3 trap) · Tracee-vs-bpftool pollution + id source (T4/T5 separation, T4 id from instrumentation). All five are pinned to tasks.
+
+**Type/name consistency:** `run-vm.sh <in-guest-script> <host-output-dir>` used consistently T1→T5; program ids flow from `lib-load-status.sh` (T3) into T4 rather than from `prog show`; verdict filenames (`bpftool-verdict.txt`, `tracee-verdict.txt`, `load-status.txt`) are consumed by T6 under the same names.
+
+**Proportion:** Plan is interface- and acceptance-check-driven, not a transcript of the shell scripts; no task body spells out code the signature + check don't determine. Appropriate for infra work where the risk is in the decisions (isolation model, id source, boot-per-detector), not in the line-by-line scripting.

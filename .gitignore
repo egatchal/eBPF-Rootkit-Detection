@@ -27,3 +27,6 @@ scratch/
 # Cloned rootkit source + extracted bytecode (regenerate via rootkits/README.md).
 # Do not commit a whole rootkit; the saved detector reports in results/ are the record.
 rootkits/ebpfkit/
+
+# SDD isolated worktrees
+.worktrees/
