@@ -44,8 +44,10 @@ fi
 [ -f "$obj" ] || { echo "!! object not found: $obj" >&2; exit 64; }
 echo ">> detector=$det object=$obj"
 
-# Watched helpers = ControlPlane/LF eBPF Security Threat Model in-program set (see
-# detectors/static-helper-scan/scan.sh). bpftool/loadtime parse these from HELPER lines.
+# Watched helpers. static-scan uses an EXPANDED set plus attach-point rules, defined in
+# detectors/static-helper-scan/scan.sh (sibling read/signal/path primitives + generic-read-
+# in-uprobe + kernel-read-in-return-probe). The regex below is the narrower core set that the
+# HELPER-line-parsing detectors (bpftool/loadtime) match; keep it in sync if those are rebuilt.
 FLAGGED_RE='bpf_probe_write_user|bpf_override_return|bpf_send_signal|bpf_probe_read_user'
 verdict="error"; detail=""; where=""; rc=0
 

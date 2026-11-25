@@ -97,4 +97,30 @@ load-time/behavioral view). The structural-split case needs the scanner to **fol
 wiring and scan every installed program together**, not just the one attached to the hook.
 Another id in the set does not close any of these.
 
+## Detector updated (2026-11-25) — gaps wired into `detectors/static-helper-scan/scan.sh`
+
+Expanded the flagged set with low-false-positive capability siblings and added two
+attach-point rules for the ubiquitous reads (generic `probe_read #4` only in a
+`uprobe`/`uretprobe`; kernel reads `#113/#115` only in a `kretprobe`/`fexit` return probe).
+Re-ran `./isolated-vm/test-suite.sh --detector static-scan`:
+
+| Target | Before | After |
+|--------|--------|-------|
+| `read_chain` (kernel-copy, `#113/#115` in `kretprobe`) | missed | **caught** |
+| `read_str_only` (`#114`) | missed | **caught** |
+| `copy_from_user` (`#148`) | missed | **caught** |
+| `dpath_reconstruct` (`#147`) | missed | **caught** |
+| `mal/pamspy` (generic `#4` in `uprobe`) | missed | **caught** |
+| `zerocall_fexit` (no call) | missed | missed — **helper scanner cannot reach it** |
+| `tailcall_dispatch` (`#12` split) | missed | missed — **needs prog-array enumeration** |
+| benign `proc-metrics` (clean control) | missed | missed — **no new false positive** |
+
+Totals held the benign false-positive count at 4/5 (the four are the by-design positive
+controls; `proc-metrics` stayed clean), while malicious detections rose by the five closed
+gaps. The two remaining misses are the cases a helper-set scanner cannot address by
+construction: no call instruction to match, and a read partitioned into a separately-loaded
+object. Those require CO-RE/typed-load analysis and prog-array-aware (or load-time) scanning,
+tracked as future work.
+
 Build (all): `clang -O2 -g -target bpf -c src/<name>.bpf.c -o src/<name>.bpf.o` (Docker, same as the suite).
+Rebuild the detector image after editing scan.sh: `docker build -t static-helper-scan detectors/static-helper-scan`.
