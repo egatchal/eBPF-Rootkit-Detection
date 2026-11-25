@@ -3,7 +3,8 @@
 #   ./isolated-vm/demo.sh --smoke     # boot a disposable guest, run guest/smoke.sh
 #   ./isolated-vm/demo.sh --bpftool [--obj <path>]   # two-axis bpftool detector
 #   ./isolated-vm/demo.sh --tracee  [--obj <path>]   # behavioral Tracee detector
-#   ./isolated-vm/demo.sh --all       # smoke -> bpftool -> tracee on the BENIGN object,
+#   ./isolated-vm/demo.sh --loadtime [--obj <path>]  # load-time helper-ID monitor (kprobe on check_helper_call)
+#   ./isolated-vm/demo.sh --all       # smoke -> bpftool -> tracee -> loadtime on the BENIGN object,
 #                                     # then regenerate the benign section of
 #                                     # results/live-rootkit-testbed.md from the verdict files
 # Builds the tooling image and caches the Ubuntu 24.04 cloud image on first use.
@@ -63,11 +64,16 @@ case "${1:---smoke}" in
     shift
     "$here/detect-tracee.sh" "$@"
     ;;
+  --loadtime)
+    shift
+    "$here/detect-loadtime.sh" "$@"
+    ;;
   --all)
     smoke
     "$here/detect-bpftool.sh"
     "$here/detect-tracee.sh"
+    "$here/detect-loadtime.sh"
     gen_doc
     ;;
-  *) echo "usage: $0 [--smoke|--bpftool [--obj <path>]|--tracee [--obj <path>]|--all]" >&2; exit 64 ;;
+  *) echo "usage: $0 [--smoke|--bpftool [--obj <path>]|--tracee [--obj <path>]|--loadtime [--obj <path>]|--all]" >&2; exit 64 ;;
 esac

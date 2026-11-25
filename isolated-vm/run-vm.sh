@@ -37,6 +37,7 @@ fi
 # Optional large inputs: DATA_DIR=<host dir> and/or WITH_TRACEE=1 -> data ISO (label DETDATA).
 if [ -n "${DATA_DIR:-}" ]; then payload_args+=(-v "$(hostpath "$DATA_DIR"):/data:ro"); fi
 if [ "${WITH_TRACEE:-}" = 1 ]; then payload_args+=(-e WITH_TRACEE=1); fi
+if [ "${WITH_LOADTIME:-}" = 1 ]; then payload_args+=(-e WITH_LOADTIME=1); fi
 
 if ! docker image inspect isolated-vm >/dev/null 2>&1; then
   echo ">> building isolated-vm image..." >&2
