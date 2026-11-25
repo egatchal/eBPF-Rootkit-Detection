@@ -22,3 +22,8 @@ Contents:
 The headline measurement: the number of behaviors that evade detection while remaining
 functional and accepted by the verifier. **Current: 0 of 3** (see `evasion-matrix.md`); the
 only escape is the weaker-threat-model Strategy 2, not yet built.
+
+Also: ✅ **live-rootkit-testbed.md** — isolated disposable-VM testbed for the live detectors
+(bpftool two-axis, Tracee behavioral). Plumbing **validated on benign eBPF only**;
+genuine-ebpfkit live verdicts are **pending** (gated, operator-run). Does not change the
+on-disk static claims above. Reproduce: `../isolated-vm/demo.sh --all`.
