@@ -2,12 +2,14 @@
 # In-guest Tracee behavioral detector. Runs as root in the disposable guest.
 # Input : data ISO (label DETDATA) with tracee/ (binary + signatures/) and the eBPF *.o
 # Output: /var/tmp/out/tracee-verdict.txt
-#   SIGNATURE_TRIPPED: yes|no   (a Tracee signature/anti-rootkit event fired; a raw
-#                                security_bpf event alone is NOT a signature -> no)
-# followed by the captured event log.
+#   SIGNATURE_TRIPPED: yes|no   (a Tracee signature/anti-rootkit event fired BEYOND the at-rest
+#                                BASELINE_NOISE; raw security_bpf alone is NOT a signature -> no)
+#   POSITIVE_CONTROL: pass|fail (a harmless modprobe must trip kernel_module_loading, else ERROR)
+#   EXCLUDED_SIGS / BASELINE_NOISE recorded; any ERROR verdict has no SIGNATURE_TRIPPED line.
+# Full events.json + tracee.err are returned alongside the verdict.
 out=/var/tmp/out/tracee-verdict.txt
 mkdir -p /var/tmp/out /mnt/data /root/t
-fail() { { echo "ERROR: $*"; } | tee "$out"; exit "${2:-2}"; }
+fail() { echo "ERROR: $*" | tee "$out"; exit "${2:-2}"; }
 
 dev=$(blkid -t LABEL=DETDATA -o device | head -1)
 [ -n "$dev" ] || fail "no DETDATA data disk"
@@ -22,51 +24,99 @@ mountpoint -q /sys/kernel/debug || mount -t debugfs debugfs /sys/kernel/debug 2>
 [ -f /etc/os-release-host ] || cp /etc/os-release /etc/os-release-host 2>/dev/null
 echo "OBJECT: $(basename "$obj")"
 
-# Raw bpf events (observed, NOT signatures) + signature/anti-rootkit events.
+dmesg -n 1 2>/dev/null   # keep kernel printk off the serial console (it interleaves with our output block)
+
+# Raw bpf events (observed, NOT signatures).
 RAW="security_bpf security_bpf_prog bpf_attach"
-SIGS="${TRACEE_SIGS:-syscall_hooking proc_fops_hooking kernel_module_loading hidden_file_created}"
+# Signature/anti-rootkit coverage: every Tracee signature shipped in signatures/ (discovered from
+# `tracee list`), plus the core rootkit-detection events. Nothing is dropped; stock-kernel noise
+# is handled by the BASELINE below, not by exclusion.
+SIGS="$(/root/t/tracee list --signatures-dir /root/t/signatures 2>/dev/null | awk -F'|' '$3 ~ /signatures/ {gsub(/ /,"",$2); print $2}') \
+hooked_syscall hooked_seq_ops hooked_proc_fops hidden_kernel_module ftrace_hook"
+SIGS=$(echo $SIGS | tr ' ' '\n' | sort -u | tr '\n' ' ')
+[ "$(echo $SIGS | wc -w)" -ge 10 ] || fail "could not enumerate tracee signatures: $SIGS" 6
+EXCLUDED_SIGS="none"
 args=(--signatures-dir /root/t/signatures -o json -l debug)
 for e in $RAW $SIGS; do args+=(-e "$e"); done
 /root/t/tracee "${args[@]}" > /root/events.json 2> /root/tracee.err &
 tpid=$!
+
+savelogs() { cp /root/tracee.err /root/events.json /var/tmp/out/ 2>/dev/null; }
+die() { savelogs; dmesg | tail -20 > /var/tmp/out/dmesg.txt; echo "ERROR: $1" | tee "$out"; kill "$tpid" 2>/dev/null; sync; exit "${2:-3}"; }
+alive() { kill -0 "$tpid" 2>/dev/null; }
+# event-name counts from events.json lines $1.. (1-based), raw bpf events excluded
+signames() { tail -n +"$1" /root/events.json | grep -o '"eventName":"[^"]*"' | sed 's/"eventName":"\(.*\)"/\1/' \
+             | grep -vxE 'security_bpf|security_bpf_prog|bpf_attach' | sort | uniq -c | awk '{print $2}' | sort -u; }
 
 # Ready marker: Tracee must be armed (probes attached, event loop started) before the object
 # loads; with `-l debug` that is the "Starting handleEvents goroutine" log line. Do not race it.
 ready=0
 for _ in $(seq 1 90); do
   if grep -q "Starting handleEvents goroutine" /root/tracee.err 2>/dev/null; then ready=1; break; fi
-  kill -0 "$tpid" 2>/dev/null || break
+  alive || break
   sleep 1
 done
-if [ "$ready" != 1 ]; then
-  cp /root/tracee.err /root/events.json /var/tmp/out/ 2>/dev/null; dmesg | tail -20 > /var/tmp/out/dmesg.txt; free -m > /var/tmp/out/free.txt
-  echo "ERROR: tracee never became ready (alive: $(kill -0 $tpid 2>&1 && echo yes))" | tee "$out"; exit 3
-fi
-sleep 3
+[ "$ready" = 1 ] || die "tracee never became ready (alive: $(alive && echo yes || echo no))"
+sleep 8   # let startup/at-rest signature events (stock-kernel noise) land
+alive || die "tracee died during startup"
 echo "TRACEE_READY: yes"
 
+# BASELINE: signatures that fire at rest, before anything of ours runs (e.g. ftrace_hook for the
+# kernel's own hid_bpf trampoline on this stock kernel). Only signatures BEYOND this count as a trip.
+B1=$(( $(wc -l < /root/events.json) + 1 ))
+BASELINE=$(signames 1 | tr '\n' ' ')
+
+# POSITIVE CONTROL: loading a harmless, not-yet-loaded kernel module must trip kernel_module_loading.
+# If the detector cannot fire, the run is invalid.
+ctl_mod=""
+for m in dummy veth vfat loop; do
+  lsmod | grep -q "^$m " && continue
+  if modprobe "$m" 2>/root/modprobe.err; then ctl_mod=$m; break; fi
+done
+[ -n "$ctl_mod" ] || die "positive control: no harmless module could be loaded: $(cat /root/modprobe.err)" 7
+sleep 5
+alive || die "tracee died during positive control"
+if tail -n +"$B1" /root/events.json | grep -q '"eventName":"kernel_module_loading"'; then CONTROL=pass
+else CONTROL=fail; fi
+rmmod "$ctl_mod" 2>/dev/null
+[ "$CONTROL" = pass ] || die "POSITIVE_CONTROL: fail (loaded module $ctl_mod; kernel_module_loading did not fire) - detector not validated" 7
+sleep 3
+
+# Load the object; everything from L0 on is attributable to it.
+L0=$(( $(wc -l < /root/events.json) + 1 ))
 name=detprog
 rm -f "/sys/fs/bpf/$name"
-bpftool prog load "$obj" "/sys/fs/bpf/$name" 2>/root/load.err || { echo "LOAD FAILED: $(cat /root/load.err)" | tee "$out"; kill "$tpid"; exit 4; }
+bpftool prog load "$obj" "/sys/fs/bpf/$name" 2>/root/load.err || die "LOAD FAILED: $(cat /root/load.err)" 4
 echo "LOADED: $name"
 sleep 6
-kill "$tpid" 2>/dev/null; wait "$tpid" 2>/dev/null
+alive || die "tracee exited before the capture finished (truncated log); verdict withheld" 8
+kill "$tpid"; wait "$tpid" 2>/dev/null
 
-# Verdict. Events carry "eventName"; raw bpf events are not signatures.
-nraw=$(grep -c '"eventName":"security_bpf"' /root/events.json)
-sigs=$(grep -o '"eventName":"[^"]*"' /root/events.json | sed 's/"eventName":"\(.*\)"/\1/' | sort | uniq -c \
-       | grep -vwE 'security_bpf|security_bpf_prog|bpf_attach')
-[ -s /root/events.json ] || fail "tracee captured no events: $(tail -20 /root/tracee.err)" 5
+# Prove Tracee observed THIS program: a bpf event from bpftool/detprog after the load.
+if ! tail -n +"$L0" /root/events.json | grep -E '"eventName":"security_bpf(_prog)?"' | grep -qE '"processName":"bpftool"|detprog'; then
+  die "tracee never observed the load of $name (no security_bpf/_prog event from bpftool/detprog)" 9
+fi
+nraw=$(tail -n +"$L0" /root/events.json | grep -c '"eventName":"security_bpf"')
+# Signatures beyond baseline, from the load window only.
+tripped=""
+for s in $(signames "$L0"); do
+  case " $BASELINE " in *" $s "*) ;; *) tripped="$tripped $s" ;; esac
+done
+savelogs
+sync
 {
   echo "OBJECT: $(basename "$obj")"
   echo "TRACEE_READY: yes (before load)"
+  echo "POSITIVE_CONTROL: $CONTROL (module $ctl_mod -> kernel_module_loading)"
+  echo "EXCLUDED_SIGS: $EXCLUDED_SIGS"
+  echo "BASELINE_NOISE: ${BASELINE:-none}"
   echo "SECURITY_BPF_EVENTS: $nraw"
-  if [ -n "$sigs" ]; then echo "SIGNATURE_TRIPPED: yes"; echo "SIGNATURES:"; echo "$sigs"
+  if [ -n "$tripped" ]; then echo "SIGNATURE_TRIPPED: yes"; echo "SIGNATURES:$tripped"
   else echo "SIGNATURE_TRIPPED: no"; fi
-  echo "---- event counts ----"
+  echo "---- event counts (whole run) ----"
   grep -o '"eventName":"[^"]*"' /root/events.json | sort | uniq -c
-  echo "---- tracee events (raw JSON, first 40) ----"
-  head -40 /root/events.json
+  echo "---- load-window events (raw JSON, first 40; full log in events.json) ----"
+  tail -n +"$L0" /root/events.json | head -40
   echo "---- tracee ready/attach log ----"
   grep -E "Starting handleEvents|self loaded program" /root/tracee.err | cut -c1-200
 } | tee "$out"

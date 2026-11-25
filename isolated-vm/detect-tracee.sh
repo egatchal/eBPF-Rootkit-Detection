@@ -26,3 +26,5 @@ data="$here/.cache/tracee-data"; rm -rf "$data"/*; cp "$obj" "$data/"
 DATA_DIR="$data" WITH_TRACEE=1 "$here/run-vm.sh" "$here/guest/detect-tracee.sh" "$out"
 echo "---- tracee-verdict.txt ----"
 cat "$out/out/tracee-verdict.txt"
+grep -q '^SIGNATURE_TRIPPED: \(yes\|no\)$' "$out/out/tracee-verdict.txt" \
+  || { echo "!! no valid SIGNATURE_TRIPPED verdict (guest reported an error)" >&2; exit 1; }

@@ -25,6 +25,10 @@ if [ -n "${PAYLOAD:-}" ]; then
 fi
 cat > "$W/seed/user-data" <<U
 #cloud-config
+# serial-getty on ttyS0 vhangup()s the tty when it starts, silently dropping the runner's later
+# output (the lost-TASK-END flakiness). Mask it before it can start; the console is output-only here.
+bootcmd:
+  - [ systemctl, mask, --now, "serial-getty@ttyS0.service" ]
 write_files:
 $PAYLOAD_ENTRY
   - path: /usr/local/bin/task.sh
@@ -58,7 +62,7 @@ DATA_ARGS=()
 if [ -d /data ] || [ "${WITH_TRACEE:-}" = 1 ]; then
   mkdir "$W/data"
   if [ -d /data ]; then cp -r /data/. "$W/data/"; fi
-  if [ "${WITH_TRACEE:-}" = 1 ]; then cp -r /opt/tracee "$W/data/tracee"; fi
+  if [ "${WITH_TRACEE:-}" = 1 ]; then [ -d /opt/tracee ] || { echo "!! /opt/tracee missing: stale image, rebuild with: docker build -t isolated-vm isolated-vm" >&2; exit 1; }; cp -r /opt/tracee "$W/data/tracee"; fi
   genisoimage -quiet -output "$W/data.iso" -volid DETDATA -iso-level 3 -joliet -rock "$W/data"
   DATA_ARGS=(-drive file="$W/data.iso",if=virtio,format=raw,media=cdrom)
 fi
