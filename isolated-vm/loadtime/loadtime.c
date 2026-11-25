@@ -8,6 +8,7 @@
 #include <string.h>
 #include <signal.h>
 #include <bpf/libbpf.h>
+#include <bpf/bpf.h>
 #include "loadtime.h"
 #include "helper_names.h"
 
@@ -62,5 +63,9 @@ int main(int argc, char **argv)
 	printf("ARMED probe=%s\n", sym); fflush(stdout);
 	while (!stop) ring_buffer__poll(rb, 100);
 	ring_buffer__poll(rb, 0);
+	{ unsigned int k = 0; unsigned long long d = ~0ULL;
+	  int fd = bpf_object__find_map_fd_by_name(obj, "drops");
+	  if (fd < 0 || bpf_map_lookup_elem(fd, &k, &d)) d = ~0ULL;  // unreadable counts as failure
+	  printf("DROPS %llu\n", d == ~0ULL ? 999999ULL : d); fflush(stdout); }
 	return 0;
 }

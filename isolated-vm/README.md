@@ -197,3 +197,23 @@ not inlined but is a compiler clone, `check_helper_call.isra.0` (in kallsyms and
 `available_filter_functions`); `insn` is still the 2nd argument. The clone suffix and argument order
 are build-specific, so the monitor resolves the symbol from kallsyms at runtime, and the guest script
 fails if no helper-call insns are captured. Kfunc calls go through `check_kfunc_call`, not this probe.
+
+### Load-time monitor: coverage and operator notes
+
+**Coverage is partial; read `absent` accordingly.** The monitor only sees helper calls verified by
+`check_helper_call`. Kfunc calls are verified by `check_kfunc_call` and are NOT observed, so a
+kfunc-based program yields `LOAD_OBSERVED: yes` with `HELPER bpf_probe_write_user: absent` and still
+looks clean. An `absent` verdict is not proof of a benign program. The monitor also sees only loads
+that happen AFTER it is armed; programs already loaded are invisible. Both facts are emitted as
+`COVERAGE:` lines in `loadtime-verdict.txt`. Dropped events (ringbuf full, or the 1024-tid state map
+full) would otherwise read as "helper absent", so the verdict fails (non-zero, no `LOAD_OBSERVED`)
+if the drop counter is non-zero.
+
+Limitations to address for the gated rootkit run (not fixed here):
+- Attribution ties helpers to a load by `comm=bpftool` plus the truncated (15-char) `prog_name`,
+  last match wins. That is fine for this controlled harness but not adversarially sound: names and
+  comm are attacker-controlled and same-named loads are indistinguishable. For a real rootkit run,
+  attribute by tid or by prog id.
+- `find_sym` takes the first matching clone (`.isra.N` / `.constprop.N`) in kallsyms order, preferring
+  the plain symbol only if present. The clone name and argument order are build-specific (verified
+  only on 6.8.0-147).

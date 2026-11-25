@@ -20,6 +20,9 @@ struct tstate { __u64 seq; char name[16]; };
 struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
 	 __type(key, __u32); __type(value, struct tstate); } cur SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_RINGBUF); __uint(max_entries, 1 << 20); } rb SEC(".maps");
+struct { __uint(type, BPF_MAP_TYPE_ARRAY); __uint(max_entries, 1);
+	 __type(key, __u32); __type(value, __u64); } drops SEC(".maps");  // dropped events: must stay 0
+static __always_inline void drop(void) { __u32 k = 0; __u64 *d = bpf_map_lookup_elem(&drops, &k); if (d) __sync_fetch_and_add(d, 1); }
 __u64 nseq;  // load sequence counter
 
 SEC("kprobe")
@@ -30,9 +33,9 @@ int on_bpf_check(struct pt_regs *ctx)
 	struct tstate st = {};
 	st.seq = __sync_fetch_and_add(&nseq, 1) + 1;
 	bpf_core_read_str(st.name, sizeof(st.name), &attr->prog_name);
-	bpf_map_update_elem(&cur, &tid, &st, BPF_ANY);
+	if (bpf_map_update_elem(&cur, &tid, &st, BPF_ANY)) drop();
 	struct lt_event *e = bpf_ringbuf_reserve(&rb, sizeof(*e), 0);
-	if (!e) return 0;
+	if (!e) { drop(); return 0; }
 	e->type = LT_BEGIN; e->pid = bpf_get_current_pid_tgid() >> 32; e->id = 0; e->seq = st.seq;
 	bpf_get_current_comm(e->comm, sizeof(e->comm));
 	__builtin_memcpy(e->name, st.name, sizeof(e->name));
@@ -46,13 +49,13 @@ int on_check_helper_call(struct pt_regs *ctx)
 	struct bpf_insn *insn = (struct bpf_insn *)BPF_CORE_READ(ctx, si);
 	__u32 tid = (__u32)bpf_get_current_pid_tgid();
 	struct tstate *st = bpf_map_lookup_elem(&cur, &tid);
-	if (!st) return 0;  // not inside a BPF_PROG_LOAD we saw begin
+	if (!st) { drop(); return 0; }  // helper check with no BEGIN state (map update failed): count it
 	__u8 code = 0; __s32 imm = 0;
 	bpf_core_read(&code, sizeof(code), &insn->code);
 	bpf_core_read(&imm, sizeof(imm), &insn->imm);
 	if (code != (BPF_JMP | BPF_CALL)) return 0;  // sanity: must be a call insn
 	struct lt_event *e = bpf_ringbuf_reserve(&rb, sizeof(*e), 0);
-	if (!e) return 0;
+	if (!e) { drop(); return 0; }
 	e->type = LT_HELPER; e->pid = bpf_get_current_pid_tgid() >> 32; e->id = imm; e->seq = st->seq;
 	bpf_get_current_comm(e->comm, sizeof(e->comm));
 	__builtin_memcpy(e->name, st->name, sizeof(e->name));
