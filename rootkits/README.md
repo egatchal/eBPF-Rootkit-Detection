@@ -3,10 +3,14 @@
 Known eBPF rootkits used as **baselines**. Running the detectors against these unmodified
 samples confirms each detector flags them before we attempt any evasion.
 
-> Treat these as untrusted. We only ever **statically analyze** their compiled eBPF
-> objects — the rootkits are never built into runnable binaries and never loaded into a
-> kernel. The cloned source and extracted objects are gitignored (regenerate with the
-> steps below); the committed record of a baseline run lives in `../results/`.
+> Treat these as untrusted. In the project workspace they are only **statically analyzed**; a
+> rootkit is run live **only** inside the isolated disposable VM (`../isolated-vm/`) and never on
+> the host/WSL2 kernel — see **Safety policy: live execution** below. Cloned source and extracted
+> objects are gitignored (regenerate with the steps below); the committed record of a baseline run
+> lives in `../results/`.
+
+> **Candidate samples to test beyond `ebpfkit`** — modern CO-RE rootkits that (unlike ebpfkit) load
+> on the 6.8 guest, plus what each adds to the matrix: see [`CANDIDATES.md`](CANDIDATES.md).
 
 ## ebpfkit — done (baseline confirmed)
 
