@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # isolated-vm entry point.
 #   ./isolated-vm/demo.sh --smoke     # boot a disposable guest, run guest/smoke.sh
+#   ./isolated-vm/demo.sh --bpftool [--obj <path>]   # two-axis bpftool detector
 # Builds the tooling image and caches the Ubuntu 24.04 cloud image on first use.
 # Requires Docker with /dev/kvm available (Docker Desktop+WSL2 nested virt, or Linux).
 set -euo pipefail
@@ -14,5 +15,9 @@ case "${1:---smoke}" in
     rm -rf "$out"; mkdir -p "$out"
     "$here/run-vm.sh" "$here/guest/smoke.sh" "$out"
     ;;
-  *) echo "usage: $0 [--smoke]" >&2; exit 64 ;;
+  --bpftool)
+    shift
+    "$here/detect-bpftool.sh" "$@"
+    ;;
+  *) echo "usage: $0 [--smoke|--bpftool [--obj <path>]]" >&2; exit 64 ;;
 esac
