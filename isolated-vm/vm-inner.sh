@@ -59,10 +59,11 @@ genisoimage -quiet -output "$W/seed.iso" -volid cidata -joliet -rock "$W/seed/us
 # Carries /data (host DATA_DIR) and, when WITH_TRACEE=1, the build-time-staged /opt/tracee
 # (as /tracee). The guest finds it with `blkid -t LABEL=DETDATA`.
 DATA_ARGS=()
-if [ -d /data ] || [ "${WITH_TRACEE:-}" = 1 ]; then
+if [ -d /data ] || [ "${WITH_TRACEE:-}" = 1 ] || [ "${WITH_LOADTIME:-}" = 1 ]; then
   mkdir "$W/data"
   if [ -d /data ]; then cp -r /data/. "$W/data/"; fi
   if [ "${WITH_TRACEE:-}" = 1 ]; then [ -d /opt/tracee ] || { echo "!! /opt/tracee missing: stale image, rebuild with: docker build -t isolated-vm isolated-vm" >&2; exit 1; }; cp -r /opt/tracee "$W/data/tracee"; fi
+  if [ "${WITH_LOADTIME:-}" = 1 ]; then [ -d /opt/loadtime ] || { echo "!! /opt/loadtime missing: stale image, rebuild with: docker build -t isolated-vm isolated-vm" >&2; exit 1; }; cp -r /opt/loadtime "$W/data/loadtime"; fi
   genisoimage -quiet -output "$W/data.iso" -volid DETDATA -iso-level 3 -joliet -rock "$W/data"
   DATA_ARGS=(-drive file="$W/data.iso",if=virtio,format=raw,media=cdrom)
 fi

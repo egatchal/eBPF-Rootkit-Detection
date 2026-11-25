@@ -183,3 +183,17 @@ Operator notes, from the spikes:
 - Tracee readiness relies on the pinned v0.23.2 `-l debug` output.
 
 Status: Tasks 1, 4, 5, 6 done (benign-validated); Tasks 2-3 (genuine rootkit) gated/pending.
+
+## Load-time helper-ID monitor (`--loadtime`)
+
+`./isolated-vm/demo.sh --loadtime [--obj <path.o>]` runs a CO-RE eBPF monitor (source in `loadtime/`,
+built into the image, shipped via the data ISO) that records the helper ids a program uses at
+`BPF_PROG_LOAD`, from the kernel's own view. Output: `.cache/loadtime-out/out/loadtime-verdict.txt`
+(`MONITOR_ARMED`, `LOAD_OBSERVED`, `HELPER_IDS`, `HELPER <name> (id N): seen`).
+
+Mechanism: kprobe on `check_helper_call` (helper id = `insn->imm`) plus a kprobe on `bpf_check`
+(prog name, to attribute helpers to a load). Feasibility on the Ubuntu 6.8.0-147 guest: the function is
+not inlined but is a compiler clone, `check_helper_call.isra.0` (in kallsyms and
+`available_filter_functions`); `insn` is still the 2nd argument. The clone suffix and argument order
+are build-specific, so the monitor resolves the symbol from kallsyms at runtime, and the guest script
+fails if no helper-call insns are captured. Kfunc calls go through `check_kfunc_call`, not this probe.
