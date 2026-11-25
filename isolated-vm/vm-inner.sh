@@ -53,3 +53,5 @@ sed -n '/=====TASK-BEGIN=====/,/=====TASK-END/p' "$W/console.clean" > /out/guest
 rm -rf /out/out; mkdir -p /out/out
 sed -n '/=====OUT-BEGIN=====/,/=====OUT-END=====/p' "$W/console.clean" | sed '1d;$d' | tr -d '\n' \
   | base64 -d 2>/dev/null | tar -xz -C /out/out 2>/dev/null || true
+# Hand output back to the invoking host user (avoid root-owned files in the bind mount).
+[ -n "${OWNER:-}" ] && chown -R "$OWNER" /out 2>/dev/null || true
