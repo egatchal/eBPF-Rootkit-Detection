@@ -34,7 +34,7 @@ HELPER bpf_override_return: absent
 TRACEE_READY: yes (before load)
 POSITIVE_CONTROL: pass (module dummy -> kernel_module_loading)
 EXCLUDED_SIGS: none
-BASELINE_NOISE: ftrace_hook hooked_seq_ops 
+BASELINE_NOISE: ftrace_hook hooked_seq_ops
 SECURITY_BPF_EVENTS: 11
 SIGNATURE_TRIPPED: no
 ```
@@ -50,8 +50,9 @@ How to read it:
 - **Tracee (behavioral, runtime).** `SIGNATURE_TRIPPED: no` on the benign object matches the
   earlier WSL2 finding in [`false-positives.md`](false-positives.md): behavioral detection does
   not flag benign helper use. `POSITIVE_CONTROL: pass` means a deliberate module load in the
-  same run tripped `kernel_module_loading`, so a "no" is evidence the detector *could* fire and
-  did not, not evidence it was blind. `BASELINE_NOISE` lists signatures that fire on the stock
+  same run tripped `kernel_module_loading`, so a "no" is evidence the signature engine was live
+  and firing, not blind (the control exercises only `kernel_module_loading`, not the
+  bpf/rootkit-relevant signatures; see the baseline-matching limitation below). `BASELINE_NOISE` lists signatures that fire on the stock
   guest kernel at rest and are therefore subtracted.
 - **What this proves:** the plumbing (boot, inject, load, observe, verdict, teardown, isolation
   with no route out) works end to end. **What it does not prove:** anything about how these

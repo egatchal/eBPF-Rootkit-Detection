@@ -7,7 +7,8 @@ ok()  { echo "PASS: $*"; }
 bad() { echo "FAIL: $*"; fail=1; }
 
 echo "KERNEL: $(uname -r)"
-case "$(uname -r)" in 6.8.*) ok "kernel is 6.8.x" ;; *) bad "kernel not 6.8.x" ;; esac
+# Version is informational: the hard gate is the capability checks below (the base image is unpinned).
+case "$(uname -r)" in 6.8.*) ok "kernel is 6.8.x" ;; *) echo "WARNING: kernel $(uname -r) is not 6.8.x (validated on 6.8); capability checks below are the gate" ;; esac
 
 cfg=/boot/config-$(uname -r)
 getcfg() { if [ -r "$cfg" ]; then cat "$cfg"; else zcat /proc/config.gz 2>/dev/null; fi; }
