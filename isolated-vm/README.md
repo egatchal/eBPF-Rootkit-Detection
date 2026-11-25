@@ -25,6 +25,48 @@ Record of results: [`../results/live-rootkit-testbed.md`](../results/live-rootki
   (under `isolated-vm/.cache/` and the Docker image), so later runs just boot the guest (roughly a
   minute per mode).
 
+## Running the tests (step by step)
+
+All commands run from the **repository root**.
+
+1. **Check the prerequisites** — Docker is running and KVM is available (the `docker run --rm
+   --device /dev/kvm ...` check above returns the device, not an error). No KVM, no boot.
+2. **Smoke test first** (builds the image + fetches the cloud image on the first run — several
+   minutes; cached afterwards):
+
+   ```sh
+   ./isolated-vm/demo.sh --smoke
+   ```
+
+   Success ends with `SMOKE_OK` (see Expected output). If this fails, fix it before the detectors —
+   they share the same boot path.
+3. **Run each detector on the default benign object** (`benign/write-user-test`, which uses
+   `bpf_probe_write_user`); each boots its own fresh guest:
+
+   ```sh
+   ./isolated-vm/demo.sh --bpftool      # writes bpftool-verdict.txt
+   ./isolated-vm/demo.sh --tracee       # writes tracee-verdict.txt
+   ```
+4. **Or run the whole benign chain** and regenerate the record doc in one go:
+
+   ```sh
+   ./isolated-vm/demo.sh --all          # smoke -> bpftool -> tracee, updates results/live-rootkit-testbed.md
+   ```
+5. **Find the output** — verdict files and logs land under `isolated-vm/.cache/{bpftool,tracee}-out/out/`
+   (`bpftool-verdict.txt`, `tracee-verdict.txt`, `guest.log`, `console.log`); the assembled benign
+   record is `../results/live-rootkit-testbed.md`.
+6. **Test any other compiled eBPF object** with the same detectors:
+
+   ```sh
+   ./isolated-vm/demo.sh --bpftool --obj path/to/object.bpf.o
+   ./isolated-vm/demo.sh --tracee  --obj path/to/object.bpf.o
+   ```
+
+   This `--obj` path is also where a genuine-rootkit object is supplied for the gated run — see
+   "The `--obj` drop-in and the gated genuine-rootkit run" below. (Supplying and preparing that
+   object is the operator's step; this README documents only the benign harness, not how to build or
+   weaponize a rootkit.)
+
 ## Modes
 
 ```
