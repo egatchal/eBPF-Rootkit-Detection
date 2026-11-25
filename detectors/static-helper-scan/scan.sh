@@ -29,11 +29,21 @@ BEGIN {
   while ((r = (getline l < tsv)) > 0) { split(l, a, "\t"); nm[a[1]] = a[2]; n0++ }
   if (r < 0 || n0 < 150) { print "!! helper table unreadable/short" > "/dev/stderr"; exit 3 }
   while ((getline u < undf) > 0) und[u] = 1
-  # Watched helpers = the ControlPlane / Linux Foundation eBPF Security Threat Model
-  # security-relevant in-program helpers: write_user(36), override_return(58),
-  # send_signal(109), probe_read_user(112). (bpf_map_get_fd_by_id is a bpf() syscall
-  # command, not an in-program helper, so it never appears as a call insn — excluded.)
-  nflag = split("36 58 109 112", FO, " ")
+  # Watched set = the ControlPlane / LF eBPF Security Threat Model capabilities PLUS the
+  # low-false-positive capability SIBLINGS that reach the same effect (see
+  # ../../variants/read-chain-blindspot/ for the evasions these close):
+  #   write_user(36); override_return(58);
+  #   signal: send_signal(109), send_signal_thread(117);
+  #   user read: probe_read_user(112), probe_read_user_str(114),
+  #              copy_from_user(148), copy_from_user_task(191);
+  #   path reconstruction: d_path(147).
+  # Generic probe_read(4) and kernel reads(113/115) are UBIQUITOUS in benign tracing, so
+  # they are NOT flat-flagged; instead they are flagged only in a telling attach context
+  # (CTX[] below): generic read inside a uprobe/uretprobe (user-memory read evading #112),
+  # kernel read inside a kretprobe/fexit return probe (kernel-copy reconstruction). Cases
+  # with NO call to match — the (no calls) CO-RE read and the tail_call(12) prog-array split
+  # — are out of reach of a helper scanner by construction and stay missed by design.
+  nflag = split("36 58 109 112 114 117 147 148 191", FO, " ")
   for (k = 1; k <= nflag; k++) FLAG[FO[k]] = 1
 }
 /^Disassembly of section/ { sec=$4; sub(/:$/,"",sec); fn=""; next }
@@ -54,6 +64,11 @@ $1 ~ /^[0-9a-f]+:$/ && $2 ~ /^[0-9a-f][0-9a-f]$/ {
   if (src == "0") {
     id = iv; t = sprintf("helper #%d %s", id, (id in nm)?nm[id]:"(unknown id)")
     if (id in FLAG) flag[key] = flag[key] " " nm[id]
+    # attach-point rules for the ubiquitous reads (flagged only in a telling context)
+    else if (id == 4 && sec ~ /^uprobe\/|^uretprobe\//)
+      flag[key] = flag[key] " " nm[id] "[generic-read-in-uprobe]"
+    else if ((id == 113 || id == 115) && sec ~ /^kretprobe\/|^fexit\//)
+      flag[key] = flag[key] " " nm[id] "[kernel-copy-read-in-return-probe]"
   } else if (imm == "-1") { t = "extern call (reloc not seen)"; last = key SUBSEP c }
   else if (src == "1") t = "bpf-to-bpf call (local function)"
   else t = "kfunc call (BTF id " imm ", not a helper)"
@@ -65,7 +80,7 @@ END {
     for (j=1;j<=cnt[key];j++) print "    " txt[key SUBSEP j]
     if (key in flag) { print "    !! FLAGGED:" flag[key]; tot++ } }
   desc = ""; for (k = 1; k <= nflag; k++) desc = desc (k > 1 ? ", " : "") nm[FO[k]] "=" FO[k]
-  print "  summary: " n " program(s), " tot+0 " with flagged helper (" desc ")"
+  print "  summary: " n " program(s), " tot+0 " flagged (" desc "; +context: probe_read in uprobe, kernel-read in return-probe)"
   for (s in seccalls) print s "\t" seccalls[s] > cntf
   close(cntf)
   if (n == 0) exit 4
