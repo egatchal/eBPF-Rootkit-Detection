@@ -44,6 +44,19 @@ docker run --rm -v "$PWD/rootkits/ebpfkit/extracted:/samples:ro" \
 The two objects we get: `main.o` (~2.3 MB, the bulk of the rootkit) and
 `bootstrap.o` (~628 KB, the loader stub).
 
+## bad-bpf — static baseline done
+
+- Source: <https://github.com/pathtofile/bad-bpf> (pinned `0fd3cd0`). Seven small malicious
+  CO-RE demos (not a full rootkit): PID hide, sudo inject, exec hijack, read falsification, a
+  write blocker, and a signal DoS.
+- Build (Docker only, nothing run): `./rootkits/bad-bpf/build.sh` → objects land in
+  `../mal/bad-bpf/` (gitignored), auto-collected by `test-suite.sh` under MALICIOUS,
+  one verdict per program.
+- Baseline: **5/7 caught** by `static-scan` (all via `bpf_probe_write_user`). The two misses are
+  real evasions of helper-based detection — `writeblocker` (`fmod_ret` return hijack, no helper)
+  and `bpfdos` (`bpf_send_signal`). `ebpfkit-monitor` can't parse any of them (modern libbpf BTF
+  maps). Details: [`bad-bpf/README.md`](bad-bpf/README.md), [`../results/bad-bpf-baseline.md`](../results/bad-bpf-baseline.md).
+
 ## TripleCross — not yet
 
 - Source: <https://github.com/h3xduck/TripleCross> (reference [10]).

@@ -17,12 +17,18 @@ How these plug in:
 - **ebpfkit** — baseline (done). Pre-CO-RE; does **not** load on modern kernels (XDP C2 exceeds the
   verifier). Usable with the static detectors; live run needs the XDP-exclusion path (see
   `docs/superpowers/plans/`). Baseline result: caught via `BpfProbeWriteUser` + `BpfOverrideReturn`.
+- **bad-bpf** — static baseline **done** (2026-11-25). Build: `rootkits/bad-bpf/build.sh` →
+  `mal/bad-bpf/` (auto-collected, per-program). Result: **5/7 caught** by `static-scan`; the two
+  misses are real evasions of helper-based detection — `writeblocker` (`fmod_ret` return hijack, no
+  helper) and `bpfdos` (`bpf_send_signal` DoS). `ebpfkit-monitor` errors on all 7 (can't parse
+  modern libbpf BTF maps). See `rootkits/bad-bpf/README.md` and `results/bad-bpf-baseline.md`. Live
+  load is the gated operator step.
 
 ## Best next targets — modern, CO-RE, should load on the 6.8 guest
 
 | Sample | Adds (behavior / helper family) | Effort | Notes |
 |--------|---------------------------------|--------|-------|
-| **bad-bpf** (pathtofile) | hide PID, add-root/sudo, overwrite `write()` buffers — all `bpf_probe_write_user`; small libbpf/CO-RE demos | **Lowest** | *Not a full rootkit* — a set of small malicious demos. Easy build, loads on 6.8, several catchable behaviors in one repo. **Recommended first.** |
+| **bad-bpf** (pathtofile) | hide PID, add-root/sudo, overwrite `write()` buffers — all `bpf_probe_write_user`; small libbpf/CO-RE demos | **Lowest** | ✅ **Static baseline done** — `rootkits/bad-bpf/build.sh`; 5/7 caught, 2 natural evasions (`fmod_ret`, `bpf_send_signal`). *Not a full rootkit*. |
 | **TripleCross** (h3xduck) | syscall-hook hiding + **XDP/TC network backdoor** + C2 + library injection | Medium-high | Fullest public rootkit; CO-RE so unlike ebpfkit it likely loads on 6.8. Already the planned second baseline in `README.md` ("not yet"). |
 | **pamspy** | **credential exfiltration via `bpf_probe_read_user`** (uprobe on `pam_get_authtok`) | Low-med | A **read/exfil** behavior class the matrix doesn't cover yet — tests whether helper-based detection catches read-based malice, not just writes. |
 | **alex0x90/hide_ebpf**, **0xdvir/Rootkit-eBPF** | file/process hiding (CO-RE kprobes); the latter also a keylogger + net backdoor | Low | Minimal, modern, loadable teaching PoCs. |
@@ -48,7 +54,7 @@ evasion variants slip past. More samples broaden the **baseline** coverage acros
   modern verifier for pre-CO-RE code
 
 ## Recommended order
-1. **bad-bpf** — modern, trivial to build, loads on 6.8, multiple catchable behaviors.
+1. ~~**bad-bpf**~~ — ✅ static baseline done (2026-11-25); next step is the gated live load in the VM.
 2. **TripleCross** — the real second rootkit baseline (CO-RE; should load live).
 3. **pamspy** — adds the read/exfil axis.
 4. **LinkPro** — real-world realism when obtainable.
