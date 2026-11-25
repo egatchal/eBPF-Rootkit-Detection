@@ -19,5 +19,9 @@ case "${1:---smoke}" in
     shift
     "$here/detect-bpftool.sh" "$@"
     ;;
-  *) echo "usage: $0 [--smoke|--bpftool [--obj <path>]]" >&2; exit 64 ;;
+  --tracee)
+    shift
+    "$here/detect-tracee.sh" "$@"
+    ;;
+  *) echo "usage: $0 [--smoke|--bpftool [--obj <path>]|--tracee [--obj <path>]]" >&2; exit 64 ;;
 esac
