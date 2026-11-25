@@ -1,3 +1,21 @@
+# ---- builder: load-time helper-ID monitor (candidate #3). Static userspace + CO-RE BPF object. ----
+FROM ubuntu:24.04 AS loadtime-build
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      clang llvm gcc libc6-dev libbpf-dev libelf-dev zlib1g-dev libzstd-dev linux-libc-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY loadtime/ /src/
+WORKDIR /src
+RUN set -e; \
+    echo '#define HELPER_MAX 512' > helper_names.h; \
+    echo 'static const char *helper_names[HELPER_MAX] = {' >> helper_names.h; \
+    grep -oE 'FN\([a-z0-9_]+, *[0-9]+' /usr/include/linux/bpf.h \
+      | sed -E 's/FN\(([a-z0-9_]+), *([0-9]+)/[\2] = "bpf_\1",/' >> helper_names.h; \
+    echo '};' >> helper_names.h; \
+    grep -c '\[36\] = "bpf_probe_write_user"' helper_names.h; \
+    clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/usr/include/x86_64-linux-gnu -c loadtime.bpf.c -o loadtime.bpf.o; \
+    gcc -O2 -static -o loadtime-monitor loadtime.c -lbpf -lelf -lz -lzstd; \
+    mkdir -p /out && cp loadtime-monitor loadtime.bpf.o /out/
+
 # Tooling image for the isolated-vm testbed: QEMU + seed-ISO tooling.
 # The guest kernel/rootfs is the stock Ubuntu 24.04 cloud image (fetched and
 # cached by run-vm.sh), so nothing kernel-related is built here.
@@ -17,3 +35,5 @@ RUN curl -fsSL -o /tmp/tracee.tgz \
     && echo "${TRACEE_SHA256}  /tmp/tracee.tgz" | sha256sum -c - \
     && mkdir -p /opt/tracee && tar -xzf /tmp/tracee.tgz -C /opt/tracee --strip-components=2 ./dist/tracee ./dist/signatures \
     && rm /tmp/tracee.tgz
+# Load-time helper-ID monitor (built above); injected into the guest via the data ISO by detect-loadtime.sh.
+COPY --from=loadtime-build /out /opt/loadtime
