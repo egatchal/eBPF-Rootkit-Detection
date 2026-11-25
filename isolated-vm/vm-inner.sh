@@ -16,9 +16,17 @@ mkdir "$W/seed"
 printf 'instance-id: vm-%s\nlocal-hostname: guest\n' "$(date +%s)" > "$W/seed/meta-data"
 
 B64=$(base64 -w0 "$SCRIPT")
+PAYLOAD_ENTRY=""
+if [ -n "${PAYLOAD:-}" ]; then
+  PAYLOAD_ENTRY="  - path: /opt/payload/$(basename "$PAYLOAD")
+    permissions: \"0644\"
+    encoding: b64
+    content: $(base64 -w0 "$PAYLOAD")"
+fi
 cat > "$W/seed/user-data" <<U
 #cloud-config
 write_files:
+$PAYLOAD_ENTRY
   - path: /usr/local/bin/task.sh
     permissions: "0755"
     encoding: b64

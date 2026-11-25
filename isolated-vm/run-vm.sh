@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# run-vm.sh <in-guest-script> <host-output-dir>
+# run-vm.sh <in-guest-script> <host-output-dir> [payload-file]
+# Optional payload-file is copied into the guest at /opt/payload/<basename> (read-only input).
 # Boots a throwaway Ubuntu 24.04 guest under QEMU/KVM inside a container, with no
 # route out (-nic user,restrict=on), runs <in-guest-script> as root via a cloud-init
 # NoCloud seed ISO, captures its serial output to <host-output-dir>/guest.log, and
@@ -10,7 +11,7 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-[ $# -eq 2 ] || { echo "usage: $0 <in-guest-script> <host-output-dir>" >&2; exit 64; }
+[ $# -eq 2 ] || [ $# -eq 3 ] || { echo "usage: $0 <in-guest-script> <host-output-dir> [payload-file]" >&2; exit 64; }
 
 hostpath() {
   case "$(uname -s)" in
@@ -26,6 +27,12 @@ cache="$(hostpath "$here/.cache")"
 sdir="$(hostpath "$(dirname "$script")")"
 sname="$(basename "$script")"
 inner="$(hostpath "$here")/vm-inner.sh"
+payload_args=()
+if [ $# -eq 3 ]; then
+  [ -f "$3" ] || { echo "!! no such payload: $3" >&2; exit 64; }
+  pdir="$(hostpath "$(dirname "$3")")"; pname="$(basename "$3")"
+  payload_args=(-v "$pdir/$pname:/payload/$pname:ro" -e PAYLOAD="/payload/$pname")
+fi
 
 if ! docker image inspect isolated-vm >/dev/null 2>&1; then
   echo ">> building isolated-vm image..." >&2
@@ -35,7 +42,7 @@ fi
 echo ">> booting disposable guest (KVM, restrict=on)..." >&2
 docker run --rm --device /dev/kvm \
   -v "$cache:/cache" -v "$sdir:/task:ro" -v "$outdir:/out" -v "$inner:/vm-inner.sh:ro" \
-  -e OWNER="$(id -u):$(id -g)" -e SCRIPT="/task/$sname" isolated-vm bash /vm-inner.sh
+  "${payload_args[@]}" -e OWNER="$(id -u):$(id -g)" -e SCRIPT="/task/$sname" isolated-vm bash /vm-inner.sh
 
 log="$2/guest.log"
 [ -s "$log" ] || { echo "!! no guest output captured (see $2/console.log)" >&2; exit 1; }
