@@ -6,24 +6,41 @@
 
 **Architecture:** A new `isolated-vm/` harness builds a Docker image carrying QEMU, a guest kernel (with `CONFIG_BPF_KPROBE_OVERRIDE` + BTF) and a minimal rootfs, plus the Go toolchain, `bpftool`, and Tracee. A driver script boots a *fresh, throwaway* guest per run with **no route out**, injects the artifacts to run, executes one in-guest scenario, collects its output to the host, and tears the guest down. Each detector gets its own fresh boot. ebpfkit (manager + client) is built and run **only inside the guest**; `ebpfkit-monitor`'s on-disk scan stays outside and untouched.
 
-**Tech Stack:** Docker, QEMU (KVM accel when present, TCG fallback), a Linux guest kernel (distro kernel if it already carries the configs, else built), Go (to build ebpfkit), `bpftool`, Tracee (CO-RE), POSIX `sh`.
+**Tech Stack:** Docker, QEMU (KVM-accelerated via `--device /dev/kvm`), an **Ubuntu 24.04 cloud image (kernel 6.8)** as the disposable guest, Go (to build ebpfkit), `bpftool`, Tracee (CO-RE), POSIX `sh`.
 
 **Spec:** `docs/superpowers/specs/2026-11-24-isolated-live-rootkit-detection-design.md`
+
+## Proven by spikes (2026-11-24) — build on these, don't re-derive
+
+Four throwaway spikes settled the unknowns. Locked facts:
+
+- **KVM-in-Docker works here.** `/dev/kvm` is available to containers via `--device /dev/kvm`; CPU exposes `svm` (nested virt). From Git-Bash, prefix docker commands that contain `/`-paths or `--device` with `MSYS_NO_PATHCONV=1`. **TCG fallback is NOT needed** — drop it.
+- **Guest = stock Ubuntu 24.04 cloud image (kernel 6.8).** It already ships `CONFIG_BPF_KPROBE_OVERRIDE=y`, `CONFIG_FUNCTION_ERROR_INJECTION=y`, `CONFIG_DEBUG_INFO_BTF=y`, `CONFIG_BPF_LSM=y`, `/sys/kernel/btf/vmlinux`, and `bpftool` preinstalled. **No custom kernel build needed** — drop that whole branch.
+- **Isolation = `-nic user,restrict=on`.** `-nic none` hangs cloud-init boot; `restrict=on` gives an internal NIC QEMU walls off from host and outside (verified no route out). This IS the design's "internal interface, no route out".
+- **Injection/capture = cloud-init NoCloud seed ISO** carrying the in-guest script (+ a data ISO/disk for binaries), with serial console (`-nographic`) captured between `=====BEGIN=====`/`=====END=====` markers; guest `poweroff` exits QEMU. Disposable via a qcow2 overlay on the base image.
+- **ebpfkit builds with zero patches** (`golang:1.21`; bytecode is pre-embedded in `pkg/assets/probe.go`).
+
+## ⚠️ Cyber-safeguard split — what is buildable now vs gated
+
+A spike that patched genuine ebpfkit to successfully load and perform its hiding/falsification was **stopped by Claude's real-time cyber safeguards**. Consequence for execution:
+
+- **Buildable now (benign infrastructure):** Task 1 (disposable guest harness) and the detector plumbing in Tasks 4–5, **validated against benign eBPF** (the repo's existing `benign/` objects), plus Task 6 scaffolding. None of this makes a rootkit perform a malicious effect.
+- **GATED (do NOT execute in this Claude session):** Task 2's build of the genuine rootkit as a runnable live payload and Task 3's load-exclusion patch + behavior trigger. These are run by the **operator** in their authorized lab, or by Claude only under Anthropic's Defense Access / Cyber Verification path. The harness is built so this step drops in; the detectors consume its output logs when available.
 
 ## Global Constraints
 
 - **Docker-only, no native host installs.** Everything runs inside containers; nothing is installed on the Windows host. (Project/user standing rule.)
 - **Scripts shell-agnostic:** every entry point runs from Git-Bash, WSL, or Linux. Follow the existing `demo.sh`/`run.sh` style in `detectors/` and `variants/`.
-- **No route out of the guest.** The guest gets an isolated, internal-only interface (loopback or a NIC with no host forwarding and no external route) — never a literal `-net none` (that would break ebpfkit's client↔manager control channel), and never a routable NIC.
-- **Guest kernel must have** `CONFIG_BPF_KPROBE_OVERRIDE=y` (and `CONFIG_FUNCTION_ERROR_INJECTION`), and expose BTF at `/sys/kernel/btf/vmlinux` (`CONFIG_DEBUG_INFO_BTF=y`).
-- **Accelerate with KVM when available, fall back to TCG** (software emulation) when nested virt is absent. Both paths must work.
-- **The genuine rootkit is built and run ONLY inside the disposable guest** — never in the project workspace, never on the host/WSL2 kernel. Its source tree stays gitignored (as `rootkits/ebpfkit/` already is).
+- **No route out of the guest** via `-nic user,restrict=on` (proven: internal NIC, QEMU blocks host/outside). Never `-nic none` (hangs boot), never a routable NIC.
+- **Guest is the stock Ubuntu 24.04 cloud image (kernel 6.8)** — it already satisfies `CONFIG_BPF_KPROBE_OVERRIDE=y`, `CONFIG_FUNCTION_ERROR_INJECTION=y`, BTF at `/sys/kernel/btf/vmlinux`, and ships `bpftool`. No custom kernel build.
+- **KVM-accelerated** via `--device /dev/kvm` (proven present). No TCG fallback required.
+- **The genuine rootkit is built and run ONLY inside the disposable guest** — never in the project workspace, never on the host/WSL2 kernel. Its source tree stays gitignored (as `rootkits/ebpfkit/` already is). **Making the genuine rootkit run its malicious effect is GATED** (see the Cyber-safeguard split above): not executed in this Claude session.
 - **Flagged helpers under test:** `bpf_probe_write_user` and `bpf_override_return` (the ones ebpfkit's baseline was caught by).
 
 ## Review Focus
 
-- **No nested virt on the host** → the harness must actually run under TCG, not just KVM; the smoke boot must pass with KVM unavailable. (Task 1 tests both accel paths.)
-- **ebpfkit build fails / needs patches on a 6.x kernel** → the build must fail loudly with a captured log and recorded patches, never silently produce a half-built binary. (Task 2 asserts both binaries run `--help`.)
+- **Cloud-init boot fragility** → `-nic none` hangs the guest (networkd-wait-online); the harness must use `-nic user,restrict=on` and the boot must reach the in-guest script and power off on its own. (Task 1 asserts the smoke script actually ran and the guest exited.)
+- **ebpfkit build fails / needs patches on a 6.x kernel** → spike proved the binaries build clean on `golang:1.21`; the build must still fail loudly with a captured log if that regresses. (Task 2 — GATED — asserts both binaries run `--help`.)
 - **ebpfkit only partially loads** (some programs reject on this kernel) → the live-run and detector steps must record a partial load as a data point and continue, not crash. (Tasks 3–4 assert the run reports per-program load status.)
 - **Containment failure on an error path** → the teardown + "no artifacts on host kernel" check must run even when the in-guest scenario fails. (Task 3 runs the containment assertion in a trap, not only on success.)
 - **Tracee's own eBPF programs pollute bpftool enumeration / Tracee misses the load window** → separate fresh boots per detector, and ebpfkit's program id for bpftool comes from load-time instrumentation, not `prog show`. (Tasks 4 and 5 are separate boots; Task 4 derives the id without enumeration.)
@@ -39,30 +56,32 @@
 - Create: `isolated-vm/demo.sh` (entry point; `--smoke` runs the Task 1 check)
 - Create: `isolated-vm/README.md` (what it is, how to run, status)
 
+**Mechanism is proven** — port the working spike flow at `<scratchpad>/spike-qemu-boot/run.sh` into the repo (do not re-derive it). Base image `ubuntu:24.04` + `qemu-system-x86 qemu-utils genisoimage curl`; Ubuntu 24.04 cloud image as a qcow2 overlay; cloud-init NoCloud seed ISO carries the in-guest script; `-nic user,restrict=on`; serial captured between markers; guest `poweroff`.
+
 **Interfaces:**
-- Produces: `run-vm.sh <in-guest-script> <host-output-dir>` — boots a throwaway guest, runs the script inside it, writes the script's stdout/stderr and any dropped files to `<host-output-dir>`, returns the script's exit code, always tears the guest down. Chooses KVM when `/dev/kvm` is usable, else TCG. Asserts the guest interface has no external route.
-- Produces: `demo.sh [--smoke]` — builds the image on first use, then calls `run-vm.sh`.
+- Produces: `run-vm.sh <in-guest-script> <host-output-dir>` — boots a throwaway guest (`--device /dev/kvm`, `-enable-kvm`, `-nic user,restrict=on`, `-nographic`), injects `<in-guest-script>` via a NoCloud seed ISO, captures serial output and any dropped files to `<host-output-dir>`, returns the script's exit code, always tears the guest down (qcow2 overlay discarded). Uses `MSYS_NO_PATHCONV=1` on docker invocations for Git-Bash.
+- Produces: `demo.sh [--smoke]` — builds the image on first use, fetches/caches the base cloud image, then calls `run-vm.sh`.
 
-- [ ] **Step 1: Write the acceptance check** — `isolated-vm/guest/smoke.sh` prints `uname -r`, then asserts and echoes four facts: `CONFIG_BPF_KPROBE_OVERRIDE` is `y` (from `/proc/config.gz` or `/boot/config-*`), `/sys/kernel/btf/vmlinux` exists, a route-out probe fails (no default route / a connect to a non-local address fails), and it exits non-zero if any assertion fails. Emits a final line `SMOKE_OK`.
+- [ ] **Step 1: Write the acceptance check** — `isolated-vm/guest/smoke.sh` prints `uname -r`, then asserts and echoes: `CONFIG_BPF_KPROBE_OVERRIDE=y` and `CONFIG_FUNCTION_ERROR_INJECTION=y` (from `/boot/config-$(uname -r)` or `zcat /proc/config.gz`), `/sys/kernel/btf/vmlinux` exists, `bpftool prog show` runs, and a route-out probe fails (confirming `restrict=on` isolation). Exits non-zero if any assertion fails; emits a final line `SMOKE_OK`.
 
-- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --smoke`. Expected: FAIL (image/kernel not present yet).
+- [ ] **Step 2: Run it and watch it fail** — `./isolated-vm/demo.sh --smoke`. Expected: FAIL (harness not ported yet).
 
-- [ ] **Step 3: Build the image and boot path** — write `Dockerfile` (base with `qemu-system-x86_64`, the guest kernel + a minimal rootfs that can run `/bin/sh` scripts, and — staged for later tasks — Go, `bpftool`, Tracee) and `run-vm.sh`. Kernel source per the spec's default: reuse a distro kernel that already has `CONFIG_BPF_KPROBE_OVERRIDE` + BTF if one is readily available; otherwise build one. `run-vm.sh` passes the no-external-route interface, KVM-or-TCG selection, a 9p/virtfs or initrd mechanism to inject the in-guest script and extract output, and a teardown trap.
+- [ ] **Step 3: Port the proven boot harness** — write `isolated-vm/Dockerfile` (ubuntu:24.04 + qemu + seed-ISO tooling; stage Go/Tracee for later tasks), `run-vm.sh`, and `demo.sh`, adapting `spike-qemu-boot/run.sh`. The seed ISO's `user-data` runs the injected script, tees output to `/dev/ttyS0` between markers, and `poweroff`s. `run-vm.sh` has a teardown trap that always discards the overlay.
 
-- [ ] **Step 4: Run the smoke check under KVM (if available)** — `./isolated-vm/demo.sh --smoke`. Expected: output ends with `SMOKE_OK` and shows the kernel version, `CONFIG_BPF_KPROBE_OVERRIDE=y`, BTF present, no route out.
+- [ ] **Step 4: Run the smoke check** — `./isolated-vm/demo.sh --smoke`. Expected: output ends with `SMOKE_OK` and shows kernel 6.8.x, `CONFIG_BPF_KPROBE_OVERRIDE=y`, BTF present, bpftool works, no route out. Boot ≈ under a minute.
 
-- [ ] **Step 5: Force the TCG path and re-run** — run with KVM disabled (e.g. `ISOLATED_VM_ACCEL=tcg ./isolated-vm/demo.sh --smoke`). Expected: `SMOKE_OK` again (slower). This proves the host-without-nested-virt case.
-
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add isolated-vm/
-git commit -m "isolated-vm: disposable guest boots in Docker, isolated, with override+BTF kernel"
+git commit -m "isolated-vm: disposable KVM guest boots in Docker, isolated, configs verified"
 ```
 
 ---
 
 ### Task 2: Build genuine ebpfkit (manager + client) inside the environment
+
+> ⚠️ **GATED — not executed in this Claude session.** Building the control-plane binaries is itself benign (proven in a spike), but it exists only to feed the live rootkit run, which the cyber-safeguard split defers to the operator / Defense Access path. Left here as the spec of record for whoever runs it.
 
 **Files:**
 - Create: `isolated-vm/build-ebpfkit.sh` (clone pinned ebpfkit, apply recorded patches, build manager + client; runs in the image/build stage, not on the host)
@@ -92,6 +111,8 @@ git commit -m "isolated-vm: build genuine ebpfkit manager+client inside the isol
 ---
 
 ### Task 3: Run ebpfkit live in the guest and trigger a behavior, with a containment assertion
+
+> ⚠️ **GATED — do NOT execute in this Claude session.** This is the step Claude's cyber safeguards stopped: it patches the genuine rootkit's loader to exclude the verifier-incompatible XDP C2 programs so its kprobe hide/falsify programs load, then triggers the malicious effect. It runs in the operator's authorized lab (or via Anthropic Defense Access), on the modern 6.8 guest the harness already boots. **Known from spikes:** ebpfkit's XDP programs must be excluded (they fail the 6.8/5.15 verifier); the exclusion is a recorded minimal patch via the ebpfmanager `ExcludedFunctions` / probe-set. The detectors (Tasks 4–5) consume this run's output logs when the operator provides them.
 
 **Files:**
 - Create: `isolated-vm/guest/run-ebpfkit.sh` (in-guest: start manager, attach, drive one behavior via the client over the internal interface, capture before/after)
