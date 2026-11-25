@@ -2,8 +2,8 @@
 # In-guest Tracee behavioral detector. Runs as root in the disposable guest.
 # Input : data ISO (label DETDATA) with tracee/ (binary + signatures/) and the eBPF *.o
 # Output: /var/tmp/out/tracee-verdict.txt
-#   SIGNATURE_TRIPPED: yes|no   (a Tracee signature/anti-rootkit event fired BEYOND the at-rest
-#                                BASELINE_NOISE; raw security_bpf alone is NOT a signature -> no)
+#   SIGNATURE_TRIPPED: yes|no   (a Tracee signature/anti-rootkit (name:symbol) pair fired BEYOND the
+#                                at-rest BASELINE_NOISE pairs; raw security_bpf alone is NOT a signature -> no)
 #   POSITIVE_CONTROL: pass|fail (a harmless modprobe must trip kernel_module_loading, else ERROR)
 #   EXCLUDED_SIGS / BASELINE_NOISE recorded; any ERROR verdict has no SIGNATURE_TRIPPED line.
 # Full events.json + tracee.err are returned alongside the verdict.
@@ -44,9 +44,22 @@ tpid=$!
 savelogs() { cp /root/tracee.err /root/events.json /var/tmp/out/ 2>/dev/null; }
 die() { savelogs; dmesg | tail -20 > /var/tmp/out/dmesg.txt; echo "ERROR: $1" | tee "$out"; kill "$tpid" 2>/dev/null; sync; exit "${2:-3}"; }
 alive() { kill -0 "$tpid" 2>/dev/null; }
-# event-name counts from events.json lines $1.. (1-based), raw bpf events excluded
-signames() { tail -n +"$1" /root/events.json | grep -o '"eventName":"[^"]*"' | sed 's/"eventName":"\(.*\)"/\1/' \
-             | grep -vxE 'security_bpf|security_bpf_prog|bpf_attach' | sort | uniq -c | awk '{print $2}' | sort -u; }
+# Signature "findings" from events.json lines $1.. (1-based), raw bpf events excluded, one per line as
+# <name>:<target> (sorted, unique). <target> is the hooked symbol, keyed on the REAL Tracee v0.23.2 schema:
+#   ftrace_hook  : args[] entry {"name":"symbol","type":"const char*","value":"__x64_sys_ptrace"}
+#   hooked_* (seq_ops/syscall/proc_fops): a single arg whose value is a map keyed by hooked
+#                  symbol ("value":{"<sym>":{...}}); the keys are the targets.
+# A signature whose event has neither (e.g. hooked_seq_ops with an empty "value":{}, or any signature
+# without a symbol arg) FALLS BACK TO NAME-ONLY (<name>). Matching is on the exact pair, so a same-named
+# signature on a NEW symbol is never masked by a baseline entry for a different symbol.
+signames() { tail -n +"$1" /root/events.json | grep '"eventName":"' \
+  | grep -vE '"eventName":"(security_bpf|security_bpf_prog|bpf_attach)"' | while IFS= read -r l; do
+    n=${l#*\"eventName\":\"}; n=${n%%\"*}
+    a=${l#*\"args\":}
+    t=$(printf '%s\n' "$a" | grep -o '"name":"symbol","type":"[^"]*","value":"[^"]*"' | sed 's/.*"value":"\(.*\)"$/\1/')
+    case "$n" in hooked_*) [ -n "$t" ] || t=$(printf '%s\n' "$a" | grep -o '"[^"]*":{' | sed 's/^"\(.*\)":{$/\1/' | grep -vx value) ;; esac
+    if [ -z "$t" ]; then echo "$n"; else printf '%s\n' "$t" | sed "s/^/$n:/"; fi
+  done | sort -u; }
 
 # Ready marker: Tracee must be armed (probes attached, event loop started) before the object
 # loads; with `-l debug` that is the "Starting handleEvents goroutine" log line. Do not race it.
@@ -61,8 +74,9 @@ sleep 8   # let startup/at-rest signature events (stock-kernel noise) land
 alive || die "tracee died during startup"
 echo "TRACEE_READY: yes"
 
-# BASELINE: signatures that fire at rest, before anything of ours runs (e.g. ftrace_hook for the
-# kernel's own hid_bpf trampoline on this stock kernel). Only signatures BEYOND this count as a trip.
+# BASELINE: (signature:symbol) pairs that fire at rest, before anything of ours runs (e.g. ftrace_hook for the
+# kernel's own hid_bpf trampoline on this stock kernel). Only pairs BEYOND this count as a trip
+# (same signature on a new symbol is a trip).
 B1=$(( $(wc -l < /root/events.json) + 1 ))
 BASELINE=$(signames 1 | tr '\n' ' ')
 
