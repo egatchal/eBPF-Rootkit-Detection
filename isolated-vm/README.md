@@ -263,7 +263,9 @@ docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
 - Keep the source/object wherever you like — it is **not committed** (untrusted; `*.o` is gitignored).
   A tidy convention is a gitignored `mal/<name>/` you create, parallel to `benign/`.
 - Run one detector: `./isolated-vm/test.sh <detector> /path/to/mal.bpf.o`
-- Put it in the grouped summary: `./isolated-vm/test-suite.sh --mal /path/to/mal.bpf.o` → it shows under
+- Auto-collected: anything in `mal/<name>/` shows under **MALICIOUS** on the next `./run-detectors.sh`
+  / `test-suite.sh` (a `.bpf.c` that fails to compile is recorded as `error`, not skipped).
+- Or put a path in the grouped summary: `./isolated-vm/test-suite.sh --mal /path/to/mal.bpf.o` → it shows under
   **MALICIOUS** (caught = detection). `--mal` is repeatable.
 - The genuine rootkit is the gated, operator-run step; see the `--obj` section and `../rootkits/CANDIDATES.md`.
 
