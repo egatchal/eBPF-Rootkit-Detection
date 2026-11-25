@@ -17,10 +17,12 @@ defensive eBPF tooling is runtime/behavioral or load-time. That thinness is itse
 >
 > **Authoritative flagged-helper list** — the ControlPlane / Linux Foundation *eBPF Security Threat
 > Model* names the security-relevant helpers: `bpf_probe_write_user` (36), `bpf_probe_read_user`,
-> `bpf_override_return` (58), `bpf_send_signal`, `bpf_map_get_fd_by_id`. Our static detectors watch
-> only **2 of these 5** (36, 58). Widening the watchlist to the full set is a sourced,
-> same-class improvement — notably `bpf_send_signal` would flip `bad-bpf/bpfdos` from `missed` →
-> `caught`. (Code change deferred; this is the roadmap note.)
+> `bpf_override_return` (58), `bpf_send_signal`, `bpf_map_get_fd_by_id`. **Done 2026-11-25:**
+> `static-helper-scan` widened from 2 helpers (36, 58) to the in-program set 36, 58,
+> `bpf_send_signal` (109), `bpf_probe_read_user` (112). (`bpf_map_get_fd_by_id` excluded — a `bpf()`
+> syscall command, not an in-program helper.) Measured: `bad-bpf/bpfdos` flips `missed → caught`, at
+> a cost of 2 new benign false positives; `writeblocker` and the `fmod_ret` variant stay missed
+> (non-helper evasion). Numbers in `../results/false-positives.md`.
 
 ## Status — built 2026-11-24
 

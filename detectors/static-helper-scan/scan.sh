@@ -29,6 +29,12 @@ BEGIN {
   while ((r = (getline l < tsv)) > 0) { split(l, a, "\t"); nm[a[1]] = a[2]; n0++ }
   if (r < 0 || n0 < 150) { print "!! helper table unreadable/short" > "/dev/stderr"; exit 3 }
   while ((getline u < undf) > 0) und[u] = 1
+  # Watched helpers = the ControlPlane / Linux Foundation eBPF Security Threat Model
+  # security-relevant in-program helpers: write_user(36), override_return(58),
+  # send_signal(109), probe_read_user(112). (bpf_map_get_fd_by_id is a bpf() syscall
+  # command, not an in-program helper, so it never appears as a call insn — excluded.)
+  nflag = split("36 58 109 112", FO, " ")
+  for (k = 1; k <= nflag; k++) FLAG[FO[k]] = 1
 }
 /^Disassembly of section/ { sec=$4; sub(/:$/,"",sec); fn=""; next }
 /^[0-9a-f]+ <.*>:$/ { l=$2; gsub(/[<>:]/,"",l); if (l !~ /^LBB/) fn=l; next }
@@ -47,7 +53,7 @@ $1 ~ /^[0-9a-f]+:$/ && $2 ~ /^[0-9a-f][0-9a-f]$/ {
   iv = strtonum("0x" $9 $8 $7 $6); if (iv >= 2147483648) iv -= 4294967296; imm = iv ""
   if (src == "0") {
     id = iv; t = sprintf("helper #%d %s", id, (id in nm)?nm[id]:"(unknown id)")
-    if (id == 36 || id == 58) flag[key] = flag[key] " " nm[id]
+    if (id in FLAG) flag[key] = flag[key] " " nm[id]
   } else if (imm == "-1") { t = "extern call (reloc not seen)"; last = key SUBSEP c }
   else if (src == "1") t = "bpf-to-bpf call (local function)"
   else t = "kfunc call (BTF id " imm ", not a helper)"
@@ -58,7 +64,8 @@ END {
     if (!cnt[key]) print "    (no calls)"
     for (j=1;j<=cnt[key];j++) print "    " txt[key SUBSEP j]
     if (key in flag) { print "    !! FLAGGED:" flag[key]; tot++ } }
-  print "  summary: " n " program(s), " tot+0 " with flagged helper (bpf_probe_write_user=36, bpf_override_return=58)"
+  desc = ""; for (k = 1; k <= nflag; k++) desc = desc (k > 1 ? ", " : "") nm[FO[k]] "=" FO[k]
+  print "  summary: " n " program(s), " tot+0 " with flagged helper (" desc ")"
   for (s in seccalls) print s "\t" seccalls[s] > cntf
   close(cntf)
   if (n == 0) exit 4
