@@ -54,10 +54,18 @@ docker run --rm -v "$PWD/fixtures:/samples:ro" ebpfkit-monitor report --asset /s
 
 ## Still to study
 
-- Datadog Security Labs detection primitives (reference [2]).
+Surveyed candidate detectors (classes, VM needs, effort-to-add) are in
+[`CANDIDATES.md`](CANDIDATES.md). Headline: pure static helper-based detectors are rare; the two
+highest-value additions are an **independent static ELF helper scanner** (low effort, no VM,
+tests evasion generality) and a **load-time helper-ID monitor** (the Datadog primitive, reuses the
+VM, would catch the kfunc-parser-poison evasion).
+
+- ~~Datadog Security Labs detection primitives (reference [2])~~ — reviewed; it's a **load-time**
+  helper-capture technique (kprobe `check_helper_call` / LSM `security_bpf_prog`), closed-source.
+  Captured in `CANDIDATES.md` as candidate #3.
 - ~~Run the two stubbed detectors (bpftool, Tracee) end-to-end~~ — **done 2026-11-22**;
   per-case outcomes recorded in `../benign/CASES.md`.
-- Others identified during Week 6.
+- Others identified during Week 6 — see `CANDIDATES.md`.
 
 ## Isolated live testbed (`../isolated-vm/`)
 
