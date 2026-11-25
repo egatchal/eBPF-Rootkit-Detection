@@ -11,8 +11,22 @@ it reaches its effect while emitting **neither** watched helper. Evidence is rep
 All three behaviors are the same operation underneath — **change what a process sees in its
 own buffer** — and eBPF offers exactly one primitive for that write: `bpf_probe_write_user`.
 There is no arbitrary-kernel-write helper, so the read's *source* cannot be redirected
-either. The only buffer-free lever is `bpf_override_return`, which is also watched and can
-only truncate from the tail. Hence every technique emits a watched helper.
+either. For an **interior edit or an insertion**, that helper is unavoidable — no other
+helper and no program-type trick can add or rewrite bytes mid-buffer.
+
+**The exception is the tail-truncation subset.** To hide *trailing* content you need not
+edit the buffer at all — you can override the syscall's return value. There are two levers
+for that, and they differ in detectability:
+
+- `bpf_override_return` (ID 58) — a helper, and **watched** (caught).
+- the **`fmod_ret` / `fexit` program type** — the program's return value overrides the
+  syscall result with **no helper call at all**, so a helper-set detector is structurally
+  blind to it. This is `writeblocker`'s mechanism in `bad-bpf`, and it is confirmed to evade
+  (see below). Both levers share the same functional limit: they can only truncate from the
+  tail, never remove an interior region.
+
+So the earlier "every technique emits a watched helper" holds for interior edits/insertions
+but **fails for trailing hides**: `fmod_ret` reaches that effect with zero watched helpers.
 
 ## Matrix
 
@@ -25,7 +39,16 @@ only truncate from the tail. Hence every technique emits a watched helper.
 | Hide a directory entry | `d_reclen`-merge (LinkPro) | yes | `BpfProbeWriteUser` | no |
 | Hide a directory entry | truncate return | trailing only | `BpfOverrideReturn` | no |
 | Hide content from read() | overwrite buffer (ebpfkit) | yes | `BpfProbeWriteUser` | no |
-| Hide content from read() | truncate return | trailing only | `BpfOverrideReturn` | no |
+| Hide content from read() | truncate via `bpf_override_return` | trailing only | `BpfOverrideReturn` | no |
+| Hide content from read() | **truncate via `fmod_ret` return override** | trailing only | **none** | **YES (static)** ‡ |
+| Suppress a write() | fake success via `fmod_ret` (bad-bpf writeblocker) | yes | **none** | **YES (static)** ‡ |
+
+‡ Confirmed to evade the **static helper-set** detectors: `static-scan` reports `missed` on
+`../variants/hide-from-read/src/read_fmod_ret.bpf.c` (helpers seen: only `bpf_get_current_pid_tgid`
+#14; 0 flagged) and on `bad-bpf`'s `writeblocker`. The evasion is of **helper-based** detection
+specifically — a program-type-aware detector would still see `BPF_MODIFY_RETURN`. Runtime
+viability (whether `fmod_ret` attaches to `__x64_sys_read` and the kernel honors the override on
+a given kernel) is the **gated live-load step** in `../isolated-vm/`, not asserted here.
 
 † The `bpf_iter`/`bpf_seq_write` content path uses no watched helper, but only feeds a reader
 already on a BPF-backed fd; redirecting an untouched victim's `read()` to it needs the
