@@ -87,3 +87,10 @@ with `../variants/falsify-file-read/strategy1-wall/test.sh`).
   (`bpf_override_return` for self-hiding; a buffer write for `getdents`), so a helper-based
   detector catches it — while its XDP/TC network trigger, in a different helper family, is
   missed by the same query. See `../docs/linkpro.md`.
+
+## Note: isolated live testbed
+
+An isolated disposable-VM testbed now exists for live runs (`../isolated-vm/`,
+`live-rootkit-testbed.md`). It is validated on benign eBPF only; the genuine-ebpfkit live
+verdicts are **pending** (gated, operator-run). It does **not** change any on-disk static claim
+in this matrix.

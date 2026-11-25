@@ -58,3 +58,10 @@ docker run --rm -v "$PWD/fixtures:/samples:ro" ebpfkit-monitor report --asset /s
 - ~~Run the two stubbed detectors (bpftool, Tracee) end-to-end~~ — **done 2026-11-22**;
   per-case outcomes recorded in `../benign/CASES.md`.
 - Others identified during Week 6.
+
+## Isolated live testbed (`../isolated-vm/`)
+
+bpftool and Tracee also run inside a **disposable kernel-6.8 KVM guest** (no route out), where
+`bpf_override_return` is loadable (unlike WSL2). Plumbing is validated against **benign** eBPF
+(`./isolated-vm/demo.sh --all`); the genuine-rootkit data point is **pending** the gated,
+operator-run step. Record: `../results/live-rootkit-testbed.md`.

@@ -53,3 +53,12 @@ The two objects we get: `main.o` (~2.3 MB, the bulk of the rootkit) and
 | Falsify a file read | `kprobe/fa_override_content_user` | `BpfProbeWriteUser` |
 | Hide a directory entry (process/file hiding) | `kprobe/fa_override_getdents_user` | `BpfProbeWriteUser` |
 | Hide from `read()` | `kretprobe/__x64_sys_read` | `BpfProbeWriteUser` + `BpfOverrideReturn` |
+
+## Safety policy: live execution
+
+Default stays **static analysis only** in the workspace. The one exception: a rootkit may be
+run live **only inside the isolated disposable VM** (`../isolated-vm/`: no route out, discarded
+after every run), **never on the host or the WSL2 kernel**. That live run is **operator-performed
+under Claude's cyber-safeguard gate**, not done in Claude sessions. See
+`../results/live-rootkit-testbed.md` for the testbed record and the handoff; genuine-rootkit
+live verdicts are pending.
