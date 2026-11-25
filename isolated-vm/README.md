@@ -243,28 +243,29 @@ signature. `error` (exit 2) means no verdict could be produced, e.g. the object 
 
 ## Adding a program to test (compile + where to put it)
 
-Point the harness at any compiled eBPF object, or add a reusable named case. `.bpf.o` files are
-gitignored build artifacts — only the `.bpf.c` source is committed.
+The **compile step is identical** for benign and malicious programs; only where you keep the source
+and how you feed it differ. `.bpf.o` files are gitignored build artifacts — commit only `.bpf.c`.
 
-- **Reusable named case (benign):** drop the source at `benign/<name>/src/<name>.bpf.c`. Then
-  `./isolated-vm/test.sh <detector> <name>` resolves it and **auto-compiles the `.o` in Docker if it's
-  missing** — no host toolchain needed — and `test-suite.sh` / `run-detectors.sh` pick it up
-  automatically under BENIGN.
+**Compile (Docker-only, no host toolchain)** — from the directory holding your `.bpf.c`:
 
-- **Ad-hoc object (any path):** compile a `.bpf.c` yourself and pass the path. Docker-only, from the
-  directory holding the source:
+```sh
+docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
+  sh -c 'apk add --no-cache clang llvm >/dev/null && clang -O2 -g -target bpf -c my.bpf.c -o my.bpf.o'
+```
+(`test.sh` runs exactly this for you when a benign case's `.o` is missing.)
 
-  ```sh
-  docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
-    sh -c 'apk add --no-cache clang llvm >/dev/null && clang -O2 -g -target bpf -c my.bpf.c -o my.bpf.o'
-  ./isolated-vm/test.sh static-scan ./my.bpf.o            # any detector; or feed it as a sample:
-  ./isolated-vm/test-suite.sh --mal ./my.bpf.o
-  ```
-  (This is the same `clang -O2 -g -target bpf -c` step `test.sh` runs for a named case.)
+**Benign program** — a legitimate use of a flagged helper (a false-positive test):
+- Store the source at `benign/<name>/src/<name>.bpf.c` (committed).
+- Run one detector: `./isolated-vm/test.sh <detector> <name>` — the `.o` is auto-compiled if missing.
+- The suite collects it automatically: `./run-detectors.sh` → it shows under **BENIGN** (caught = false positive).
 
-- **Malicious samples** have no fixed directory: keep rootkit/variant objects wherever you like
-  (gitignored) and pass them by path via `test.sh <det> <path.o>` or `--mal`/`--obj`. See
-  `../rootkits/CANDIDATES.md` for candidate samples.
+**Malicious program** — a rootkit / evasion variant (a detection test):
+- Keep the source/object wherever you like — it is **not committed** (untrusted; `*.o` is gitignored).
+  A tidy convention is a gitignored `mal/<name>/` you create, parallel to `benign/`.
+- Run one detector: `./isolated-vm/test.sh <detector> /path/to/mal.bpf.o`
+- Put it in the grouped summary: `./isolated-vm/test-suite.sh --mal /path/to/mal.bpf.o` → it shows under
+  **MALICIOUS** (caught = detection). `--mal` is repeatable.
+- The genuine rootkit is the gated, operator-run step; see the `--obj` section and `../rootkits/CANDIDATES.md`.
 
 Target resolution: an existing file path always wins; otherwise the target is treated as a
 `benign/<name>` case.
