@@ -241,6 +241,58 @@ Every run ends with `VERDICT <detector> <target>: caught|missed|error (...)` and
 surfaced a flagged helper (`bpf_probe_write_user` / `bpf_override_return`) or, for `tracee`, tripped a
 signature. `error` (exit 2) means no verdict could be produced, e.g. the object failed to load in the guest.
 
+## Run everything: `test-suite.sh` (grouped benign/malicious summary)
+
+Runs detector(s) across **all benign cases** (and any malicious objects you supply) and prints a
+caught/missed summary **grouped by class** — the thesis evaluation view (benign caught = false
+positive; malicious caught = detection).
+
+```sh
+./run-detectors.sh                                    # all STATIC detectors over every benign case (fast, no VM)
+./isolated-vm/test-suite.sh                           # same as above
+./isolated-vm/test-suite.sh --vm                      # + bpftool, tracee, loadtime (a fresh VM boot per run; slow)
+./isolated-vm/test-suite.sh --detector bpftool        # only one detector
+./isolated-vm/test-suite.sh --mal path/to/sample.o    # add a malicious object (repeatable)
+./isolated-vm/test-suite.sh --vm --mal path/to/sample.o   # full matrix: all detectors, benign + that sample
+```
+
+Example summary (static detectors over the benign suite):
+
+```
+== BENIGN (caught here = FALSE POSITIVE) ==
+  static-scan      error-injection  caught
+  static-scan      write-user-test  caught
+  static-scan      proc-metrics     missed
+  ...
+== MALICIOUS (caught here = DETECTION) ==
+  (none) malicious objects are supplied by path via --mal <path.o>; the genuine rootkit is operator-run/gated.
+== TOTALS (per detector; errors excluded from caught/missed) ==
+  static-scan:     benign caught 2/5 (false positives, 0 error)  |  mal caught 0/0 (detections, 0 error)
+  ebpfkit-monitor: benign caught 2/5 (false positives, 0 error)  |  mal caught 0/0 (detections, 0 error)
+```
+
+With no `--mal` the MALICIOUS group is empty — those objects are supplied by path (the genuine rootkit
+is the gated, operator-run step; see the `--obj` section above and `../rootkits/CANDIDATES.md` for
+sample candidates).
+
+## Full workflow at a glance
+
+```sh
+# 1. one-time: confirm KVM (Git-Bash needs the MSYS_NO_PATHCONV prefix; Linux/WSL omit it)
+MSYS_NO_PATHCONV=1 docker run --rm --device /dev/kvm alpine ls -l /dev/kvm
+
+# 2. sanity-check the disposable guest boots
+./isolated-vm/demo.sh --smoke                         # -> SMOKE_OK
+
+# 3. run one detector against one target
+./isolated-vm/test.sh static-scan write-user-test     # fast, no VM
+./isolated-vm/test.sh bpftool    write-user-test      # boots a fresh VM
+
+# 4. run the whole suite with the grouped summary
+./run-detectors.sh                                    # static detectors, all benign cases
+./isolated-vm/test-suite.sh --vm                      # + the VM detectors (slow)
+```
+
 ## Historical result: WSL2-era demos (retired)
 
 `detectors/bpftool/` and `detectors/tracee/` were privileged-container demos on the Docker Desktop WSL2
