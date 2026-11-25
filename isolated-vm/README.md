@@ -122,7 +122,7 @@ HELPER bpf_override_return: absent
 
 ```
 POSITIVE_CONTROL: pass (module <name> -> kernel_module_loading)
-BASELINE_NOISE: ftrace_hook hooked_seq_ops
+BASELINE_NOISE: ftrace_hook:__x64_sys_ptrace ftrace_hook:__x64_sys_dup ... hooked_seq_ops
 SIGNATURE_TRIPPED: no
 ```
 
