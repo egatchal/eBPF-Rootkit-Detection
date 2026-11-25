@@ -241,6 +241,34 @@ Every run ends with `VERDICT <detector> <target>: caught|missed|error (...)` and
 surfaced a flagged helper (`bpf_probe_write_user` / `bpf_override_return`) or, for `tracee`, tripped a
 signature. `error` (exit 2) means no verdict could be produced, e.g. the object failed to load in the guest.
 
+## Adding a program to test (compile + where to put it)
+
+Point the harness at any compiled eBPF object, or add a reusable named case. `.bpf.o` files are
+gitignored build artifacts — only the `.bpf.c` source is committed.
+
+- **Reusable named case (benign):** drop the source at `benign/<name>/src/<name>.bpf.c`. Then
+  `./isolated-vm/test.sh <detector> <name>` resolves it and **auto-compiles the `.o` in Docker if it's
+  missing** — no host toolchain needed — and `test-suite.sh` / `run-detectors.sh` pick it up
+  automatically under BENIGN.
+
+- **Ad-hoc object (any path):** compile a `.bpf.c` yourself and pass the path. Docker-only, from the
+  directory holding the source:
+
+  ```sh
+  docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
+    sh -c 'apk add --no-cache clang llvm >/dev/null && clang -O2 -g -target bpf -c my.bpf.c -o my.bpf.o'
+  ./isolated-vm/test.sh static-scan ./my.bpf.o            # any detector; or feed it as a sample:
+  ./isolated-vm/test-suite.sh --mal ./my.bpf.o
+  ```
+  (This is the same `clang -O2 -g -target bpf -c` step `test.sh` runs for a named case.)
+
+- **Malicious samples** have no fixed directory: keep rootkit/variant objects wherever you like
+  (gitignored) and pass them by path via `test.sh <det> <path.o>` or `--mal`/`--obj`. See
+  `../rootkits/CANDIDATES.md` for candidate samples.
+
+Target resolution: an existing file path always wins; otherwise the target is treated as a
+`benign/<name>` case.
+
 ## Run everything: `test-suite.sh` (grouped benign/malicious summary)
 
 Runs detector(s) across **all benign cases** (and any malicious objects you supply) and prints a
