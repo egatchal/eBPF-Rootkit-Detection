@@ -7,6 +7,30 @@ grounded **effort-to-add** estimate. Reality check from the survey: *pure* stati
 rootkit detectors barely exist as tools — `ebpfkit-monitor` is close to one-of-a-kind; most
 defensive eBPF tooling is runtime/behavioral or load-time. That thinness is itself a result.
 
+## Status — built 2026-11-24
+
+Two candidates from this survey are now built, reviewed, and merged to `main`:
+
+- **#4 Independent static ELF scanner** → `detectors/static-helper-scan/` (pure static, llvm-objdump,
+  no VM). Agrees with `ebpfkit-monitor` on helper sets; a self-check (independent `0x85`-opcode
+  count) fails closed on parse drift. **Finding:** the **kfunc parser-poison evasion does NOT carry
+  over to it** — it enumerates kfuncs and never chokes on `.ksyms`, whereas `ebpfkit-monitor`
+  aborts. So that evasion is **specific to ebpfkit-monitor's 2021 parser, not a general static
+  blind spot** — it weakens the "operational evasion" claim. Caveat: the scanner enumerates but does
+  not *classify* kfuncs as dangerous.
+- **#3 Load-time helper-ID monitor** → `isolated-vm/` `--loadtime` (kprobe on
+  `check_helper_call.isra.0`, helper id from `insn->imm` at `BPF_PROG_LOAD`; needs the VM).
+  **Finding:** feasible on the 6.8 guest — reproduces the Datadog primitive; reports
+  `bpf_probe_write_user` for the benign object. **Blind spot:** kfunc calls go through a separate
+  `check_kfunc_call` path it does not watch, so a kfunc-based primitive is **invisible** to it (its
+  verdict says so via a `COVERAGE:` line). Also only sees loads after it arms.
+
+**The two complementary kfunc blind spots** (static scanner enumerates-but-doesn't-classify; load-time
+monitor doesn't-observe) are a useful result for the matrix: neither helper-based detector flags a
+kfunc-delivered write primitive as malicious, for different reasons.
+
+Still unbuilt: #5 (memory-forensics classifier, high effort) and #6 (disassembly aids).
+
 ## Already in the study
 
 | # | Detector | Class | VM? |
