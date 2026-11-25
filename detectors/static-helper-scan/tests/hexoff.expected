@@ -1,0 +1,8 @@
+== /samples/hexoff.bpf.o
+  program kprobe/hexoff [hexoff]
+    helper #14 bpf_get_current_pid_tgid
+    helper #36 bpf_probe_write_user
+    helper #58 bpf_override_return
+    !! FLAGGED: bpf_probe_write_user bpf_override_return
+  summary: 1 program(s), 1 with flagged helper (bpf_probe_write_user=36, bpf_override_return=58)
+  self-check [kprobe/hexoff]: raw 0x85 opcodes=3 parsed calls=3
