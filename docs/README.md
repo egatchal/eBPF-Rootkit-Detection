@@ -15,3 +15,8 @@ Notes so far:
 - **linkpro.md** — the real-world LinkPro eBPF rootkit (Synacktiv, 2025) mapped onto our
   detector, watched-helper set, and baseline behaviors; includes the open question of which
   helper it uses to rewrite the `getdents` buffer.
+- **chain-catalogue-and-candidates.md** — how every evasion chain in `variants/` works,
+  grouped by the detection axis it exercises, plus candidate next directions framed as
+  detector capabilities to build and coverage/measurement work.
+- **session-2026-11-25-chains.md** — resume point for the `deep-read-chains/` and
+  `chain-variety/` work: what was built/measured, facts established, and open items.
