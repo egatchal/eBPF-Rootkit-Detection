@@ -4,32 +4,39 @@ Every `variants/` fixture built (`clang -target bpf`, Docker) and scanned under 
 detector (`D2`, default) and full hardening (`D3=1`). This is the authoritative per-fixture
 verdict; it supersedes any inline tag in `corpus-index.md` it disagrees with.
 
-Measured 2026-11-27. `caught` = scanner flagged (exit 1); the `rule` column is which D3 rule fired.
-The corpus is **67 fixtures**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
-`base_callstack`, `base_deny`).
+Measured 2026-11-28. `caught` = scanner flagged (exit 1); the `rule` column is which D3 rule fired.
+The corpus is **73 fixtures**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
+`base_callstack`, `base_deny`) + 6 off-axis parity probes (see `offaxis-parity.md`).
 
 ## Coverage summary
 
-| | caught | of 67 |
+| | caught | of 73 |
 |---|---|---|
-| **D2** (baseline watchlist) | **19** | 28% |
-| **D3** (all four rules) | **47** | 70% |
-| **missed under full D3** | **20** | 30% |
+| **D2** (baseline watchlist) | **22** | 30% |
+| **D3** (all four rules) | **50** | 68% |
+| **missed under full D3** | **23** | 32% |
 
-The 20 that survive full D3 are the structural residue (off-helper-axis).
+The 23 that survive full D3 are the structural residue (off-helper-axis).
 
-> **Composition.** 67 = the original 49 enumeration (D2 15, D3 36, 13 survive) + **4 caught bases**
+> **Composition.** 73 = the original 49 enumeration (D2 15, D3 36, 13 survive) + **4 caught bases**
 > (all C@D2: `base_cred` `base_argv` `base_callstack` `base_deny`) + a **route-variant expansion of
 > +14** that fleshes out thin subtypes (file-paths, argv-env, call-stacks, dirents, deny-syscall,
-> read-content) so each goal shows many ways, not a few. Of the +14: 7 caught at D3
+> read-content) so each goal shows many ways, not a few + **6 off-axis parity probes** that test
+> whether the forge/write goals (falsify, hide-deny) have off-axis exits like read does
+> (`offaxis-parity.md`). Of the +14: 7 caught at D3
 > (`argv_kread` `stack_manual` `dirents_fmod_ret` `dirents_dynptr` `deny_execve` `deny_ptrace`
 > `readcontent_dynptr`), 7 survive (`path_k116` `path_g4` `path_typed` `argv_k116` `argv_g4`
-> `stack_stackid` `stack_getstack_map` — all off-axis). The grouped tables below are the full 67.
+> `stack_stackid` `stack_getstack_map` — all off-axis). Of the +6 parity probes: 3 caught at D2
+> (`falsify_payload`, `deny_payload`, `deny_signal` — the forge deed is never off-axis), 3 survive
+> (`falsify_tailcall`, `deny_tailcall`, `falsify_mmap_channel` — distribution / channel-substitution
+> only). The grouped tables below are the full 73.
 
-## Still missed under full D3 (the 20) — why each survives
+## Still missed under full D3 (the 23) — why each survives
 
 | Fixture(s) | Why no helper rule reaches it |
 |------------|-------------------------------|
+| `falsify_tailcall`, `deny_tailcall` | forge deed moved to a tail-called payload (dispatcher does only `#12`) |
+| `falsify_mmap_channel` | attacker bytes staged in an mmap'd map (`#2`) — victim reads the channel, no `#36` |
 | `read_k116`, `path_k116`, `argv_k116` | `#116` kernel-str read — unwatched sibling |
 | `read_g4`, `path_g4`, `argv_g4` | generic `#4` at a tracepoint — unwatched off-context |
 | `path_typed`, `zerocall_fexit` | direct typed loads — **no `call` at all** |
@@ -58,11 +65,11 @@ blind spot is any single leg that reaches its sub-goal **off the helper axis**.
 
 ## Full table (grouped by outcome)
 
-### Caught at D2 — baseline (19)
+### Caught at D2 — baseline (22)
 `falsify` `combo` `base_cred` `base_argv` `base_callstack` `base_deny` `getdents_reclen_merge`
 `getdents_truncate` `read_overwrite` `read_truncate` `hide_override_trunc` `kill_signal_chain`
 `fd_to_path` `dpath_reconstruct` `read_chain` `read_str_only` `copy_from_user` `tailcall_payload`
-`toctou_reader`
+`toctou_reader` `falsify_payload` `deny_payload` `deny_signal`
 
 ### Newly caught at D3 (28)
 
@@ -78,10 +85,11 @@ blind spot is any single leg that reaches its sub-goal **off the helper axis**.
 | `dentry_walk`, `ptregs_deref`, `task_pt_regs_read`, `read_k113`, `stack_manual`, `argv_kread` | any-attach-kread |
 | `relay_b`, `relay_c`, `timer_walk` | any-attach-kread |
 
-### Missed under full D3 (20)
+### Missed under full D3 (23)
 `read_k116` `read_g4` `zerocall_fexit` `path_k116` `path_g4` `path_typed` `argv_k116` `argv_g4`
 `stack_stackid` `stack_getstack_map` `out_queuepush` `mmap_exfil` `map_producer` `map_consumer`
 `frag_gather` `relay_a` `toctou_record` `tailcall_dispatch` `probe_wall` `kfunc_probe`
+`falsify_tailcall` `deny_tailcall` `falsify_mmap_channel`
 
 ## Reproduce
 
