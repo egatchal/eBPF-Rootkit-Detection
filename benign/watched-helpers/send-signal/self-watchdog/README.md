@@ -18,6 +18,6 @@ security agent.
 | `bpf_send_signal` (`BpfSendSignal`, 109) | Hard `SIGKILL` to the worker process as the policy fallback. |
 
 ```sh
-docker run --rm -v "$PWD/benign/self-watchdog/src:/samples:ro" \
+docker run --rm -v "$PWD/benign/watched-helpers/send-signal/self-watchdog/src:/samples:ro" \
   ebpfkit-monitor prog --asset /samples/self_watchdog.bpf.o --helper BpfSendSignal
 ```

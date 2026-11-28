@@ -46,7 +46,7 @@ inject_openat_error
 ## Reproduce
 
 ```sh
-cd benign/error-injection/src
+cd benign/watched-helpers/override-return/error-injection/src
 # compile (container; no local clang needed)
 docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
   sh -c "apk add --no-cache clang llvm && clang -O2 -target bpf -c error_inject.bpf.c -o error_inject.bpf.o"

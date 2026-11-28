@@ -25,7 +25,7 @@ eBPF helpers report (detected 1 different helpers):
 ## Reproduce
 
 ```sh
-cd benign/read-user-trace/src
+cd benign/watched-helpers/read-user/read-user-trace/src
 docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
   sh -c "apk add --no-cache clang llvm && clang -O2 -g -target bpf -c read_user_trace.bpf.c -o read_user_trace.bpf.o"
 docker run --rm -v "$PWD:/samples:ro" ebpfkit-monitor prog \

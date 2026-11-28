@@ -31,7 +31,7 @@ the **bytecode call is identical**. The detector cannot tell them apart.
 
 ```sh
 # Does it flag a legitimate error-injector? (observed: yes -> false positive)
-docker run --rm -v "$PWD/benign/error-injection/src:/samples:ro" \
+docker run --rm -v "$PWD/benign/watched-helpers/override-return/error-injection/src:/samples:ro" \
   ebpfkit-monitor prog --asset /samples/error_inject.bpf.o --helper BpfOverrideReturn
 ```
 

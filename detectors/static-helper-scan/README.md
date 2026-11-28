@@ -67,7 +67,7 @@ Docker only; works from Git-Bash/WSL/Linux. Output per program: `helper #<id> <n
 
 ## Validation (2026-11-24)
 - `fixtures/demo.bpf.o`: probe_read_user(112), probe_write_user(36) -- same set as ebpfkit-monitor.
-- `benign/write-user-test/.../self_write_test.bpf.o`: get_current_comm(16), probe_write_user(36) -- same.
+- `benign/watched-helpers/write-user/write-user-test/.../self_write_test.bpf.o`: get_current_comm(16), probe_write_user(36) -- same.
 - `tests/hexoff.bpf.o` (60 insns): get_current_pid_tgid(14), probe_write_user(36),
   override_return(58) -- same three as ebpfkit-monitor, calls at insns 1/54/57.
 - `variants/_demos/kfunc_probe.bpf.o` (built from committed source): the scanner
