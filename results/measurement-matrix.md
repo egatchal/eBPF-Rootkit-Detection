@@ -240,8 +240,8 @@ Full analysis: `d3-hardening.md`.
 3. ~~**Per-lever increments.** Split D3 into one column per lever~~ — **done 2026-11-27** (the
    "Per-lever breakdown" tables above — TP gain beside FP cost, per rule).
 4. **Add the naive baseline to Table 2** (malicious), as it now is in Table 1.
-5. **Extend the measurement** from the representative tier-D/E fixtures to the full `variants/`
-   corpus (the per-lever tables above cover the 10 targeted fixtures, not all ~44).
+5. ~~**Extend the measurement** to the full `variants/` corpus~~ — **done 2026-11-27**
+   (`full-corpus-scan.md`: all 49 fixtures through D2/D3 — **D2 15/49, D3 36/49, 13 survive**).
 
 ### Benign D3-lever probes — **built + scanned 2026-11-27** (`benign/D3-PROBES.md`)
 
