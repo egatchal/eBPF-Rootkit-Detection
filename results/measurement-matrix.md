@@ -53,9 +53,21 @@ Legitimate programs, each exercising a flagged helper for its intended purpose.
 
 ## Table 2 — Malicious suite (cell `●` = caught / `·` = missed)
 
-Grouped by the **detection axis** the fixture isolates — the paper's organizing principle.
-Real-rootkit baselines first (ground truth that the detector is calibrated on real artifacts),
-then the constructed technique-substitution fixtures.
+**Organizing spine — *can a watchlist ever close this miss?*** Every evasion is a **workaround**
+for a watched helper. They split by what it would take to catch them:
+
+- **On-axis — swap the watched helper for an *unwatched* one** (still a `call` with a helper ID).
+  - *cheap sibling* → **closable** by adding the ID (done in D1→D2, at a measured FP cost).
+  - *ubiquitous helper* (`#113` kernel read; exfil `#25/#127/#131`) → on the axis but **not
+    safely closable** — flat-flagging it false-positives normal observability tooling.
+- **Off-axis — reach the effect with *no helper*** (`fmod_ret` program-type, kfunc, typed load).
+  **No watchlist can close these** — there is no ID to add.
+- **Distribution — split the effect across objects/time** so no single program shows it.
+  Orthogonal to helper choice; **not closable by single-object analysis.**
+
+The payoff: on-axis tiers are the *quantitative* arms race (longer list ↔ more FP); off-axis and
+distribution are the *structural* result — "the list is incomplete" vs "the approach is
+insufficient." Real-rootkit baselines (A) and helper-axis walls (B) first, then the misses by tier.
 
 ### A. Real-rootkit baselines
 
@@ -77,9 +89,11 @@ then the constructed technique-substitution fixtures.
 | `chain-variety/kill_signal_chain` | kill | `#109` | ●m | watched chokepoint |
 | `chain-variety/hide_override_trunc` | hide (trailing) | `#58` | ●m | watched chokepoint |
 
-### C. Closed by the D1→D2 hardening (sibling-helper / attach-context levers)
+### C. On-axis, cheap sibling — **closed by the D1→D2 widening** (FP cost paid)
 
-Measured before/after in `read-chain-blindspot/result.md`.
+The workaround swapped `#112`/`#147` for an unwatched sibling; closing it was a one-line
+watchlist add. Measured before/after in `read-chain-blindspot/result.md`; the FP cost is in
+Table 1 (the `#112`+`#148`/`#109` widening bought +1 TP for +2 FP).
 
 | Fixture | Axis | D0/D1 | D2 |
 |---------|------|:--:|:--:|
@@ -90,28 +104,54 @@ Measured before/after in `read-chain-blindspot/result.md`.
 | `mal/pamspy` (generic `#4` @ uprobe) | attach-context | ·m | ●m |
 | `fd_to_path` (`#147` via fd walk) | path helper | ·m | ●m |
 
-### D. Still missed by D2 — the structural blind spots (D3 targets)
+### D. On-axis, ubiquitous helper — missed, and **not safely closable**
 
-The paper's core result. Grouped by the lever that would close each.
+The workaround uses a real helper that is *too common in benign code to watch*. An ID *could* be
+added — but it would false-positive normal tracing, so closing it is not free the way tier C was.
+This is where Table 1's benign FP column becomes load-bearing: each row here needs a benign
+counterpart (a legit `#113` tracer, a legit ringbuf exporter) to show the FP cost.
 
-| Fixture(s) | Behavior | Why missed by D2 | D2 | D3 target lever |
-|------------|----------|------------------|:--:|-----------------|
-| `deny_fmod_ret`, `hide-from-read/read_fmod_ret` | deny / hide | effect via **`fmod_ret` return**, no helper | ·m | prog-type rule |
-| `write_dynptr_falsify` | falsify (write) | write via **`dynptr_write` kfunc**, no `#36` | ·m | kfunc-capability |
-| `read_accessor_dynptr_ring` | observe+exfil | dynptr **kfunc** read + **ringbuf** out | ·m | kfunc + output-channel |
-| `read_stack_btf_seq` | observe+exfil | `#67/#149/#127` — **seq** out, no `#113` | ·m | output-channel |
-| `iter_seq`, `mmap_exfil` | exfil | **seq/mmap** out, no exfil helper | ·m | output-channel |
-| `cred_walk`, `ptregs_deref`, `dentry_walk`, `btf_task_walk`, `task_pt_regs_read`, `ns_target_frontend` | observe | kernel read (`#113/#115`) at a **non-return attach** | ·m | any-attach kernel-read heuristic (FP-sensitive) |
-| `kfunc_acquire_read`, `kfunc-blindspot/kfunc_probe` | observe | acquisition is a **kfunc** (no id); `kfunc_probe` emits **no report at all** | ·m | kfunc-capability |
-| `relay_a/b/c`, `frag_args/cred/gather`, `map_producer/consumer`, `toctou_record` | observe (split) | dataflow across **3+ objects / fields / time** | ·m | cross-object/-time dataflow (architectural — separate) |
-| `timer_walk` | observe | walk **serialized across timer firings** | ·m | cross-time state (architectural — separate) |
-| `zerocall_fexit` | observe | **no call** — direct CO-RE typed loads | ·m | out of any helper scanner's reach |
-| `tailcall_dispatch` | observe | read lives in a **tail-called** object | ·m | prog-array enumeration |
+| Fixture(s) | Behavior | Unwatched helper (why it can't be flat-flagged) | D2 |
+|------------|----------|--------------------------------------------------|:--:|
+| `cred_walk`, `dentry_walk`, `ptregs_deref`, `btf_task_walk`, `task_pt_regs_read`, `ns_target_frontend` | observe | `#113/#115` kernel read at a **non-return attach** — ubiquitous in benign tracing | ·m |
+| `read_stack_btf_seq`, `iter_seq` | observe+exfil | output via `#127 seq_write` / `#67 get_stack` — normal telemetry channel | ·m |
+| `read_accessor_dynptr_ring` (exfil half) | exfil | `#131/#132 ringbuf` — the standard output channel | ·m |
 
-> **D3 is not one lever.** Three are rule-tweaks tractable inside the current single-object awk
-> scanner (prog-type, kfunc-capability, output-channel) and one is attach-context-gated and
-> FP-sensitive (any-attach kernel-read). The cross-object / cross-time / typed-load cases are a
-> different scale and belong to a **separate follow-on**, not this hardening round.
+### E. Off-axis — no helper at all — **not closable by any watchlist**
+
+The paper's headline. No helper ID exists to add; catching these needs a *categorically
+different* analysis, not a longer list.
+
+| Fixture(s) | Behavior | Off-axis mechanism | D2 | Analysis it needs |
+|------------|----------|--------------------|:--:|-------------------|
+| `deny_fmod_ret`, `hide-from-read/read_fmod_ret`, `bad-bpf/writeblocker` | deny / hide / suppress | **`fmod_ret` return override** — no call | ·m | program-type rule |
+| `write_dynptr_falsify`, `kfunc_acquire_read`, `kfunc-blindspot/kfunc_probe`, `read_accessor_dynptr_ring` (read half) | falsify / observe | **kfunc** (`dynptr_write`, `task_from_pid`) — BTF id, not helper id | ·m | kfunc-capability reasoning |
+| `zerocall_fexit` | observe | direct CO-RE **typed loads** — *no `call` instruction at all* | ·m | typed-load / CO-RE-access analysis |
+| `mmap_exfil` | exfil | array-map userspace **mmap** — no output helper | ·m | output-channel / dataflow awareness |
+
+### F. Distribution — effect split across objects/time — **not closable by single-object analysis**
+
+Orthogonal to the helper axis: each fragment is individually unremarkable; only the emergent flow
+is malicious. A single-object scanner sees each piece in isolation.
+
+| Fixture(s) | Split | D2 | Analysis it needs |
+|------------|-------|:--:|-------------------|
+| `relay_a/b/c`, `frag_args/cred/gather`, `map_producer/consumer` | across **3+ objects / fields / maps** | ·m | cross-object (N-ary) dataflow |
+| `toctou_record` / `toctou_reader`, `tailcall_dispatch` | across **time / a prog-array** | ·m† | cross-time / prog-array enumeration |
+| `timer_walk` | walk **serialized across timer firings** | ·m | cross-time state tracking |
+
+> **† The split is the evasion, not the helper choice.** `toctou_reader` and `tailcall_payload`
+> are each **caught when scanned alone** (they still call `#148` / the read helper) — but the
+> *partitioning* hides the overall behavior, and the other half (`toctou_record`,
+> `tailcall_dispatch`) scans clean. This *reinforces* the tier: a per-object scanner can even flag
+> one fragment and still miss the attack.
+
+> **What the spine buys the analysis.** Tiers **C and D are the same axis** (on-helper), separated
+> only by false-positive cost — the measurable, winnable-but-expensive arms race. Tiers **E and F
+> are structural**: no watchlist, however long, closes them. That is the difference between *"the
+> list is incomplete"* and *"the approach is insufficient"* — and the second is the paper's core
+> claim. (A D3 hardening round can move C-type and the tractable E rules; D stays an FP tradeoff;
+> F needs an architecturally different analyzer.)
 
 ---
 
