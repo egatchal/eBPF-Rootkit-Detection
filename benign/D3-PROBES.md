@@ -18,11 +18,11 @@ These five close that gap: they are the benign subjects a D3 rule must be scanne
 
 | Case | Legit use | Construct (what a D3 rule keys on) | Mirrors (malicious) | D3 rule probed |
 |------|-----------|-------------------------------------|---------------------|----------------|
-| `fmodret-selftest` | opt-in fault injection into own test harness | `fmod_ret` program type | `deny_fmod_ret`, `hide-from-read/read_fmod_ret` | program-type |
-| `ringbuf-telemetry` | normal event export to a ring buffer | `#131/#132` ringbuf | `chain-variety/read_accessor_dynptr_ring` | output-channel |
-| `seq-dump` | normal `bpf_iter` output | `#127` seq_write | `deep-read-chains/iter_seq`, `chain-variety/read_stack_btf_seq` | output-channel |
-| `tracepoint-metrics` | per-event metric reading a kernel field | `#113` kernel read @ non-return attach | `read-composition-chains/cred_walk`, `deep-read-chains/dentry_walk` | any-attach kernel-read |
-| `task-lookup-kfunc` | refcount-safe task lookup for accounting | `bpf_task_from_pid` / `bpf_task_release` kfuncs | `deep-read-chains/kfunc_acquire_read` | kfunc-capability |
+| `fmodret-selftest` | opt-in fault injection into own test harness | `fmod_ret` program type | `deny_fmod_ret`, `hide-deny/read-content/variants/read_fmod_ret` | program-type |
+| `ringbuf-telemetry` | normal event export to a ring buffer | `#131/#132` ringbuf | `read/exfil/variants/read_accessor_dynptr_ring` | output-channel |
+| `seq-dump` | normal `bpf_iter` output | `#127` seq_write | `deep-read-chains/iter_seq`, `read/call-stacks/variants/read_stack_btf_seq` | output-channel |
+| `tracepoint-metrics` | per-event metric reading a kernel field | `#113` kernel read @ non-return attach | `read/credentials/variants/cred_walk`, `read/file-paths/variants/dentry_walk` | any-attach kernel-read |
+| `task-lookup-kfunc` | refcount-safe task lookup for accounting | `bpf_task_from_pid` / `bpf_task_release` kfuncs | `read/credentials/variants/kfunc_acquire_read` | kfunc-capability |
 
 ## Measured verdicts (2026-11-27, Docker; `clang -target bpf`)
 

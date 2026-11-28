@@ -15,7 +15,7 @@ Contents:
   behaviors (falsify-file-read, hide-dirent, hide-from-read). **0 of 3 evade** as a
   pure-eBPF attack on an untouched victim; all reduce to the same `bpf_probe_write_user`
   wall. Reproduce with `../variants/scan-helpers.sh` and
-  `../variants/falsify-file-read/strategy1-wall/test.sh`.
+  `../variants/falsify/_wall/test.sh`.
 - ◻ **combinations.md** — whether detectors still recognize malice when multiple permitted
   helpers are combined. **Pending.**
 

@@ -70,7 +70,7 @@ Docker only; works from Git-Bash/WSL/Linux. Output per program: `helper #<id> <n
 - `benign/write-user-test/.../self_write_test.bpf.o`: get_current_comm(16), probe_write_user(36) -- same.
 - `tests/hexoff.bpf.o` (60 insns): get_current_pid_tgid(14), probe_write_user(36),
   override_return(58) -- same three as ebpfkit-monitor, calls at insns 1/54/57.
-- `variants/kfunc-blindspot/kfunc_probe.bpf.o` (built from committed source): the scanner
+- `variants/_demos/kfunc_probe.bpf.o` (built from committed source): the scanner
   **enumerates** the kfuncs (bpf_rcu_read_lock/unlock) and does not crash on `.ksyms`, unlike
   ebpfkit-monitor (`.ksyms: missing size`, no report). So the parser-poison denial-of-analysis
   evasion does not work against this parser. It does **not** classify kfuncs as dangerous: a

@@ -10,7 +10,7 @@ scanner (`detectors/static-helper-scan/scan.sh`) misses malicious behavior reach
 helper axis. **All fixtures were built AND scanned in Docker; verdicts below are measured**, not
 predicted.
 
-### 1. `variants/deep-read-chains/` — read-behavior chains (13 fixtures, 12 missed / 1 caught)
+### 1. `results/technique-notes/deep-read-chains.md ` — read-behavior chains (13 fixtures, 12 missed / 1 caught)
 
 Deeper multi-hop read chains + 3 new composition patterns beyond `read-composition-chains`.
 
@@ -19,9 +19,9 @@ Deeper multi-hop read chains + 3 new composition patterns beyond `read-compositi
 - Pattern 6 (N-stage relay): `relay_a/b/c`.
 - Pattern 7 (scatter/gather field fragmentation): `frag_args/frag_cred/frag_gather`.
 - Pattern 8 (self-rearming timer walk): `timer_walk`.
-- Full detail + per-fixture verdicts: `variants/deep-read-chains/result.md`.
+- Full detail + per-fixture verdicts: `results/technique-notes/deep-read-chains.md`.
 
-### 2. `variants/chain-variety/` — behavior spread (6 fixtures, 4 missed / 2 caught)
+### 2. `results/technique-notes/chain-variety.md ` — behavior spread (6 fixtures, 4 missed / 2 caught)
 
 Multi-step chains across DIFFERENT malicious behaviors (not just reads); read chains use no `#113`.
 
@@ -34,7 +34,7 @@ Multi-step chains across DIFFERENT malicious behaviors (not just reads); read ch
 | `kill_signal_chain` | kill via `#109 send_signal` | **caught** (wall) |
 | `hide_override_trunc` | hide via `#58 override_return` | **caught** (wall) |
 
-- Full detail: `variants/chain-variety/result.md`.
+- Full detail: `results/technique-notes/chain-variety.md`.
 
 ### 3. `docs/chain-catalogue-and-candidates.md`
 
@@ -84,7 +84,7 @@ two dirs do — they are all classic-eBPF style, no includes.)
    kfunc-graph awareness (now that kfunc reads/writes are demonstrated), program-type/attach-type
    rules (`fmod_ret` deny), output-channel awareness (ringbuf/seq), cross-object/map dataflow
    (relay/frag). Each should be wired into `scan.sh` and re-measured with the before/after TP-vs-FP
-   table, like the 2026-11-25 harden round in `read-chain-blindspot/result.md`.
+   table, like the 2026-11-25 harden round in `results/technique-notes/read-chain-blindspot.md`.
 4. **Integrate into the suite's result tables** — these dirs are not yet in `results/evasion-matrix.md`.
 5. **TripleCross baseline** still deferred (per `rootkits/README.md`).
 
