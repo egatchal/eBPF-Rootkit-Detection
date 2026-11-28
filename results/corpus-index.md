@@ -18,11 +18,13 @@ differ. Files stay where they are on disk — this is the map, not a move.
 under full D3 · `M✗` missed and unreachable by any helper rule (typed-load / distribution).
 Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf`=kfunc-cap.
 
-> **Addendum (2026-11-28):** four fixtures added, each confirmed MISSED at D2 **and full D3** —
+> **Addendum (2026-11-28):** five fixtures added, each confirmed MISSED at D2 **and full D3** —
 > `read/credentials/variants/vpid_task_typed` (**M✗**), `read/exfil/variants/trace_ring_out` (**M**),
 > `falsify/file-read/variants/dynptr_slice_falsify` (**M**), `network/packet-tamper/variants/tc_skb_rewrite`
-> (**M**). They share one point — a watchlist keyed by helper **id** or kfunc **name** is a point
-> defense, not a capability — written up in `technique-notes/name-list-vs-capability.md`. These four
+> (**M**), and `hide-deny/deny-syscall/variants/lsm_deny` (**M**). The first four share one point — a
+> watchlist keyed by helper **id** or kfunc **name** is a point defense, not a capability
+> (`technique-notes/name-list-vs-capability.md`). `lsm_deny` targets the scanner's *logic* rather than
+> its lists, alongside two more logic weaknesses written up in `detector-logic-limits.md`. These five
 > are not yet folded into the corpus-wide counts below (those predate this addendum).
 
 > **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Corpus-wide:
@@ -135,6 +137,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` returns `-EPERM` | C@D3:pt |
   | `hide-deny/deny-syscall/variants/deny_execve` | `fmod_ret` on execve (block launch) | C@D3:pt |
   | `hide-deny/deny-syscall/variants/deny_ptrace` | `fmod_ret` on ptrace (block debuggers) | C@D3:pt |
+  | `hide-deny/deny-syscall/variants/lsm_deny` | BPF-LSM hook returns `-EPERM`, no helper, not `fmod_ret` (D3:pt names only fmod_ret) | **M** |
 
 ---
 
@@ -162,6 +165,26 @@ unwatched call pair is the point, not a working packet backdoor.
   | fixture | technique | verdict |
   |---|---|---|
   | `network/packet-tamper/variants/tc_skb_rewrite` | `#26 skb_load_bytes` + `#9 skb_store_bytes` (whole family off the tracing axis) | **M** |
+
+---
+
+## Cross-cutting axis — static-scope-excluded (`M✗` by construction)
+
+Not a goal but a *structural* class: cases a static ELF helper scan cannot reach no matter how wide
+its watchlist grows, because the behavior is not fully present in the one object it scans. These are
+the `M✗` verdicts that no list change recovers (vs. `M`, which a wider list could in principle reach).
+
+| axis | fixtures (home goal) | why unreachable |
+|---|---|---|
+| prog-array split | `tailcall_dispatch`+`tailcall_payload` (read/syscall-args) | effect split across tail-called programs |
+| cross-object distribution | `map_producer`+`map_consumer`, `relay_a`, `toctou_record`, `frag_gather`, `mmap_exfil` (read/exfil, read/*) | each scanned object is individually benign |
+| helper-free typed loads | `zerocall_fexit`, `path_typed`, `vpid_task_typed` (read/*) | the read compiles to `LDX`, no call to key on |
+| **runtime-introduced code** | *(axis named for completeness — no fixture; see `detector-logic-limits.md` §3)* | instructions not in any statically scanned `.o` at scan time |
+
+This axis is the structural ceiling the README's "off-axis exits" refer to: widening the watchlist is
+powerless against a scanner whose *input* never contained the behavior. Hardening belongs to the
+load-time/runtime detectors (`isolated-vm/`), not the static scan. Detail: `detector-logic-limits.md`,
+`attack-surface.md`.
 
 ---
 
