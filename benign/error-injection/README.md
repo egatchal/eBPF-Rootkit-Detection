@@ -37,4 +37,4 @@ docker run --rm -v "$PWD/benign/error-injection/src:/samples:ro" \
 
 **Thesis point:** a "flag" here is a **false positive** — the detector penalizes a
 legitimate, documented use of the helper, confirming it targets the helper rather than
-intent. Mirror image of `../../variants/falsify-file-read/` (malice *without* the helper).
+intent. Mirror image of `../../variants/falsify/` (malice *without* the helper).

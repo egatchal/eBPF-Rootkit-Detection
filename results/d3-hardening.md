@@ -67,7 +67,7 @@ which is the measurable half of why off-axis is the structural win and on-axis i
   ringbuf and seq_write/seq_printf are *the* normal telemetry channels, so the rule collides with
   essentially every legitimate exporter. These rules catch the measured evasions but cannot be
   turned on without drowning in false positives — and **they don't even close the axis**: this is
-  now measured, not asserted. `../variants/onaxis-siblings/` builds matched pairs where the *same*
+  now measured, not asserted. `../results/technique-notes/onaxis-siblings.md ` builds matched pairs where the *same*
   effect, via a *sibling* helper, evades the *same* full-D3 scan — read via `#116`/`#4` instead of
   `#113` (missed), exfil via `#87` queue-push instead of ringbuf (missed), and dropping to typed
   loads (`zerocall_fexit`, no call) evades everything. The off-axis rules have no such sibling-slide.
