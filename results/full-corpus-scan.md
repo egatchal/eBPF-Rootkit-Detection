@@ -1,20 +1,30 @@
 # Full-corpus scan — every variant through D2 and full D3 (measured)
 
-All 49 `variants/` fixtures built (`clang -target bpf`, Docker) and scanned under the baseline
+Every `variants/` fixture built (`clang -target bpf`, Docker) and scanned under the baseline
 detector (`D2`, default) and full hardening (`D3=1`). This is the authoritative per-fixture
 verdict; it supersedes any inline tag in `corpus-index.md` it disagrees with.
 
 Measured 2026-11-27. `caught` = scanner flagged (exit 1); the `rule` column is which D3 rule fired.
+The corpus is **67 fixtures**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
+`base_callstack`, `base_deny`).
 
 ## Coverage summary
 
-| | caught | of 49 |
+| | caught | of 67 |
 |---|---|---|
-| **D2** (baseline watchlist) | **15** | 31% |
-| **D3** (all four rules) | **36** | 73% |
-| **missed under full D3** | **13** | 27% |
+| **D2** (baseline watchlist) | **19** | 28% |
+| **D3** (all four rules) | **47** | 70% |
+| **missed under full D3** | **20** | 30% |
 
-D3 newly catches **21** fixtures over D2. The 13 that survive full D3 are the structural residue.
+The 20 that survive full D3 are the structural residue (off-helper-axis).
+
+> **Composition.** The original enumeration (below) is 49 fixtures (D2 15, D3 36, 13 survive).
+> Added since: **4 caught bases** (all C@D2) and a **route-variant expansion of +14** that fleshes
+> out thin subtypes (file-paths, argv-env, call-stacks, dirents, deny-syscall, read-content) so
+> each goal shows many ways, not a few. The +14: `argv_kread` `stack_manual` `dirents_fmod_ret`
+> `dirents_dynptr` `deny_execve` `deny_ptrace` `readcontent_dynptr` caught at D3; `path_k116`
+> `path_g4` `path_typed` `argv_k116` `argv_g4` `stack_stackid` `stack_getstack_map` survive (all 7
+> off-axis: `#116`/`#4`/typed-loads, `#27`/`#67` unwatched stack helpers). See `corpus-index.md`.
 
 ## Still missed under full D3 (the 13) — why each survives
 
