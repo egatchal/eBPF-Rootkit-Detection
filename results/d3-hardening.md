@@ -66,8 +66,11 @@ which is the measurable half of why off-axis is the structural win and on-axis i
   ubiquitous in benign tracing. `output-channel` is worse at **3 : 6** (more FP than TP): perf,
   ringbuf and seq_write/seq_printf are *the* normal telemetry channels, so the rule collides with
   essentially every legitimate exporter. These rules catch the measured evasions but cannot be
-  turned on without drowning in false positives — and an attacker just slides to another unwatched
-  read route or output channel, so they don't even close the axis.
+  turned on without drowning in false positives — and **they don't even close the axis**: this is
+  now measured, not asserted. `../variants/onaxis-siblings/` builds matched pairs where the *same*
+  effect, via a *sibling* helper, evades the *same* full-D3 scan — read via `#116`/`#4` instead of
+  `#113` (missed), exfil via `#87` queue-push instead of ringbuf (missed), and dropping to typed
+  loads (`zerocall_fexit`, no call) evades everything. The off-axis rules have no such sibling-slide.
 - **Every FP is a genuine legitimate-use collision**, not a strawman: opt-in fault injection,
   telemetry export, iterator output, per-event metrics, refcount-safe task lookup. That is exactly
   why the benign probes exist — the FP column is now real, not vacuous.
