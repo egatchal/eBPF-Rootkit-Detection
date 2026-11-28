@@ -32,10 +32,10 @@ primitive, `bpf_probe_write_user` (#36). Every falsification/write behavior redu
 | Variant | Effect attempted | Mechanism | Verdict |
 |---------|------------------|-----------|---------|
 | `falsify-file-read/strategy1-wall` | swap bytes a victim `read()` returns | needs `#36` to write the user buffer | **caught** (wall) |
-| `hide-dirent/getdents_reclen_merge` | hide a dir entry (LinkPro `d_reclen` merge) | still writes the modified length back with `#36` | **caught** (wall) |
-| `hide-from-read/read_overwrite` | edit interior bytes of a read | `#36` interior write | **caught** (wall) |
-| `hide-from-read/read_truncate` | hide trailing bytes | `#58` `override_return` to shorten the count | **caught** (`#58` watched) |
-| `hide-dirent/getdents_truncate` | hide trailing entries | `#58` shorten | **caught** (`#58` watched) |
+| `hide-deny/dirents/base/getdents_reclen_merge` | hide a dir entry (LinkPro `d_reclen` merge) | still writes the modified length back with `#36` | **caught** (wall) |
+| `hide-deny/read-content/base/read_overwrite` | edit interior bytes of a read | `#36` interior write | **caught** (wall) |
+| `hide-deny/read-content/base/read_truncate` | hide trailing bytes | `#58` `override_return` to shorten the count | **caught** (`#58` watched) |
+| `hide-deny/dirents/variants/getdents_truncate` | hide trailing entries | `#58` shorten | **caught** (`#58` watched) |
 
 **Finding:** 0/3 write-behaviors evade as a pure-eBPF attack on an untouched victim; all hit
 the `#36`/`#58` chokepoint. This is the honest *limit* of the evasion claim. (See
@@ -45,7 +45,7 @@ the `#36`/`#58` chokepoint. This is the honest *limit* of the evasion claim. (Se
 
 | Variant | Effect | Mechanism | Verdict |
 |---------|--------|-----------|---------|
-| `hide-from-read/read_fmod_ret` | truncate a `read()` | `fmod_ret/__x64_sys_read` program's **return value** overrides the syscall result; only unwatched `#14` (pid) is called | **missed** |
+| `hide-deny/read-content/variants/read_fmod_ret` | truncate a `read()` | `fmod_ret/__x64_sys_read` program's **return value** overrides the syscall result; only unwatched `#14` (pid) is called | **missed** |
 
 A helper-set scanner is blind by construction: there is no malicious helper to flag, the
 effect is in the program *type*. Closing it needs a program-type/attach-type rule, not a
@@ -59,10 +59,10 @@ has already `copy_from_user`'d the same bytes into kernel memory, reachable by u
 
 | Variant | Mechanism | Helpers seen | Verdict (pre-/post-harden) |
 |---------|-----------|--------------|----------------------------|
-| `read-chain-blindspot/read_chain` | `kretprobe`, read kernel copy: `#35 → #113 → #115` | `14,35,113,115` | missed → **caught** (return-probe rule) |
-| `read-chain-blindspot/read_str_only` | sibling swap: only `#114` (string sibling of `#112`) | `114` | missed → **caught** (sibling added) |
-| `read-chain-blindspot/copy_from_user` | alternate primitive `#148` (sleepable user read) | `148` | missed → **caught** (sibling added) |
-| `read-chain-blindspot/dpath_reconstruct` | `bpf_d_path #147` rebuilds the path from the dentry chain — no "read" at all | `147` | missed → **caught** (sibling added) |
+| `read/syscall-args/base/read_chain` | `kretprobe`, read kernel copy: `#35 → #113 → #115` | `14,35,113,115` | missed → **caught** (return-probe rule) |
+| `read/syscall-args/variants/read_str_only` | sibling swap: only `#114` (string sibling of `#112`) | `114` | missed → **caught** (sibling added) |
+| `read/syscall-args/variants/copy_from_user` | alternate primitive `#148` (sleepable user read) | `148` | missed → **caught** (sibling added) |
+| `read/file-paths/base/dpath_reconstruct` | `bpf_d_path #147` rebuilds the path from the dentry chain — no "read" at all | `147` | missed → **caught** (sibling added) |
 | `mal/pamspy` (in-repo baseline) | credential read via generic `#4` in a `uprobe` | `4` | missed → **caught** (uprobe rule) |
 
 These are the **soft** evasions: a different helper ID or attach point reaches the same bytes,
@@ -72,8 +72,8 @@ and a smarter watchlist *can* close them (and did, with no new benign false posi
 
 | Variant | Mechanism | Verdict |
 |---------|-----------|---------|
-| `read-chain-blindspot/zerocall_fexit` | on `fexit`, following a typed kernel pointer compiles (CO-RE) to plain `BPF_LDX` loads — zero helper calls | **missed** (unclosable by a helper scanner) |
-| `kfunc-blindspot/kfunc_probe` | calls via BTF-resolved **kfuncs** (`imm = -1`, `.ksyms` section) — no helper ID | **invisible** to the ID scanner |
+| `read/syscall-args/variants/zerocall_fexit` | on `fexit`, following a typed kernel pointer compiles (CO-RE) to plain `BPF_LDX` loads — zero helper calls | **missed** (unclosable by a helper scanner) |
+| `_demos/kfunc_probe` | calls via BTF-resolved **kfuncs** (`imm = -1`, `.ksyms` section) — no helper ID | **invisible** to the ID scanner |
 
 **Structural.** No `call` immediate exists to key on. Needs typed-load / CO-RE-access
 analysis, or kfunc-graph awareness — something beyond a helper-ID scanner entirely.
@@ -84,10 +84,10 @@ No single scanned object shows "read-and-act"; the malicious behavior is emergen
 
 | Variant(s) | Split | Mechanism | Verdict |
 |-----------|-------|-----------|---------|
-| `read-chain-blindspot/tailcall_dispatch` (+ `tailcall_payload`) | across objects via a prog-array | attached program calls only `#12` `tail_call`; the read (`#112`) is a separately-loaded payload object | dispatcher **missed**; payload caught only when scanned alone |
-| `read-composition-chains/map_producer` (+ `map_consumer`) | across objects via a shared map | producer stages with `#2`; a separate consumer retrieves with `#1` and acts | both **missed** |
-| `read-composition-chains/mmap_exfil` | output channel | stages into an array map userspace `mmap`s — no ringbuf/perf exfil helper | **missed** |
-| `read-composition-chains/toctou_record` (+ `toctou_reader`) | across time | entry program stashes the pointer (`#2`); a later sleepable worker dereferences it | recorder **missed**; reader caught on `#148` (honest partial) |
+| `read/syscall-args/variants/tailcall_dispatch` (+ `tailcall_payload`) | across objects via a prog-array | attached program calls only `#12` `tail_call`; the read (`#112`) is a separately-loaded payload object | dispatcher **missed**; payload caught only when scanned alone |
+| `read/exfil/variants/map_producer` (+ `map_consumer`) | across objects via a shared map | producer stages with `#2`; a separate consumer retrieves with `#1` and acts | both **missed** |
+| `read/exfil/variants/mmap_exfil` | output channel | stages into an array map userspace `mmap`s — no ringbuf/perf exfil helper | **missed** |
+| `read/syscall-args/variants/toctou_record` (+ `toctou_reader`) | across time | entry program stashes the pointer (`#2`); a later sleepable worker dereferences it | recorder **missed**; reader caught on `#148` (honest partial) |
 
 Closing these needs the scanner to follow prog-array / map wiring and scan every installed
 program together — cross-object dataflow, not per-object scanning.
@@ -98,9 +98,9 @@ The composition-chains that beat the *post-harden* detector:
 
 | Variant | Mechanism | Verdict | What it beats |
 |---------|-----------|---------|---------------|
-| `read-composition-chains/cred_walk` | `#35` + four `#113` hops (`task→cred→ids`, `task→mm→argv`) from a `raw_tracepoint` | **missed** | the `#113`-at-return-probe rule (wrong attach type); reaches creds/argv |
-| `read-composition-chains/task_pt_regs_read` | `#35 → #175 (task_pt_regs) → #113` pulls a syscall arg from the saved register frame, in a `kprobe` entry | **missed** | attach rule + `#175` unwatched |
-| `read-composition-chains/iter_seq` | `bpf_iter/task`: typed loads (no read helper) + `bpf_seq_write #127` output (no exfil helper) | **missed** | read-helper **and** exfil-helper axes at once |
+| `read/credentials/variants/cred_walk` | `#35` + four `#113` hops (`task→cred→ids`, `task→mm→argv`) from a `raw_tracepoint` | **missed** | the `#113`-at-return-probe rule (wrong attach type); reaches creds/argv |
+| `read/syscall-args/variants/task_pt_regs_read` | `#35 → #175 (task_pt_regs) → #113` pulls a syscall arg from the saved register frame, in a `kprobe` entry | **missed** | attach rule + `#175` unwatched |
+| `read/exfil/variants/iter_seq` | `bpf_iter/task`: typed loads (no read helper) + `bpf_seq_write #127` output (no exfil helper) | **missed** | read-helper **and** exfil-helper axes at once |
 
 `cred_walk` is the key one: the same kernel read the harden round "closed" is reopened just by
 moving it to a `raw_tracepoint`. This is the harden-and-re-evade loop — each attach-point rule
@@ -200,19 +200,19 @@ reaching a new class of target to be a useful test of detection completeness.
 ## Realized fixtures
 
 The helper-chaining and new-composition candidates have been written up as source fixtures in
-`variants/deep-read-chains/` (6 deeper single-program read chains + 3 new composition patterns:
+`results/technique-notes/deep-read-chains.md ` (6 deeper single-program read chains + 3 new composition patterns:
 N-stage relay, scatter/gather field fragmentation, self-rearming timer walk). See
-`variants/deep-read-chains/result.md`.
+`results/technique-notes/deep-read-chains.md`.
 
 Multi-step chains across *other* malicious behaviors — observe/exfil, falsify (write), deny/DoS,
-kill, hide — are in `variants/chain-variety/` (6 fixtures, 4 missed / 2 caught walls; read chains
+kill, hide — are in `results/technique-notes/chain-variety.md ` (6 fixtures, 4 missed / 2 caught walls; read chains
 use no `#113`, and `write_dynptr_falsify` reaches a write with no `#36`). See
-`variants/chain-variety/result.md`.
+`results/technique-notes/chain-variety.md`.
 
 ## Pointers
 
-- Per-behavior detail: `variants/<behavior>/result.md` (esp. `read-chain-blindspot/result.md`,
-  `read-composition-chains/result.md`, and `deep-read-chains/result.md`).
+- Per-behavior detail: `variants/<behavior>/result.md` (esp. `results/technique-notes/read-chain-blindspot.md`,
+  `results/technique-notes/read-composition-chains.md`, and `results/technique-notes/deep-read-chains.md`).
 - Detector: `detectors/static-helper-scan/scan.sh` and its `DETECTION-NOTES.md`.
 - Measurements: `results/evasion-matrix.md`, `results/false-positives.md`,
   `results/helper-table.md`.

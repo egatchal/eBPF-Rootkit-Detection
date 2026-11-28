@@ -15,7 +15,7 @@ class:
 - Tracee — **behavioral**, watches a program as it runs.
 
 Two of those three (bpftool, Tracee) have so far only been pointed at **benign cases** or at
-a **reference reimplementation** we own (`variants/falsify-file-read/harness/falsify.bpf.c`),
+a **reference reimplementation** we own (`variants/falsify/base/falsify.bpf.c`),
 **never at the genuine ebpfkit rootkit**. The reason is a deliberate safety rule recorded in
 `rootkits/README.md`: rootkits are only ever statically analyzed, never loaded into a kernel.
 That rule is correct for the environment we had, because **Docker on WSL2 shares one host
