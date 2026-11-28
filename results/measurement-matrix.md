@@ -53,12 +53,14 @@ probes** (each exercises the construct a *proposed* Stage-3 rule would flag). `N
 | **FP count** | of 10 | **4** | **2** | **4** | **4** | **9** (5 new = **measured**) | **0 / ?** |
 
 > **D3 column now MEASURED (2026-11-27).** The D3 rules are implemented (opt-in toggles in
-> `scan.sh`) and measured: all five probes are **clean under D0–D2** and each **flips to a false
-> positive under its D3 rule** (`●m`), while the `proc-metrics` control stays clean under full D3.
-> So the D3 false-positive cost is now real, not predicted — every D3 detection gain on the
-> malicious side (tiers D/E below) is paid for by a measured FP here. Per-lever TP-gain vs FP-cost:
-> `d3-hardening.md`. (New rows' `D0` cells are *derived* — no `#36/#58` present; Tracee(B)
-> not-yet-run.) Probe detail: `../benign/D3-PROBES.md`.
+> `scan.sh`) and measured: the representative probes shown are **clean under D0–D2** and each
+> **flips to a false positive under its D3 rule** (`●m`); the `proc-metrics` control stays clean
+> under full D3. The benign corpus was then **expanded to 14 cases** (realistic legitimate users of
+> each construct) to measure the true FP rate — see `d3-hardening.md`. Key finding: the on-axis
+> rules' FP was a *floor* — with the fuller corpus **any-attach-kread collapsed from 4:1 to 4:4 and
+> output-channel to 3:6** (more FP than TP). Off-axis rules (prog-type, kfunc) don't scale that way.
+> (New rows' `D0` cells are *derived* — no `#36/#58`; Tracee(B) not-yet-run.) Full list:
+> `../benign/D3-PROBES.md`.
 
 ---
 
@@ -168,11 +170,12 @@ is malicious. A single-object scanner sees each piece in isolation.
 > toggles and measured on the tier-D/E fixtures: **all 10 targeted evasions flip missed→caught**
 > (`deny_fmod_ret` `read_fmod_ret` via prog-type; `write_dynptr_falsify` `kfunc_acquire_read`
 > `read_accessor_dynptr_ring` via kfunc-cap; `read_stack_btf_seq` `iter_seq` via output-channel;
-> `cred_walk` `dentry_walk` `ptregs_deref` via any-attach-kread) at a **measured cost of 5 benign
-> FPs** (the probes in Table 1). Confirming the spine: the off-axis wins (prog-type, kfunc-cap)
-> are the structural ones a watchlist could never reach; `any-attach-kread` is the FP-sensitive
-> tier-D lever (it false-positives `tracepoint-metrics`). **Tier F stays missed under full D3** —
-> no rule follows cross-object/-time dataflow, by design.
+> `cred_walk` `dentry_walk` `ptregs_deref` via any-attach-kread) at a **measured cost of 13/14
+> benign FPs** across the expanded benign corpus. Confirming the spine: the off-axis wins
+> (prog-type, kfunc-cap) are the structural ones a watchlist could never reach and have bounded FP;
+> the on-axis tier-D levers **do not work as deployable detectors** — any-attach-kread runs 4:4 and
+> output-channel 3:6 (more FP than TP), because `#113`/ringbuf/seq are ubiquitous in benign tracing.
+> **Tier F stays missed under full D3** — no rule follows cross-object/-time dataflow, by design.
 
 ---
 

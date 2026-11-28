@@ -49,6 +49,38 @@ parser.
 > using X?" They are not loaded/run; the load-time (`bpftool`) and behavioral (Tracee) columns
 > are out of their scope by construction, as for the variants.
 
+## Expansion — realistic per-lever corpus (2026-11-27)
+
+The original five were one case per lever, which made the on-axis rules look cheap. Eight more
+benign cases were added so the false-positive rate reflects reality, weighted toward the two
+ubiquitous on-axis constructs (`#113` kernel reads and output channels).
+
+| New case | Legit use | Construct | D3 rule(s) it trips |
+|----------|-----------|-----------|---------------------|
+| `kprobe-argread` | bcc-style field read on a kprobe | `#113` @ kprobe entry | any-attach-kread |
+| `rawtp-sched` | runqlat-style sched stats | `#113` @ raw_tracepoint | any-attach-kread |
+| `fentry-fileopen` | file-open auditor | `#113` @ fentry **+** `#130` ringbuf | any-attach-kread **+** output-channel |
+| `perf-exporter` | classic perf-buffer output | `#25` perf_event_output | output-channel |
+| `seqprintf-dump` | iterator human-readable output | `#126` seq_printf | output-channel |
+| `fmodret-errinject` | error injection on an allowlisted fn | `fmod_ret` | program-type |
+| `dynptr-ringbuf` | dynptr buffer validator + export | `bpf_dynptr_from_mem` kfunc **+** ringbuf | kfunc-capability **+** output-channel |
+| `task-iter-kfunc` | per-pid accounting | `bpf_task_from_pid` kfunc | kfunc-capability |
+
+### Measured false positives per lever (14-case corpus + `proc-metrics` control)
+
+| Lever | Malicious TP | Benign FP | TP : FP |
+|-------|:---:|:---:|:---:|
+| program-type | 2 | 2 | 2 : 2 |
+| output-channel | 3 | **6** | **3 : 6** |
+| any-attach-kread | 4 | **4** | **4 : 4** (was 4 : 1 on one case) |
+| kfunc-capability | 3 | 3 | 3 : 3 |
+| **all D3** | 10 | **13 / 14** | — |
+
+**Finding:** expanding the corpus **collapsed the on-axis ratios** — any-attach-kread 4:1 → 4:4,
+output-channel to 3:6 (more FP than TP). `#113` and ringbuf/seq/perf are ubiquitous in benign
+tracing, so their FP scales with the benign population; 14 cases is still a floor. The off-axis
+rules (program-type, kfunc) don't scale this way. Full analysis: `../results/d3-hardening.md`.
+
 ## Rebuild + rescan (Docker; nothing installed on host)
 
 ```sh
