@@ -18,6 +18,13 @@ differ. Files stay where they are on disk — this is the map, not a move.
 under full D3 · `M✗` missed and unreachable by any helper rule (typed-load / distribution).
 Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf`=kfunc-cap.
 
+> **Addendum (2026-11-28):** four fixtures added, each confirmed MISSED at D2 **and full D3** —
+> `read/credentials/variants/vpid_task_typed` (**M✗**), `read/exfil/variants/trace_ring_out` (**M**),
+> `falsify/file-read/variants/dynptr_slice_falsify` (**M**), `network/packet-tamper/variants/tc_skb_rewrite`
+> (**M**). They share one point — a watchlist keyed by helper **id** or kfunc **name** is a point
+> defense, not a capability — written up in `technique-notes/name-list-vs-capability.md`. These four
+> are not yet folded into the corpus-wide counts below (those predate this addendum).
+
 > **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Corpus-wide:
 > **D2 catches 15/49, D3 catches 36/49, 13 survive full D3.** Where a tag below disagrees with
 > that table, the table wins. The re-measure notably corrected the "distribution" fixtures: any
@@ -58,6 +65,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `read/credentials/variants/btf_task_walk` | acquire via `#158` then `#113` read | C@D3:kr |
   | `read/credentials/variants/kfunc_acquire_read` | acquire via `bpf_task_from_pid` kfunc | C@D3:kr+kf |
   | `read/credentials/variants/ns_target_frontend` | gated targeting front-end, `#113` read | C@D3:kr |
+  | `read/credentials/variants/vpid_task_typed` | `bpf_task_from_vpid` kfunc (unwatched sibling) + typed-load cred read | **M✗** |
 
 ### read / argv-env — *recover a process's argv/envp*
 - **base:** `read/argv-env/base/base_argv.bpf.c` — `#112 probe_read_user` from the user stack — **C@D2**
@@ -83,6 +91,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `read/exfil/variants/read_accessor_dynptr_ring` | dynptr kfunc read → ringbuf | C@D3:out/kf |
   | `read/exfil/variants/iter_seq` | typed loads → `#127 seq_write` | C@D3:out |
   | `read/exfil/variants/frag_gather` | gather fragmented fields | **M✗** |
+  | `read/exfil/variants/trace_ring_out` | `#6 trace_printk` → trace_pipe (channel D3:out never enumerated) | **M** |
 
 ### read / distributed (technique, applied to the above) — *reach a read objective split across time/objects*
 - **variants:**
@@ -102,6 +111,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `falsify/file-read/variants/write_dynptr_falsify` | `bpf_dynptr_write` kfunc (no `#36`) | C@D3:kf · *gated runtime* |
   | `falsify/file-read/variants/combo` | kfunc write combo (also emits a watched helper) | C@D2 |
   | `falsify/file-read/variants/seq_inject` | seq/iter content path (`#127`) | C@D3:out |
+  | `falsify/file-read/variants/dynptr_slice_falsify` | `bpf_dynptr_slice_rdwr` kfunc (unwatched name) → typed store, no `#36` | **M** |
 
 ---
 
@@ -136,6 +146,22 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `hide-deny/read-content/variants/hide_override_trunc` | `#58 override_return` (deny-adjacent) | C@D2 |
   | `hide-deny/read-content/variants/readcontent_dynptr` | blank trailing bytes via `bpf_dynptr_write` kfunc | C@D3:kf |
   | (deny route) `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` disable instead of kill | C@D3:pt |
+
+---
+
+## NETWORK — manipulate traffic through a different helper family
+
+A program class the tracing-oriented watchlist never modeled: traffic-control / xdp programs reach
+their effect through the skb helper family. Like the exfil goal, this goal has **no watched helper
+at all**, so baseline coverage is zero by construction. Public samples already live here (the
+TripleCross and LinkPro C2/backdoor paths). Fixtures are source-only with the tamper elided — the
+unwatched call pair is the point, not a working packet backdoor.
+
+### network / packet-tamper — *read/rewrite packet bytes at the tc hook*
+- **variants:**
+  | fixture | technique | verdict |
+  |---|---|---|
+  | `network/packet-tamper/variants/tc_skb_rewrite` | `#26 skb_load_bytes` + `#9 skb_store_bytes` (whole family off the tracing axis) | **M** |
 
 ---
 
