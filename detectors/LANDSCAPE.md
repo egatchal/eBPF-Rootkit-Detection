@@ -25,6 +25,40 @@ makes the result about the field and not about a strawman we built.
 
 ---
 
+## Grounding in prior work — the caught baselines
+
+The malicious behaviors we measure are **not invented**: they are the in-program helper
+capabilities of the **ControlPlane / Linux Foundation eBPF Security Threat Model**, which lists
+`bpf_probe_write_user`, `bpf_probe_read_user`, `bpf_override_return`, and `bpf_send_signal` with
+their effects and privilege requirements. Each watched helper is one **caught baseline** — the
+straightforward, detectable version of a behavior — and industry detection guidance maps the same
+helpers to the same behaviors (Datadog: `override_return` → hiding files/processes,
+`probe_write_user` → tampering `ss`/`netstat`/auth output, `send_signal` → killing EDR/auditd).
+
+| Caught baseline (behavior) | Watched helper | Prior-work anchor |
+|----------------------------|----------------|-------------------|
+| read another process's memory | `#112` probe_read_user | LF threat model (privilege: CAP_BPF+CAP_PERFMON) |
+| tamper user memory (falsify) | `#36` probe_write_user | LF threat model; Datadog; Ben-Gurion helper-set research |
+| forge a syscall return (hide / deny) | `#58` override_return | LF threat model; Datadog (hide files/procs) |
+| kill / signal a process | `#109` send_signal | LF threat model; Datadog (terminate EDR) |
+
+**Two honest notes on the literature** (searched 2026-11-27):
+
+- **No published paper uses this exact four-way split.** The nearest *formal* framings are MITRE
+  ATT&CK mappings of eBPF rootkits (CyLab) and the LF threat model's per-helper listing. Our
+  baseline taxonomy is a helper-anchored **synthesis** of those, presented as such.
+- **The literature's emphasis is skewed toward write/override/signal** (tamper, hide, kill);
+  **read is under-covered** — `bpf_probe_read_user` appears in the threat model mainly as a
+  *privilege requirement*, not as a studied capability. This is the opening for the present work:
+  our attack-surface analysis shows **read is where detection is weakest** (five data sub-types ×
+  many interchangeable helper routes, plus off-axis exits — see `../results/attack-surface.md`), so
+  we take the under-studied read side seriously rather than re-measuring the well-covered one.
+
+Sources for this section are in **Sources** below (LF threat model, Datadog, CyLab, Sysdig, CSA);
+the CyLab paper is future-dated in search results and should be verified before citation.
+
+---
+
 ## Stage 1 — the current instrument: static helper-ID scanning
 
 Two **faithful implementations of the same approach**, so a miss is confirmed by two tools (one
@@ -104,6 +138,10 @@ scoped additions, not prerequisites.
 - ebpfkit-monitor — <https://github.com/Gui774ume/ebpfkit-monitor>
 - ControlPlane / LF eBPF Security Threat Model — <https://www.linuxfoundation.org/hubfs/eBPF/ControlPlane%20—%20eBPF%20Security%20Threat%20Model.pdf>
 - Datadog, *Detection primitives for eBPF rootkits* — <https://securitylabs.datadoghq.com/articles/detection-primitives-for-ebpf-rootkits/>
+- Datadog, *eBPF rootkit installation attack* (helper→behavior detection rule) — <https://docs.datadoghq.com/security/default_rules/def-000-5zt/>
+- CyLab, *Analyzing eBPF Rootkits through the MITRE ATT&CK Framework* (2026 — **verify, future-dated**) — <https://cylab.be/publications/90/download/2026-analyzing-ebpf-rootkits-through-the-mitre-attck-framework.pdf>
+- Sysdig, *eBPF offensive capabilities* — <https://sysdig.com/blog/ebpf-offensive-capabilities/>
+- Cloud Security Alliance, *eBPF Offensive Capabilities* — <https://cloudsecurityalliance.org/articles/ebpf-offensive-capabilities-get-ready-for-next-gen-malware>
 - Elastic, *Suspicious Usage of bpf_probe_write_user Helper* — <https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/linux/persistence_bpf_probe_write_user>
 - Red Canary, *eBPF malware* — <https://redcanary.com/blog/threat-detection/ebpf-malware/>
 - Synacktiv, *LinkPro: eBPF rootkit analysis* (YARA rules) — <https://www.synacktiv.com/en/publications/linkpro-ebpf-rootkit-analysis>
