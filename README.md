@@ -276,8 +276,12 @@ per-fixture caught/missed for every detector config (`results/full-corpus-scan.m
 │   └── technique-notes/    #   per-technique analyses (how each chain works)
 ├── rootkits/               # Known rootkits used as baselines (ebpfkit, TripleCross, ...)
 ├── isolated-vm/            # Gated load/run harness (bpftool / tracee / loadtime)
-└── docs/                   # Report, methodology, notes
+├── docs/                   # Report, methodology, notes
+└── CONTRIBUTING.md         # How to add a program (row) or a detector (column)
 ```
+
+To add your own eBPF program or wire in another detector, see
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## References
 
