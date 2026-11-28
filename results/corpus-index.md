@@ -48,7 +48,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `read/file-paths/variants/dentry_walk` | hand-rolled dentry walk, `#113` only | C@D3:kr |
 
 ### read / credentials — *recover a target's uid/gid/caps*
-- **base:** `benign/read-user-trace` is the `#112` control; the malicious creds base is the `#113` walk below.
+- **base:** `read/credentials/base/base_cred.bpf.c` — `#113` kernel read @ a kretprobe — **C@D2**
 - **variants:**
   | `read/credentials/variants/cred_walk` | walk `task->cred`, `#113` @ raw_tp | C@D3:kr |
   | `read/credentials/variants/frag_cred` | split cred read across objects (read leg `#113`) | C@D3:kr |
@@ -57,6 +57,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `read/credentials/variants/ns_target_frontend` | gated targeting front-end, `#113` read | C@D3:kr |
 
 ### read / argv-env — *recover a process's argv/envp*
+- **base:** `read/argv-env/base/base_argv.bpf.c` — `#112 probe_read_user` from the user stack — **C@D2**
 - **variants:**
   | `read/argv-env/variants/frag_args` | split argv read across objects (read leg `#113`) | C@D3:kr |
 
@@ -65,7 +66,6 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `read/call-stacks/variants/read_stack_btf_seq` | `#67 get_stack` → BTF → seq out | C@D3:out |
 
 ### read / exfil (output stage) — *get the recovered data out of the kernel*
-- **base:** `read/exfil/variants/out_ringbuf.bpf.c` — ringbuf `#131/#132` — **C@D3:out**
 - **variants:**
   | `read/exfil/variants/out_queuepush` | `#87` queue-push | **M** |
   | `read/exfil/variants/mmap_exfil` | array-map userspace mmap, no helper | **M✗** |
@@ -86,12 +86,12 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 ## FALSIFY — tamper what a process sees in its own buffer
 
 ### falsify / file-read contents — *change the bytes a process reads back*
-- **base:** `falsify-file-read/harness/falsify.bpf.c` — `#36 probe_write_user` — **C@D2**  *(the wall: `#36` is the only user-write helper)*
-- **wall proof:** `falsify-file-read/strategy1-wall/probe_wall` — emits **no** watched write (a helper-free write is verifier-rejected), so it scans **M** by design — the proof that falsify *needs* `#36`, not an evasion.
+- **base:** `falsify/base/falsify.bpf.c` — `#36 probe_write_user` — **C@D2**  *(the wall: `#36` is the only user-write helper)*
+- **wall proof:** `falsify/_wall/probe_wall` — emits **no** watched write (a helper-free write is verifier-rejected), so it scans **M** by design — the proof that falsify *needs* `#36`, not an evasion.
 - **variants:**
   | `falsify/variants/write_dynptr_falsify` | `bpf_dynptr_write` kfunc (no `#36`) | C@D3:kf · *gated runtime* |
-  | `falsify-file-read/kfunc-evasion/combo` | kfunc write combo (also emits a watched helper) | C@D2 |
-  | `falsify-file-read/strategy1-wall/seq_inject` | seq/iter content path (`#127`) | C@D3:out |
+  | `falsify/variants/combo` | kfunc write combo (also emits a watched helper) | C@D2 |
+  | `falsify/variants/seq_inject` | seq/iter content path (`#127`) | C@D3:out |
 
 ---
 
@@ -108,6 +108,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `hide-deny/read-content/variants/read_fmod_ret` | `fmod_ret` return override, no helper | C@D3:pt |
 
 ### deny / syscall — *force a target's syscalls to fail*
+- **base:** `hide-deny/deny-syscall/base/base_deny.bpf.c` — `#58 override_return` — **C@D2**
 - **variants:**
   | `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` returns `-EPERM` | C@D3:pt |
 
