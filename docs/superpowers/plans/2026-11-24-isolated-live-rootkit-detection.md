@@ -151,7 +151,7 @@ git commit -m "isolated-vm: run genuine ebpfkit live in guest, trigger behavior,
 - Modify: `isolated-vm/demo.sh` (add `--bpftool [--obj <path>]`)
 
 **Interfaces:**
-- Consumes: `run-vm.sh <script> <out-dir>` (Task 1). **Default object** (the stand-in load the plumbing is validated against): `benign/write-user-test/src/self_write_test.bpf.o` — it uses `bpf_probe_write_user`. `--obj <path>` overrides it (where the gated genuine-rootkit payload drops in).
+- Consumes: `run-vm.sh <script> <out-dir>` (Task 1). **Default object** (the stand-in load the plumbing is validated against): `benign/watched-helpers/write-user/write-user-test/src/self_write_test.bpf.o` — it uses `bpf_probe_write_user`. `--obj <path>` overrides it (where the gated genuine-rootkit payload drops in).
 - Produces: `bpftool-verdict.txt` — `ENUMERABLE: yes|no` (does `bpftool prog show` list the loaded program) and per-helper `HELPER bpf_probe_write_user: visible|absent` + `HELPER bpf_override_return: visible|absent` (from `bpftool prog dump xlated id <N>`).
 
 - [ ] **Step 1: Write the acceptance check** — the run produces `bpftool-verdict.txt` with an `ENUMERABLE:` line and both `HELPER bpf_probe_write_user:` and `HELPER bpf_override_return:` lines, each with a concrete value. For the default benign write-user object the expected result is `ENUMERABLE: yes` and `HELPER bpf_probe_write_user: visible`.

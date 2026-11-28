@@ -19,6 +19,6 @@ a single-helper query that treats them as suspicious is almost entirely false po
 | `bpf_get_current_comm` (`BpfGetCurrentComm`, 16) | Record the process name for the same record. |
 
 ```sh
-docker run --rm -v "$PWD/benign/proc-metrics/src:/samples:ro" \
+docker run --rm -v "$PWD/benign/watched-helpers/control/proc-metrics/src:/samples:ro" \
   ebpfkit-monitor prog --asset /samples/proc_metrics.bpf.o --helper BpfGetCurrentComm
 ```

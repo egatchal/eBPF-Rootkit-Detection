@@ -20,6 +20,6 @@ This is the benign twin of the malicious evasion target
 
 ```sh
 # Will it flag a legitimate self-write? (expected: yes -> false positive)
-docker run --rm -v "$PWD/benign/write-user-test/src:/samples:ro" \
+docker run --rm -v "$PWD/benign/watched-helpers/write-user/write-user-test/src:/samples:ro" \
   ebpfkit-monitor prog --asset /samples/self_write_test.bpf.o --helper BpfProbeWriteUser
 ```
