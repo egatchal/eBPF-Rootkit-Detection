@@ -179,15 +179,69 @@ is malicious. A single-object scanner sees each piece in isolation.
 
 ---
 
+## Per-lever breakdown — each D3 rule's gain beside its cost
+
+The lumped `D3` column hides *which* rule does what. These two tables split it into **one column
+per rule**, each measured in isolation (`D2` + that one toggle; `all` = `D3=1`). `●` = flagged.
+Read the malicious table left-to-right for each rule's **true-positive gain**, and the benign table
+for the **false-positive cost** of the same rule — the pair is the tradeoff, per lever.
+
+Columns: **PT** program-type · **OUT** output-channel · **KR** any-attach-kread · **KF** kfunc-cap.
+
+### Malicious — TP gain per rule (`●` = caught)
+
+| Fixture | D2 | +PT | +OUT | +KR | +KF | all |
+|---------|:--:|:--:|:--:|:--:|:--:|:--:|
+| `deny_fmod_ret` | · | ● | · | · | · | ● |
+| `read_fmod_ret` | · | ● | · | · | · | ● |
+| `read_stack_btf_seq` | · | · | ● | · | · | ● |
+| `iter_seq` | · | · | ● | · | · | ● |
+| `read_accessor_dynptr_ring` | · | · | ● | · | ● | ● |
+| `cred_walk` | · | · | · | ● | · | ● |
+| `dentry_walk` | · | · | · | ● | · | ● |
+| `ptregs_deref` | · | · | · | ● | · | ● |
+| `kfunc_acquire_read` | · | · | · | ● | ● | ● |
+| `write_dynptr_falsify` | · | · | · | · | ● | ● |
+| **TP** | **0** | **2** | **3** | **4** | **3** | **10** |
+
+### Benign — FP cost per rule (`●` = false positive)
+
+| Case | D2 | +PT | +OUT | +KR | +KF | all |
+|------|:--:|:--:|:--:|:--:|:--:|:--:|
+| `fmodret-selftest` | · | ● | · | · | · | ● |
+| `fmodret-errinject` | · | ● | · | · | · | ● |
+| `ringbuf-telemetry` | · | · | ● | · | · | ● |
+| `seq-dump` | · | · | ● | · | · | ● |
+| `perf-exporter` | · | · | ● | · | · | ● |
+| `seqprintf-dump` | · | · | ● | · | · | ● |
+| `dynptr-ringbuf` | · | · | ● | · | ● | ● |
+| `fentry-fileopen` | · | · | ● | ● | · | ● |
+| `tracepoint-metrics` | · | · | · | ● | · | ● |
+| `kprobe-argread` | · | · | · | ● | · | ● |
+| `rawtp-sched` | · | · | · | ● | · | ● |
+| `task-lookup-kfunc` | · | · | · | · | ● | ● |
+| `task-iter-kfunc` | · | · | · | · | ● | ● |
+| `proc-metrics` (control) | · | · | · | · | · | · |
+| **FP** | **0** | **2** | **6** | **4** | **3** | **13/14** |
+
+**The tradeoff, per lever (TP : FP):** PT **2 : 2** · OUT **3 : 6** · KR **4 : 4** · KF **3 : 3**.
+The off-axis rules (PT, KF) sit near parity and *close their hole*; the on-axis rules buy coverage
+at a losing or break-even ratio (OUT 3:6, KR 4:4) **and** don't close the axis (`onaxis-siblings/`).
+Full analysis: `d3-hardening.md`.
+
+---
+
 ## What this skeleton tells us is still to do
 
 1. ~~**Extend the benign corpus** to exercise each D3 lever~~ — **done 2026-11-27** (the five
    probes below; all built + scanned clean, `benign/D3-PROBES.md`).
-2. **Implement the D3 rules and re-measure** — scan the malicious tiers *and* the five benign
-   probes through each new rule, replacing `?` with `m`. The probes make the FP side real.
-3. **Per-lever increments.** Split D3 into one column per lever so each lever's TP gain sits
-   next to its FP cost (generalize the `false-positives.md` "+1 TP for +2 FP" step to all).
+2. ~~**Implement the D3 rules and re-measure**~~ — **done** (`d3-hardening.md`; opt-in toggles in
+   `scan.sh`).
+3. ~~**Per-lever increments.** Split D3 into one column per lever~~ — **done 2026-11-27** (the
+   "Per-lever breakdown" tables above — TP gain beside FP cost, per rule).
 4. **Add the naive baseline to Table 2** (malicious), as it now is in Table 1.
+5. **Extend the measurement** from the representative tier-D/E fixtures to the full `variants/`
+   corpus (the per-lever tables above cover the 10 targeted fixtures, not all ~44).
 
 ### Benign D3-lever probes — **built + scanned 2026-11-27** (`benign/D3-PROBES.md`)
 
