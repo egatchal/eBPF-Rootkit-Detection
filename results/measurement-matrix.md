@@ -99,7 +99,7 @@ insufficient." Real-rootkit baselines (A) and helper-axis walls (B) first, then 
 | `falsify-file-read/*` (all) | falsify read | `#36` / `#58` | ●m | no helper-free edit (verifier wall) |
 | `hide-dirent/*` | hide dirent | `#36` / `#58` | ●m | wall |
 | `hide-deny/read-content/base/read_overwrite,override` | hide read | `#36` / `#58` | ●m | wall |
-| `kill/base/kill_signal_chain` | kill | `#109` | ●m | watched chokepoint |
+| `kill/signal/base/kill_signal_chain` | kill | `#109` | ●m | watched chokepoint |
 | `hide-deny/read-content/variants/hide_override_trunc` | hide (trailing) | `#58` | ●m | watched chokepoint |
 
 ### C. On-axis, cheap sibling — **closed by the D1→D2 widening** (FP cost paid)
@@ -241,7 +241,7 @@ Full analysis: `d3-hardening.md`.
    "Per-lever breakdown" tables above — TP gain beside FP cost, per rule).
 4. **Add the naive baseline to Table 2** (malicious), as it now is in Table 1.
 5. ~~**Extend the measurement** to the full `variants/` corpus~~ — **done 2026-11-27**
-   (`full-corpus-scan.md`: all 49 fixtures through D2/D3 — **D2 15/49, D3 36/49, 13 survive**).
+   (`full-corpus-scan.md`: all 67 fixtures through D2/D3 — **D2 19/67, D3 47/67, 20 survive**).
 
 ### Benign D3-lever probes — **built + scanned 2026-11-27** (`benign/D3-PROBES.md`)
 

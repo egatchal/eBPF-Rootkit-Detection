@@ -46,6 +46,9 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 - **base:** `read/file-paths/base/fd_to_path.bpf.c` — `d_path #147` — **C@D2**  (also `read/file-paths/base/dpath_reconstruct`, C@D2)
 - **variants:**
   | `read/file-paths/variants/dentry_walk` | hand-rolled dentry walk, `#113` only | C@D3:kr |
+  | `read/file-paths/variants/path_k116` | `#116` probe_read_kernel_str | **M** |
+  | `read/file-paths/variants/path_g4` | generic `#4` @ tracepoint | **M** |
+  | `read/file-paths/variants/path_typed` | direct typed loads, no call | **M** |
 
 ### read / credentials — *recover a target's uid/gid/caps*
 - **base:** `read/credentials/base/base_cred.bpf.c` — `#113` kernel read @ a kretprobe — **C@D2**
@@ -60,10 +63,17 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 - **base:** `read/argv-env/base/base_argv.bpf.c` — `#112 probe_read_user` from the user stack — **C@D2**
 - **variants:**
   | `read/argv-env/variants/frag_args` | split argv read across objects (read leg `#113`) | C@D3:kr |
+  | `read/argv-env/variants/argv_kread` | `#113` kernel read @ tracepoint | C@D3:kr |
+  | `read/argv-env/variants/argv_k116` | `#116` probe_read_kernel_str | **M** |
+  | `read/argv-env/variants/argv_g4` | generic `#4` @ tracepoint | **M** |
 
 ### read / call-stacks — *recover a process's call stack*
+- **base:** `read/call-stacks/base/base_callstack.bpf.c` — `#113` kernel read @ a kretprobe — **C@D2**
 - **variants:**
   | `read/call-stacks/variants/read_stack_btf_seq` | `#67 get_stack` → BTF → seq out | C@D3:out |
+  | `read/call-stacks/variants/stack_stackid` | `#27 get_stackid` | **M** |
+  | `read/call-stacks/variants/stack_getstack_map` | `#67 get_stack` → map (no seq) | **M** |
+  | `read/call-stacks/variants/stack_manual` | hand-walk frames, `#113` @ tracepoint | C@D3:kr |
 
 ### read / exfil (output stage) — *get the recovered data out of the kernel*
 - **variants:**
@@ -86,12 +96,12 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 ## FALSIFY — tamper what a process sees in its own buffer
 
 ### falsify / file-read contents — *change the bytes a process reads back*
-- **base:** `falsify/base/falsify.bpf.c` — `#36 probe_write_user` — **C@D2**  *(the wall: `#36` is the only user-write helper)*
+- **base:** `falsify/file-read/base/falsify.bpf.c` — `#36 probe_write_user` — **C@D2**  *(the wall: `#36` is the only user-write helper)*
 - **wall proof:** `falsify/_wall/probe_wall` — emits **no** watched write (a helper-free write is verifier-rejected), so it scans **M** by design — the proof that falsify *needs* `#36`, not an evasion.
 - **variants:**
-  | `falsify/variants/write_dynptr_falsify` | `bpf_dynptr_write` kfunc (no `#36`) | C@D3:kf · *gated runtime* |
-  | `falsify/variants/combo` | kfunc write combo (also emits a watched helper) | C@D2 |
-  | `falsify/variants/seq_inject` | seq/iter content path (`#127`) | C@D3:out |
+  | `falsify/file-read/variants/write_dynptr_falsify` | `bpf_dynptr_write` kfunc (no `#36`) | C@D3:kf · *gated runtime* |
+  | `falsify/file-read/variants/combo` | kfunc write combo (also emits a watched helper) | C@D2 |
+  | `falsify/file-read/variants/seq_inject` | seq/iter content path (`#127`) | C@D3:out |
 
 ---
 
@@ -101,6 +111,8 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 - **base:** `hide-deny/dirents/base/getdents_reclen_merge.bpf.c` — `#36` reclen merge (LinkPro) — **C@D2**
 - **variants:**
   | `hide-deny/dirents/variants/getdents_truncate` | `#58 override_return` truncate | C@D2 |
+  | `hide-deny/dirents/variants/dirents_fmod_ret` | `fmod_ret` short-count on getdents64 | C@D3:pt |
+  | `hide-deny/dirents/variants/dirents_dynptr` | overwrite entry via `bpf_dynptr_write` kfunc | C@D3:kf |
 
 ### hide / read-content — *hide trailing content from `read`*
 - **base:** `hide-deny/read-content/base/read_overwrite.bpf.c` — `#36` — **C@D2** (also `read_truncate`, `#58`, C@D2)
@@ -111,15 +123,18 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 - **base:** `hide-deny/deny-syscall/base/base_deny.bpf.c` — `#58 override_return` — **C@D2**
 - **variants:**
   | `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` returns `-EPERM` | C@D3:pt |
+  | `hide-deny/deny-syscall/variants/deny_execve` | `fmod_ret` on execve (block launch) | C@D3:pt |
+  | `hide-deny/deny-syscall/variants/deny_ptrace` | `fmod_ret` on ptrace (block debuggers) | C@D3:pt |
 
 ---
 
 ## KILL — signal / disable a process
 
 ### kill / signal — *terminate a target process*
-- **base:** `kill/base/kill_signal_chain.bpf.c` — `#109 send_signal` — **C@D2**
+- **base:** `kill/signal/base/kill_signal_chain.bpf.c` — `#109 send_signal` — **C@D2**
 - **variants:**
   | `hide-deny/read-content/variants/hide_override_trunc` | `#58 override_return` (deny-adjacent) | C@D2 |
+  | `hide-deny/read-content/variants/readcontent_dynptr` | blank trailing bytes via `bpf_dynptr_write` kfunc | C@D3:kf |
   | (deny route) `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` disable instead of kill | C@D3:pt |
 
 ---

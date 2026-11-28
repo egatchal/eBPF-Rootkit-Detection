@@ -65,9 +65,9 @@ D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 
 
 | Detector | Caught | |
 |----------|:------:|--|
-| **D2** — today's watchlist | **15 / 49** | the obvious evasions slip past |
-| **D3** — + 4 hardening rules | **36 / 49** | catches the on-helper evasions, at a false-positive cost |
-| **survive D3** | **13 / 49** | off-helper-axis — no watchlist can reach them |
+| **D2** — today's watchlist | **19 / 67** | the obvious evasions slip past |
+| **D3** — + 4 hardening rules | **47 / 67** | catches the on-helper evasions, at a false-positive cost |
+| **survive D3** | **20 / 67** | off-helper-axis — no watchlist can reach them |
 
 Where to read the results: **`variants/README.md`** (the corpus), **`results/corpus-index.md`**
 (every fixture by goal), **`results/full-corpus-scan.md`** (the coverage table),
