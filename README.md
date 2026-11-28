@@ -43,6 +43,37 @@ WSL, or Linux — nothing is installed on the host.
 > `variants/falsify/harness/demo.sh`. It currently runs the **reference
 > original** (uses the flagged helper); an evasion variant drops into the same loader.
 
+## Reproduce the full measurement
+
+Build every evasion fixture and scan it under the detector **as it is today (D2)** and with the
+four **hardening rules on (D3)**. Docker only — nothing is installed on the host.
+
+```sh
+# 1. build all fixtures
+docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/w" -w /w debian:12-slim sh -c \
+  'apt-get update -qq>/dev/null 2>&1; apt-get install -y -qq clang llvm libbpf-dev>/dev/null 2>&1; \
+   for c in $(find variants -name "*.bpf.c"); do o="${c%.c}.o"; \
+     clang -O2 -g -target bpf -c "$c" -o "$o" 2>/dev/null \
+     || clang -O2 -g -target bpf -I/usr/include/x86_64-linux-gnu -c "$c" -o "$o"; done'
+
+# 2. scan one fixture:  D2 (default)  vs  D3 (all hardening rules)
+./detectors/static-helper-scan/demo.sh <obj>            # D2
+D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 / D3_OUTPUT=1 / D3_KREAD=1 / D3_KFUNC=1 per-rule)
+```
+
+**Headline result** (all 49 fixtures, `results/full-corpus-scan.md`):
+
+| Detector | Caught | |
+|----------|:------:|--|
+| **D2** — today's watchlist | **15 / 49** | the obvious evasions slip past |
+| **D3** — + 4 hardening rules | **36 / 49** | catches the on-helper evasions, at a false-positive cost |
+| **survive D3** | **13 / 49** | off-helper-axis — no watchlist can reach them |
+
+Where to read the results: **`variants/README.md`** (the corpus), **`results/corpus-index.md`**
+(every fixture by goal), **`results/full-corpus-scan.md`** (the coverage table),
+**`results/d3-hardening.md`** (each rule's gain vs. false-positive cost),
+**`results/attack-surface.md`** (why read is the hard case).
+
 ---
 
 ## Background
@@ -136,17 +167,30 @@ verifier-accepted**.
 
 ## Repository Layout
 
-> This project is in its early stages. Structure below is the intended layout and will
-> be filled in as the work progresses.
-
 ```
 .
-├── detectors/    # Helper-based detectors under test (and notes on how each decides)
-├── rootkits/     # Known rootkits used as baselines (ebpfkit, TripleCross, ...)
-├── variants/     # Functionally-equivalent rewrites using only unflagged helpers
-├── benign/       # Benign programs that legitimately use flagged helpers
-├── results/      # Baseline and evasion results, helper tables
-└── docs/         # Report, methodology, notes
+├── detectors/              # Static helper-ID detectors under test
+│   ├── static-helper-scan/ #   our scanner — D2 default; D3 hardening via env toggles
+│   ├── naive-helper-scan/  #   minimal baseline column
+│   ├── ebpfkit-monitor/    #   external reference tool
+│   └── LANDSCAPE.md         #   detector survey + framing (baselines grounded in prior work)
+├── variants/               # Evasion corpus, organized BY GOAL (see variants/README.md)
+│   ├── read/               #   syscall-args · file-paths · credentials · argv-env · call-stacks · exfil
+│   ├── falsify/            #   change what a process reads  (+ load harnesses)
+│   ├── hide-deny/          #   dirents · read-content · deny-syscall
+│   └── kill/               #   signal / disable a process
+│       #   each <subtype>/ holds base/ (caught control) + variants/ (the evasions) + result.md
+├── benign/                 # Benign programs that legitimately use watched helpers (false-positive probes)
+├── results/                # Measured results + maps
+│   ├── corpus-index.md     #   every fixture by goal → subtype → base/variants
+│   ├── full-corpus-scan.md #   D2 vs D3 coverage over all 49 fixtures
+│   ├── measurement-matrix.md #  benign-FP × malicious-FN grid, per-lever columns
+│   ├── d3-hardening.md     #   each detector rule's TP gain vs FP cost
+│   ├── attack-surface.md   #   the goal × building-block map
+│   └── technique-notes/    #   per-technique analyses (how each chain works)
+├── rootkits/               # Known rootkits used as baselines (ebpfkit, TripleCross, ...)
+├── isolated-vm/            # Gated load/run harness (bpftool / tracee / loadtime)
+└── docs/                   # Report, methodology, notes
 ```
 
 ## References
