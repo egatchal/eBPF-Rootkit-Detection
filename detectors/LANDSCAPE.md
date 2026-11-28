@@ -77,9 +77,12 @@ operations as a statistic — not to detect a given file as malicious.)
 
 ## Staging summary
 
-- **Stage 1 (now):** static helper-ID — `ebpfkit-monitor` + `static-scan`. Optional third
-  column: a **naive helper-ID baseline** (raw match, *no* context rules) to show what the minimal
-  approach yields vs `static-scan`'s refinements.
+- **Stage 1 (now):** static helper-ID — three columns, all runnable:
+  `ebpfkit-monitor` (external, `{36,58}`), `static-scan` (hardened, D2), and
+  **`naive-helper-scan`** (`detectors/naive-helper-scan/` — flat `{36,58,109,112}`, *no* context
+  rules), the minimal baseline that shows what `static-scan`'s refinements buy. The benign
+  **D3-lever probes** (`benign/D3-PROBES.md`) make the false-positive cost of the Stage-3 rules
+  measurable.
 - **Stage 2 (later):** load-time (`bpftool` cross-check) and behavioral (Tracee) — measurable
   only on the subset of fixtures that actually **load/run**. The `variants/` fixtures are
   source-only with offsets elided, so for them these columns are `⊘ cannot-inspect` by
