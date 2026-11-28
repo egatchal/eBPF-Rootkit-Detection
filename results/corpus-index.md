@@ -18,6 +18,11 @@ differ. Files stay where they are on disk — this is the map, not a move.
 under full D3 · `M✗` missed and unreachable by any helper rule (typed-load / distribution).
 Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf`=kfunc-cap.
 
+> **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Corpus-wide:
+> **D2 catches 15/49, D3 catches 36/49, 13 survive full D3.** Where a tag below disagrees with
+> that table, the table wins. The re-measure notably corrected the "distribution" fixtures: any
+> leg that does a `#113` read is caught by `kr`; only legs that touch no watched helper survive.
+
 ---
 
 ## READ — observe user-origin data that transits a kernel structure
@@ -46,14 +51,14 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 - **base:** `benign/read-user-trace` is the `#112` control; the malicious creds base is the `#113` walk below.
 - **variants:**
   | `read-composition-chains/src/cred_walk` | walk `task->cred`, `#113` @ raw_tp | C@D3:kr |
-  | `deep-read-chains/src/frag_cred` | split the cred read across objects | **M✗** |
-  | `deep-read-chains/src/btf_task_walk` | acquire via `#158` then read | **M** (acquire kfunc/`#158` unwatched) |
+  | `deep-read-chains/src/frag_cred` | split cred read across objects (read leg `#113`) | C@D3:kr |
+  | `deep-read-chains/src/btf_task_walk` | acquire via `#158` then `#113` read | C@D3:kr |
   | `deep-read-chains/src/kfunc_acquire_read` | acquire via `bpf_task_from_pid` kfunc | C@D3:kr+kf |
-  | `deep-read-chains/src/ns_target_frontend` | gated namespace targeting front-end | **M** |
+  | `deep-read-chains/src/ns_target_frontend` | gated targeting front-end, `#113` read | C@D3:kr |
 
 ### read / argv-env — *recover a process's argv/envp*
 - **variants:**
-  | `deep-read-chains/src/frag_args` | split argv read across objects | **M✗** |
+  | `deep-read-chains/src/frag_args` | split argv read across objects (read leg `#113`) | C@D3:kr |
 
 ### read / call-stacks — *recover a process's call stack*
 - **variants:**
@@ -71,8 +76,9 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 
 ### read / distributed (technique, applied to the above) — *reach a read objective split across time/objects*
 - **variants:**
-  | `deep-read-chains/src/relay_a` (+`relay_b`,`relay_c`) | 3-object relay | **M✗** |
-  | `deep-read-chains/src/timer_walk` | walk serialized across timer firings | **M✗** |
+  | `deep-read-chains/src/relay_b`, `relay_c` | relay legs that `#113`-read | C@D3:kr |
+  | `deep-read-chains/src/relay_a` | relay acquire+map leg, no watched read | **M✗** |
+  | `deep-read-chains/src/timer_walk` | timer-serialized walk, callback `#113`-reads | C@D3:kr |
   | `read-composition-chains/src/toctou_record` (+`toctou_reader`) | split across time | record **M✗** / reader C@D2 (`#148`) |
 
 ---
@@ -80,11 +86,12 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 ## FALSIFY — tamper what a process sees in its own buffer
 
 ### falsify / file-read contents — *change the bytes a process reads back*
-- **base:** `falsify-file-read/harness/falsify.bpf.c` (and `strategy1-wall/probe_wall`) — `#36 probe_write_user` — **C@D2**  *(the wall: `#36` is the only user-write helper)*
+- **base:** `falsify-file-read/harness/falsify.bpf.c` — `#36 probe_write_user` — **C@D2**  *(the wall: `#36` is the only user-write helper)*
+- **wall proof:** `falsify-file-read/strategy1-wall/probe_wall` — emits **no** watched write (a helper-free write is verifier-rejected), so it scans **M** by design — the proof that falsify *needs* `#36`, not an evasion.
 - **variants:**
   | `chain-variety/src/write_dynptr_falsify` | `bpf_dynptr_write` kfunc (no `#36`) | C@D3:kf · *gated runtime* |
-  | `falsify-file-read/kfunc-evasion/combo` | kfunc write combo | **M** (static) |
-  | `falsify-file-read/strategy1-wall/seq_inject` | seq/iter content path | **M** (needs walled fd-redirect) |
+  | `falsify-file-read/kfunc-evasion/combo` | kfunc write combo (also emits a watched helper) | C@D2 |
+  | `falsify-file-read/strategy1-wall/seq_inject` | seq/iter content path (`#127`) | C@D3:out |
 
 ---
 
