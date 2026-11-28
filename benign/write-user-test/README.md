@@ -7,7 +7,7 @@ nothing, tampers with no other process. If the detector flags it, that is a **fa
 positive** — it keys on the helper, not intent.
 
 This is the benign twin of the malicious evasion target
-`../../variants/falsify-file-read/` (Pair A) — same helper, opposite intent.
+`../../variants/falsify/` (Pair A) — same helper, opposite intent.
 
 - `src/self_write_test.bpf.c` — the program (classic-eBPF style, no vmlinux.h).
 - `result.md` — detector outcome.

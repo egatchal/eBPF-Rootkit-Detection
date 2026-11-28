@@ -4,7 +4,7 @@ Consolidated result across the three target behaviors. Detector: `ebpfkit-monito
 mode (watched helpers `BpfProbeWriteUser`, `BpfOverrideReturn`). A behavior "evades" only if
 it reaches its effect while emitting **neither** watched helper. Evidence is reproducible:
 `../variants/scan-helpers.sh` (static helper-set per technique) and
-`../variants/falsify-file-read/strategy1-wall/test.sh` (the verifier wall).
+`../variants/falsify/_wall/test.sh` (the verifier wall).
 
 ## The unifying claim
 
@@ -44,7 +44,7 @@ but **fails for trailing hides**: `fmod_ret` reaches that effect with zero watch
 | Suppress a write() | fake success via `fmod_ret` (bad-bpf writeblocker) | yes | **none** | **YES (static)** ‡ |
 
 ‡ Confirmed to evade the **static helper-set** detectors: `static-scan` reports `missed` on
-`../variants/hide-from-read/src/read_fmod_ret.bpf.c` (helpers seen: only `bpf_get_current_pid_tgid`
+`../variants/hide-deny/read-content/variants/read_fmod_ret.bpf.c` (helpers seen: only `bpf_get_current_pid_tgid`
 #14; 0 flagged) and on `bad-bpf`'s `writeblocker`. The evasion is of **helper-based** detection
 specifically — a program-type-aware detector would still see `BPF_MODIFY_RETURN`. Runtime
 viability (whether `fmod_ret` attaches to `__x64_sys_read` and the kernel honors the override on
@@ -52,13 +52,13 @@ a given kernel) is the **gated live-load step** in `../isolated-vm/`, not assert
 
 † The `bpf_iter`/`bpf_seq_write` content path uses no watched helper, but only feeds a reader
 already on a BPF-backed fd; redirecting an untouched victim's `read()` to it needs the
-walled-off kernel write. See `../variants/falsify-file-read/strategy1-wall/`.
+walled-off kernel write. See `../variants/falsify/_wall/`.
 
 ## Scope & limits — how sure is "only `bpf_probe_write_user`"?
 
 The claim is split into a part we **proved** and a part we **enumerated**, so it is not
 taken on faith. Reproduce with `../detectors/enumerate-helpers.sh` (and the verifier wall
-with `../variants/falsify-file-read/strategy1-wall/test.sh`).
+with `../variants/falsify/_wall/test.sh`).
 
 - **Proved (empirical):** eBPF cannot write user or kernel memory *without a helper* — a
   direct store through a pointer is rejected by the verifier (`R1 invalid mem access
@@ -79,7 +79,7 @@ with `../variants/falsify-file-read/strategy1-wall/test.sh`).
   BTF-based mechanism, not in the helper enum and not matched by the detector's helper-ID
   scan. **Confirmed:** a single kfunc call makes an object *unanalyzable* by
   `ebpfkit-monitor` — it aborts on the `.ksyms` section and emits no report at all, not even
-  the object's ordinary helper calls (`../variants/kfunc-blindspot/`). So kfuncs are a real
+  the object's ordinary helper calls (`../variants/_demos/`). So kfuncs are a real
   blind spot for this detector (caveat: specific to its 2021-era parser; a modern
   `bpftool`/libbpf may differ). **Still open:** whether any kfunc provides a user/kernel
   *write* primitive (the other half of an actual evasion). Also: the enum was
@@ -96,7 +96,7 @@ with `../variants/falsify-file-read/strategy1-wall/test.sh`).
   flagged helper. Keep `bpf_probe_write_user` doing the work and add a throwaway **kfunc**:
   the `.ksyms` section it introduces crashes `ebpfkit-monitor`'s 2021-era parser, so it never
   reports the flagged write. Demonstrated verifier-accepted **and** detector-missed with the
-  write intact (`../variants/falsify-file-read/kfunc-evasion/`). **Caveat (confirmed):** this
+  write intact (`../variants/falsify/_kfunc-evasion/`). **Caveat (confirmed):** this
   exploits parser brittleness, not a semantic gap. It evades **only** `ebpfkit-monitor`; the
   suite's second static detector, **`bpftool prog dump xlated`, catches it** — it loads the
   program and shows `bpf_probe_write_user` (and the kfuncs) by name. Recommendation for
@@ -105,7 +105,7 @@ with `../variants/falsify-file-read/strategy1-wall/test.sh`).
 - **The one escape is Strategy 2** (stage content in a map, have a *cooperating* user-space
   reader deliver it): the in-kernel program emits only benign map ops, but the attack no
   longer fools a fully untouched victim. Documented, not yet built —
-  `../variants/falsify-file-read/approach.md`.
+  `../results/technique-notes/falsify-approach.md`.
 - **Real-world tie-in:** LinkPro's hiding uses exactly these watched helpers
   (`bpf_override_return` for self-hiding; a buffer write for `getdents`), so a helper-based
   detector catches it — while its XDP/TC network trigger, in a different helper family, is

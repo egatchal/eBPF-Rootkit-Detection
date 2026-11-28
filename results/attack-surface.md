@@ -19,15 +19,15 @@ few. Recover the same bytes (an `openat` path / a syscall arg) with each:
 | Read block | what it does | watched by | verdict | fixture |
 |------------|--------------|------------|:------:|---------|
 | `#112` probe_read_user | read user memory | D2 core | **caught** | `benign/read-user-trace`, `read-chain-blindspot` |
-| `#114` probe_read_user_str | sibling of `#112` | D2 (widened) | **caught** | `read-chain-blindspot/read_str_only` |
-| `#148` copy_from_user | sibling | D2 (widened) | **caught** | `read-chain-blindspot/copy_from_user` |
+| `#114` probe_read_user_str | sibling of `#112` | D2 (widened) | **caught** | `read/syscall-args/variants/read_str_only` |
+| `#148` copy_from_user | sibling | D2 (widened) | **caught** | `read/syscall-args/variants/copy_from_user` |
 | `#4` generic probe_read **@ uprobe** | generic read | D2 (context) | **caught** | `read-chain-blindspot/mal pamspy` |
-| `#4` generic probe_read **@ tracepoint** | same, other attach | — | **missed** | `onaxis-siblings/read_g4` |
-| `#113/#115` probe_read_kernel **@ return probe** | kernel copy | D2 (context) | **caught** | `read-chain-blindspot/read_chain` |
-| `#113/#115` **@ any other attach** | kernel copy | **D3** any-attach-kread | caught *(D3)* | `read-composition-chains/cred_walk` |
-| `#116` probe_read_kernel_str | kernel string read | — | **missed** | `onaxis-siblings/read_k116` |
-| dynptr read **kfunc** | read via a kfunc (no id) | **D3** kfunc-cap *(only listed kfuncs)* | caught/evadable | `chain-variety/read_accessor_dynptr_ring` |
-| **typed loads (CO-RE)** | read with **no `call` at all** | — | **missed** | `read-chain-blindspot/zerocall_fexit` |
+| `#4` generic probe_read **@ tracepoint** | same, other attach | — | **missed** | `read/syscall-args/variants/read_g4` |
+| `#113/#115` probe_read_kernel **@ return probe** | kernel copy | D2 (context) | **caught** | `read/syscall-args/base/read_chain` |
+| `#113/#115` **@ any other attach** | kernel copy | **D3** any-attach-kread | caught *(D3)* | `read/credentials/variants/cred_walk` |
+| `#116` probe_read_kernel_str | kernel string read | — | **missed** | `read/syscall-args/variants/read_k116` |
+| dynptr read **kfunc** | read via a kfunc (no id) | **D3** kfunc-cap *(only listed kfuncs)* | caught/evadable | `read/exfil/variants/read_accessor_dynptr_ring` |
+| **typed loads (CO-RE)** | read with **no `call` at all** | — | **missed** | `read/syscall-args/variants/zerocall_fexit` |
 
 **The arms race, measured.** `#112` caught → use `#113` (D3 catches) → use `#116` (missed) → use
 `#4` at a tracepoint (missed) → drop to typed loads (missed, no call). Each detector round names one
@@ -49,9 +49,9 @@ independent axis you can also vary:
   *any* attach — at a steep FP cost (`tracepoint-metrics`, `kprobe-argread`, `rawtp-sched`).
 - **Output / exfil channel** — get the bytes out via `#2` map, ringbuf, seq, perf, `#87` queue-push,
   or a userspace-mmap'd map. `D3_OUTPUT` watches perf/seq/ringbuf; `#87` and a plain map still evade
-  (`onaxis-siblings/out_queuepush`, `read-composition-chains/map_producer`).
+  (`read/exfil/variants/out_queuepush`, `read/exfil/variants/map_producer`).
 - **Program type (off-axis)** — reach deny/hide via the `fmod_ret` return override with **no helper
-  at all** (`chain-variety/deny_fmod_ret`, `hide-from-read/read_fmod_ret`). Countered only by a
+  at all** (`hide-deny/deny-syscall/variants/deny_fmod_ret`, `hide-deny/read-content/variants/read_fmod_ret`). Countered only by a
   program-type rule, not any watchlist.
 - **Kfunc (off-axis)** — read/write/acquire via a kfunc (BTF id, not a helper id):
   `write_dynptr_falsify`, `kfunc_acquire_read`. Countered only by naming the kfunc.
@@ -80,5 +80,5 @@ attack surface; the detector covers the shaded blocks only.
 substitution alone (stage "read") keeps a goal reachable because the blocks are interchangeable and
 three are off the helper axis entirely; the other stages multiply the paths further. A point
 watchlist cannot cover a product space with off-axis exits — which is the structural result the
-measurement establishes. See `d3-hardening.md` (per-rule TP/FP), `onaxis-siblings/result.md` (the
+measurement establishes. See `d3-hardening.md` (per-rule TP/FP), `results/technique-notes/onaxis-siblings.md` (the
 substitution measured), and `measurement-matrix.md` (the full grid).

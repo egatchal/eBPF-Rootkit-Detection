@@ -40,7 +40,7 @@ WSL, or Linux — nothing is installed on the host.
 
 > `./demo.sh` covers the static detector only. The "visible before/after effect" demo
 > (load a program, attach it, watch a victim `read()` return falsified bytes) is built:
-> `variants/falsify-file-read/harness/demo.sh`. It currently runs the **reference
+> `variants/falsify/harness/demo.sh`. It currently runs the **reference
 > original** (uses the flagged helper); an evasion variant drops into the same loader.
 
 ---

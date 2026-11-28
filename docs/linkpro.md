@@ -62,7 +62,7 @@ buffer.** This is the single most important gap for us:
   which in classic eBPF has only one primitive — `bpf_probe_write_user` — the flagged helper.
   If LinkPro uses it, the Hide module is caught on that helper too, and the `d_reclen` trick is
   only a *smaller* write, not an *evasion*.
-- This is consistent with our **Strategy 1 wall finding** (`../variants/falsify-file-read/`):
+- This is consistent with our **Strategy 1 wall finding** (`../variants/falsify/`):
   there is no second user-memory-write helper and no kernel-write helper at all, so any
   user-buffer tampering is forced back onto `bpf_probe_write_user`. LinkPro bumping a length
   field instead of rewriting content does not escape that — it still writes user memory.

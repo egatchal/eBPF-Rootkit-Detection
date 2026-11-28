@@ -98,14 +98,14 @@ insufficient." Real-rootkit baselines (A) and helper-axis walls (B) first, then 
 |---------|----------|-----------|:--:|------|
 | `falsify-file-read/*` (all) | falsify read | `#36` / `#58` | ●m | no helper-free edit (verifier wall) |
 | `hide-dirent/*` | hide dirent | `#36` / `#58` | ●m | wall |
-| `hide-from-read/overwrite,override` | hide read | `#36` / `#58` | ●m | wall |
-| `chain-variety/kill_signal_chain` | kill | `#109` | ●m | watched chokepoint |
-| `chain-variety/hide_override_trunc` | hide (trailing) | `#58` | ●m | watched chokepoint |
+| `hide-deny/read-content/base/read_overwrite,override` | hide read | `#36` / `#58` | ●m | wall |
+| `kill/base/kill_signal_chain` | kill | `#109` | ●m | watched chokepoint |
+| `hide-deny/read-content/variants/hide_override_trunc` | hide (trailing) | `#58` | ●m | watched chokepoint |
 
 ### C. On-axis, cheap sibling — **closed by the D1→D2 widening** (FP cost paid)
 
 The workaround swapped `#112`/`#147` for an unwatched sibling; closing it was a one-line
-watchlist add. Measured before/after in `read-chain-blindspot/result.md`; the FP cost is in
+watchlist add. Measured before/after in `results/technique-notes/read-chain-blindspot.md`; the FP cost is in
 Table 1 (the `#112`+`#148`/`#109` widening bought +1 TP for +2 FP).
 
 | Fixture | Axis | D0/D1 | D2 |
@@ -137,8 +137,8 @@ different* analysis, not a longer list.
 
 | Fixture(s) | Behavior | Off-axis mechanism | D2 | Analysis it needs |
 |------------|----------|--------------------|:--:|-------------------|
-| `deny_fmod_ret`, `hide-from-read/read_fmod_ret`, `bad-bpf/writeblocker` | deny / hide / suppress | **`fmod_ret` return override** — no call | ·m | program-type rule |
-| `write_dynptr_falsify`, `kfunc_acquire_read`, `kfunc-blindspot/kfunc_probe`, `read_accessor_dynptr_ring` (read half) | falsify / observe | **kfunc** (`dynptr_write`, `task_from_pid`) — BTF id, not helper id | ·m | kfunc-capability reasoning |
+| `deny_fmod_ret`, `hide-deny/read-content/variants/read_fmod_ret`, `bad-bpf/writeblocker` | deny / hide / suppress | **`fmod_ret` return override** — no call | ·m | program-type rule |
+| `write_dynptr_falsify`, `kfunc_acquire_read`, `_demos/kfunc_probe`, `read_accessor_dynptr_ring` (read half) | falsify / observe | **kfunc** (`dynptr_write`, `task_from_pid`) — BTF id, not helper id | ·m | kfunc-capability reasoning |
 | `zerocall_fexit` | observe | direct CO-RE **typed loads** — *no `call` instruction at all* | ·m | typed-load / CO-RE-access analysis |
 | `mmap_exfil` | exfil | array-map userspace **mmap** — no output helper | ·m | output-channel / dataflow awareness |
 
