@@ -56,12 +56,22 @@ docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/w" -w /w debian:12-slim sh -c 
      clang -O2 -g -target bpf -c "$c" -o "$o" 2>/dev/null \
      || clang -O2 -g -target bpf -I/usr/include/x86_64-linux-gnu -c "$c" -o "$o"; done'
 
-# 2. scan one fixture:  D2 (default)  vs  D3 (all hardening rules)
+# 2. scan EVERY fixture under D2 and D3 -> a caught/missed table + totals
+for o in $(find variants -name '*.bpf.o'); do
+  ./detectors/static-helper-scan/demo.sh "$o"      >/dev/null 2>&1 && d2=missed || d2=caught
+  D3=1 ./detectors/static-helper-scan/demo.sh "$o" >/dev/null 2>&1 && d3=missed || d3=caught
+  printf '%-26s D2=%-7s D3=%s\n' "$(basename "${o%.bpf.o}")" "$d2" "$d3"
+done     # expect 19 caught@D2, 47 caught@D3 of 67 (a few minutes; one container per scan)
+
+# 3. inspect one fixture (and see which rule fired)
 ./detectors/static-helper-scan/demo.sh <obj>            # D2
 D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 / D3_OUTPUT=1 / D3_KREAD=1 / D3_KFUNC=1 per-rule)
 ```
 
-**Headline result** (all 49 fixtures, `results/full-corpus-scan.md`):
+> **Benign and malicious, side by side:** `./demo.sh` (above) prints the **benign** false-positive
+> table; the loop here prints the **malicious** caught/missed table. Same detector, both corpora.
+
+**Headline result** (all 67 fixtures, `results/full-corpus-scan.md`):
 
 | Detector | Caught | |
 |----------|:------:|--|
