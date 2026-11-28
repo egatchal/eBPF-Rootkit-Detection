@@ -7,7 +7,7 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-obj="$root/benign/write-user-test/src/self_write_test.bpf.o"
+obj="$root/benign/watched-helpers/write-user/write-user-test/src/self_write_test.bpf.o"
 if [ "${1:-}" = "--obj" ]; then obj="${2:?--obj needs a path}"; fi
 
 if [ ! -f "$obj" ]; then
