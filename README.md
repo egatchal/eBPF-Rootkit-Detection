@@ -122,6 +122,34 @@ Where to read the results: **`variants/README.md`** (the corpus), **`results/cor
 **`results/d3-hardening.md`** (each rule's gain vs. false-positive cost),
 **`results/attack-surface.md`** (why read is the hard case).
 
+## Findings
+
+Measured across 67 evasion/control fixtures and a 14-case benign corpus:
+
+1. **Today's detector misses most evasions.** The baseline helper watchlist (**D2**) catches only
+   **19/67** — the majority reach their effect without ever calling a watched helper.
+
+2. **Hardening helps but cannot win.** Four added rules (**D3**) raise coverage to **47/67**, but
+   **20 survive**, and the gains carry a real false-positive cost: on a realistic benign corpus the
+   on-axis rules run roughly **1:1 to 1:2** true-to-false positives (they flag ordinary `#113`
+   tracers and normal ringbuf/seq telemetry).
+
+3. **On-axis vs off-axis is the structural result.** Evasions that swap one watched helper for an
+   unwatched sibling (`#112`→`#113`→`#116`→`#4`→typed loads) are an *endless arms race* — the list
+   can always be widened, but there is always another route, at rising FP cost. Evasions that leave
+   the helper axis entirely (`fmod_ret` program type, kfuncs, direct typed loads, plain-map output)
+   are **unreachable by any watchlist** — 13 of the 20 survivors.
+
+4. **Detectability tracks how many primitives a goal has.** **read** has many interchangeable routes
+   → widely evadable; **falsify** has a single user-write helper (`#36`) → a genuine chokepoint;
+   **exfil** has *no* watched output helper → zero baseline coverage; **kill** is a hard chokepoint
+   → no evasion exists at all.
+
+**Bottom line:** static helper-ID detection — the field's standard approach — covers **under a third
+of the evasion space as deployed**, and hardening it is a false-positive-laden arms race on-axis and
+powerless off-axis. *A point watchlist cannot cover a combinatorial attack surface that has off-axis
+exits.* Full detail: `results/attack-surface.md`, `results/full-corpus-scan.md`, `results/d3-hardening.md`.
+
 ---
 
 ## Background
@@ -195,13 +223,23 @@ verifier-accepted**.
 - Does combining multiple permitted helpers affect a detector's ability to identify
   malicious programs?
 
-### Planned results
+### Results (measured — the guiding questions, answered)
 
-- A table of permitted vs. restricted helper functions and the capabilities each provides
-  that an attacker could exploit.
-- Which malicious programs each detector classified as safe or unsafe.
-- Whether benign programs using the same helpers were falsely flagged.
-- Whether detectors still recognize malice when multiple permitted helpers are combined.
+- **Can *permitted* (unflagged) helpers still reach malicious effects and evade detection?**
+  **Yes** — 48/67 evasions use no watched helper, and 20 evade even the hardened detector
+  (`results/full-corpus-scan.md`).
+- **Do benign programs using *flagged* helpers get falsely flagged?** **Yes** — the detector keys
+  on the helper, not intent; every benign use of a watched helper is flagged, and the hardening
+  rules add more false positives (`results/false-positives.md`, `results/d3-hardening.md`).
+- **Does combining/chaining helpers affect detection?** On the helper axis it does **not** help the
+  attacker hide (a chain of watched helpers is still caught) — but *distributing* a chain so each
+  leg touches no watched helper **does** evade (`results/corpus-index.md`, `results/attack-surface.md`).
+
+Delivered artifacts: the permitted-vs-watched capability map (`results/attack-surface.md`),
+per-fixture caught/missed for every detector config (`results/full-corpus-scan.md`,
+`results/measurement-matrix.md`), the benign false-positive measurement
+(`results/false-positives.md`, `benign/D3-PROBES.md`), and the detector survey
+(`detectors/LANDSCAPE.md`). See **## Findings** (top) for the conclusions.
 
 ## Timeline
 
