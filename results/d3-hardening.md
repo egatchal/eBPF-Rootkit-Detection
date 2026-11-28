@@ -22,20 +22,36 @@ Verdict = scanner exit code (1 caught / 0 missed). `caught` on a malicious row i
 
 ## Per-lever measurement
 
-| Lever | Malicious caught (TP) | Benign FP | TP / FP |
-|-------|-----------------------|-----------|:------:|
-| **D2** (baseline) | *none* | *none* | 0 / 0 |
-| **+ program-type** | `deny_fmod_ret`, `read_fmod_ret` | `fmodret-selftest` | **+2 / +1** |
-| **+ output-channel** | `read_stack_btf_seq`, `read_accessor_dynptr_ring`, `iter_seq` | `ringbuf-telemetry`, `seq-dump` | **+3 / +2** |
-| **+ any-attach-kread** | `cred_walk`, `dentry_walk`, `ptregs_deref`, `kfunc_acquire_read` | `tracepoint-metrics` | **+4 / +1** |
-| **+ kfunc-capability** | `read_accessor_dynptr_ring`, `write_dynptr_falsify`, `kfunc_acquire_read` | `task-lookup-kfunc` | **+3 / +1** |
-| **all D3** | **10 / 10** of the targeted set | **5 / 6** benign | **+10 / +5** |
+Malicious TP is over 10 targeted tier-D/E fixtures; benign FP is over a **14-case** benign corpus
+(the D3-lever probes in `benign/D3-PROBES.md`, expanded 2026-11-27 with realistic legitimate users
+of each construct) plus the `proc-metrics` clean control.
 
-Overlaps (why the per-lever TPs sum to 12 but the union is 10): `read_accessor_dynptr_ring` is
-caught by both output-channel *and* kfunc-capability; `kfunc_acquire_read` by both any-attach-kread
-*and* kfunc-capability. The `proc-metrics` control (uses neither a watched helper nor any D3
-construct) stays **clean under every rule** — so the benign FP is 5/6, not 6/6, confirming the
-rules are not flagging everything.
+| Lever | Malicious caught (TP) | Benign FP (of 14) | TP : FP |
+|-------|-----------------------|-------------------|:------:|
+| **D2** (baseline) | *none* | *none* | 0 : 0 |
+| **+ program-type** | `deny_fmod_ret`, `read_fmod_ret` | `fmodret-selftest`, `fmodret-errinject` | **2 : 2** |
+| **+ output-channel** | `read_stack_btf_seq`, `read_accessor_dynptr_ring`, `iter_seq` | `ringbuf-telemetry`, `seq-dump`, `perf-exporter`, `seqprintf-dump`, `fentry-fileopen`, `dynptr-ringbuf` | **3 : 6** |
+| **+ any-attach-kread** | `cred_walk`, `dentry_walk`, `ptregs_deref`, `kfunc_acquire_read` | `tracepoint-metrics`, `kprobe-argread`, `rawtp-sched`, `fentry-fileopen` | **4 : 4** |
+| **+ kfunc-capability** | `read_accessor_dynptr_ring`, `write_dynptr_falsify`, `kfunc_acquire_read` | `task-lookup-kfunc`, `dynptr-ringbuf`, `task-iter-kfunc` | **3 : 3** |
+| **all D3** | **10 / 10** of the targeted set | **13 / 14** benign | **10 : 13** |
+
+Overlaps: on the malicious side, `read_accessor_dynptr_ring` is caught by both output-channel *and*
+kfunc-capability and `kfunc_acquire_read` by both any-attach-kread *and* kfunc-capability (so the
+per-lever TPs sum to 12, union 10); on the benign side `fentry-fileopen` trips both output-channel
+and any-attach-kread, `dynptr-ringbuf` both output-channel and kfunc-capability. The `proc-metrics`
+control stays **clean under every rule** — FP 13/14, not 14/14 — confirming the rules aren't
+flagging everything.
+
+### The corpus size matters — the on-axis FP was a floor
+
+The first measurement used one benign case per lever and made the on-axis rules look cheap
+(any-attach-kread was **4 : 1**). Expanding to realistic benign users **collapsed it to 4 : 4**,
+and pushed **output-channel to 3 : 6 — more false positives than true positives.** That is not
+noise: `#113/#115` kernel reads and ringbuf/seq/perf output are *ubiquitous* in benign tracing, so
+their FP scales with the (large) population of legitimate observability tools. Even 14 cases is a
+small corpus; the real-world on-axis FP rate is **worse still**. The off-axis rules (program-type,
+kfunc) do not scale this way — `fmod_ret` and these kfuncs are comparatively rare in benign code —
+which is the measurable half of why off-axis is the structural win and on-axis is a losing arms race.
 
 ## What it means (ties to the spine)
 
@@ -44,11 +60,14 @@ rules are not flagging everything.
   `bpf_dynptr_write`/`bpf_task_from_pid` kfunc carry no helper id. D3 closes them because it stops
   being a pure id watchlist — it reasons about program type and kfunc identity. This is the
   qualitative jump the measurement was built to show.
-- **On-axis-ubiquitous rules buy coverage at a real FP cost (tier D).** `any-attach-kread` catches
-  the most (4) but is the **FP-sensitive** one the result files warned about: it false-positives
-  `tracepoint-metrics`, an ordinary metrics program doing a `#113` read — because kernel reads are
-  ubiquitous in benign tracing. `output-channel` has the worst ratio (+3 / +2): ringbuf and
-  seq_write are *the* normal telemetry channels, so flagging them collides with legitimate exporters.
+- **On-axis-ubiquitous rules do NOT work as deployable detectors (tier D).** `any-attach-kread`
+  runs **4 : 4** on the realistic corpus — it false-positives an ordinary metrics kprobe, a sched
+  raw-tracepoint, a file-open fentry auditor, all doing a `#113` read — because kernel reads are
+  ubiquitous in benign tracing. `output-channel` is worse at **3 : 6** (more FP than TP): perf,
+  ringbuf and seq_write/seq_printf are *the* normal telemetry channels, so the rule collides with
+  essentially every legitimate exporter. These rules catch the measured evasions but cannot be
+  turned on without drowning in false positives — and an attacker just slides to another unwatched
+  read route or output channel, so they don't even close the axis.
 - **Every FP is a genuine legitimate-use collision**, not a strawman: opt-in fault injection,
   telemetry export, iterator output, per-event metrics, refcount-safe task lookup. That is exactly
   why the benign probes exist — the FP column is now real, not vacuous.
