@@ -45,20 +45,21 @@ probes** (each exercises the construct a *proposed* Stage-3 rule would flag). `N
 | `self-watchdog` | `#109 send_signal` | ●d | ·m | ●m | ●d | ●? | ·m |
 | `proc-metrics` | `#16/#14` identity (control) | ·d | ·m | ·m | ·d | ·? | ·m |
 | *— new D3-lever probes (2026-11-27) —* | | | | | | | |
-| `fmodret-selftest` | `fmod_ret` fault injection | ·m | ·d | ·m | ·m | ●? *(prog-type)* | ? |
-| `ringbuf-telemetry` | `#131/#132` ringbuf output | ·m | ·d | ·m | ·m | ●? *(output-channel)* | ? |
-| `seq-dump` | `#127` seq_write output | ·m | ·d | ·m | ·m | ●? *(output-channel)* | ? |
-| `tracepoint-metrics` | `#113` kernel read @ tracepoint | ·m | ·d | ·m | ·m | ●? *(any-attach read)* | ? |
-| `task-lookup-kfunc` | `bpf_task_from_pid` kfunc | ·m | ·d | ·m | ·m | ●? *(kfunc-capability)* | ? |
-| **FP count** | of 10 | **4** | **2** | **4** | **4** | **9?** | **0 / ?** |
+| `fmodret-selftest` | `fmod_ret` fault injection | ·m | ·d | ·m | ·m | ●m *(prog-type)* | ? |
+| `ringbuf-telemetry` | `#131/#132` ringbuf output | ·m | ·d | ·m | ·m | ●m *(output-channel)* | ? |
+| `seq-dump` | `#127` seq_write output | ·m | ·d | ·m | ·m | ●m *(output-channel)* | ? |
+| `tracepoint-metrics` | `#113` kernel read @ tracepoint | ·m | ·d | ·m | ·m | ●m *(any-attach read)* | ? |
+| `task-lookup-kfunc` | `bpf_task_from_pid` kfunc | ·m | ·d | ·m | ·m | ●m *(kfunc-capability)* | ? |
+| **FP count** | of 10 | **4** | **2** | **4** | **4** | **9** (5 new = **measured**) | **0 / ?** |
 
-> **GAP now addressed (2026-11-27).** The five D3-lever probes give the previously-vacuous D3
-> column real benign subjects: each exercises exactly the construct a proposed Stage-3 rule would
-> flag, and all five scan **clean under every *current* static detector** (Nv/D0/D1/D2 = 0 FP,
-> measured). So when a D3 rule is implemented, its false-positive cost is obtained by scanning
-> these — no D3 detection gain can be claimed "free." Verdicts measured via `static-scan` +
-> `naive`; the new rows' `D0` (ebpfkit-monitor) cells are *derived* (the fixtures contain no
-> `#36/#58`, per the measured helper inventory) and Tracee(B) is not-yet-run. Detail:
+> **D3 column now MEASURED (2026-11-27).** The D3 rules are implemented (opt-in toggles in
+> `scan.sh`) and measured: the representative probes shown are **clean under D0–D2** and each
+> **flips to a false positive under its D3 rule** (`●m`); the `proc-metrics` control stays clean
+> under full D3. The benign corpus was then **expanded to 14 cases** (realistic legitimate users of
+> each construct) to measure the true FP rate — see `d3-hardening.md`. Key finding: the on-axis
+> rules' FP was a *floor* — with the fuller corpus **any-attach-kread collapsed from 4:1 to 4:4 and
+> output-channel to 3:6** (more FP than TP). Off-axis rules (prog-type, kfunc) don't scale that way.
+> (New rows' `D0` cells are *derived* — no `#36/#58`; Tracee(B) not-yet-run.) Full list:
 > `../benign/D3-PROBES.md`.
 
 ---
@@ -164,6 +165,17 @@ is malicious. A single-object scanner sees each piece in isolation.
 > list is incomplete"* and *"the approach is insufficient"* — and the second is the paper's core
 > claim. (A D3 hardening round can move C-type and the tractable E rules; D stays an FP tradeoff;
 > F needs an architecturally different analyzer.)
+
+> **D3 measured (2026-11-27, `d3-hardening.md`).** The four rules are implemented as opt-in
+> toggles and measured on the tier-D/E fixtures: **all 10 targeted evasions flip missed→caught**
+> (`deny_fmod_ret` `read_fmod_ret` via prog-type; `write_dynptr_falsify` `kfunc_acquire_read`
+> `read_accessor_dynptr_ring` via kfunc-cap; `read_stack_btf_seq` `iter_seq` via output-channel;
+> `cred_walk` `dentry_walk` `ptregs_deref` via any-attach-kread) at a **measured cost of 13/14
+> benign FPs** across the expanded benign corpus. Confirming the spine: the off-axis wins
+> (prog-type, kfunc-cap) are the structural ones a watchlist could never reach and have bounded FP;
+> the on-axis tier-D levers **do not work as deployable detectors** — any-attach-kread runs 4:4 and
+> output-channel 3:6 (more FP than TP), because `#113`/ringbuf/seq are ubiquitous in benign tracing.
+> **Tier F stays missed under full D3** — no rule follows cross-object/-time dataflow, by design.
 
 ---
 
