@@ -43,6 +43,44 @@ WSL, or Linux — nothing is installed on the host.
 > `variants/falsify/harness/demo.sh`. It currently runs the **reference
 > original** (uses the flagged helper); an evasion variant drops into the same loader.
 
+## Try a different detector or program
+
+Any detector takes **any program** — a benign case **name**, or a **path** to any `.o` (a variant
+under `variants/`, a rootkit sample, or your own).
+
+| Detector | Kind | Needs | How to run |
+|----------|------|-------|-----------|
+| `static-scan` | static ELF helper scan (ours; D2 default, D3 via env) | Docker | `./detectors/static-helper-scan/demo.sh <obj>` |
+| `naive-helper-scan` | minimal baseline | Docker | `./detectors/naive-helper-scan/demo.sh <obj>` |
+| `ebpfkit-monitor` | external static tool | Docker | via `test.sh` (below) |
+| `bpftool` | load-time inspection | **VM (KVM)** | via `test.sh` / `isolated-vm/demo.sh` |
+| `tracee` | runtime behavioral | **VM (KVM)** | via `test.sh` / `isolated-vm/demo.sh` |
+| `loadtime` | load-time helper-ID monitor | **VM (KVM)** | via `test.sh` / `isolated-vm/demo.sh` |
+
+**One detector × one program** (uniform `caught`/`missed` verdict; the Docker detectors are fast):
+
+```sh
+./isolated-vm/test.sh static-scan      write-user-test                              # a benign case by name
+./isolated-vm/test.sh ebpfkit-monitor  variants/read/credentials/variants/cred_walk.bpf.o   # any .o by path
+```
+
+**Running on the VM** (`bpftool` / `tracee` / `loadtime` boot a disposable Ubuntu 24.04 / kernel-6.8
+guest under QEMU/KVM, run the program, and discard the guest):
+
+```sh
+./isolated-vm/test.sh loadtime <path.o>                # uniform verdict via the VM
+./isolated-vm/demo.sh --loadtime --obj <path.o>        # or drive a VM detector directly
+./isolated-vm/demo.sh --tracee   --obj <path.o>        #   (--bpftool / --tracee / --loadtime)
+./isolated-vm/demo.sh --all                            # smoke → bpftool → tracee → loadtime
+```
+
+The VM detectors need **KVM available to Docker** (nested virtualization; no software fallback).
+Full prerequisites, the Git-Bash `MSYS_NO_PATHCONV=1` note, and details: **`isolated-vm/README.md`**.
+
+> **Scope note:** the `variants/` fixtures are static source-only (offsets elided) — they scan
+> fine but are **not built to load/run**, so the VM detectors are mainly for the benign cases and
+> any real sample you supply. Loading a variant is the gated operator-run step (`isolated-vm/`).
+
 ## Reproduce the full measurement
 
 Build every evasion fixture and scan it under the detector **as it is today (D2)** and with the
