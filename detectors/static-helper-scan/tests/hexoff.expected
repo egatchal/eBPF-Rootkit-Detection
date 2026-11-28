@@ -4,5 +4,5 @@
     helper #36 bpf_probe_write_user
     helper #58 bpf_override_return
     !! FLAGGED: bpf_probe_write_user bpf_override_return
-  summary: 1 program(s), 1 with flagged helper (bpf_probe_write_user=36, bpf_override_return=58, bpf_send_signal=109, bpf_probe_read_user=112)
+  summary: 1 program(s), 1 flagged (bpf_probe_write_user=36, bpf_override_return=58, bpf_send_signal=109, bpf_probe_read_user=112, bpf_probe_read_user_str=114, bpf_send_signal_thread=117, bpf_d_path=147, bpf_copy_from_user=148, bpf_copy_from_user_task=191; +context: probe_read in uprobe, kernel-read in return-probe)
   self-check [kprobe/hexoff]: raw 0x85 opcodes=3 parsed calls=3
