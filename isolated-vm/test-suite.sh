@@ -31,7 +31,7 @@ for m in ${mals[@]+"${mals[@]}"}; do [ -f "$m" ] || { echo "!! --mal object not 
 docker version >/dev/null 2>&1 || { echo "!! Docker is not running." >&2; exit 1; }
 
 benign=()
-for d in "$root"/benign/*/; do [ -d "${d}src" ] && benign+=("$(basename "$d")"); done
+while IFS= read -r s; do benign+=("$(basename "$(dirname "$s")")"); done < <(find "$root/benign" -type d -name src | sort)
 
 hostpath() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) (cd "$1" && pwd -W) ;; *) (cd "$1" && pwd) ;; esac; }
 

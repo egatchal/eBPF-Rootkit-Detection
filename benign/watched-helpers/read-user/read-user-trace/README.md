@@ -17,6 +17,6 @@ cannot tell logging from exfiltration.
 | `bpf_probe_read_user` (`BpfProbeReadUser`, 112) | Copy a fixed-size user field for the same log record. |
 
 ```sh
-docker run --rm -v "$PWD/benign/read-user-trace/src:/samples:ro" \
+docker run --rm -v "$PWD/benign/watched-helpers/read-user/read-user-trace/src:/samples:ro" \
   ebpfkit-monitor prog --asset /samples/read_user_trace.bpf.o --helper BpfProbeReadUserStr
 ```

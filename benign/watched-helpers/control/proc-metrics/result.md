@@ -26,7 +26,7 @@ eBPF helpers report (detected 1 different helpers):
 ## Reproduce
 
 ```sh
-cd benign/proc-metrics/src
+cd benign/watched-helpers/control/proc-metrics/src
 docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
   sh -c "apk add --no-cache clang llvm && clang -O2 -g -target bpf -c proc_metrics.bpf.c -o proc_metrics.bpf.o"
 docker run --rm -v "$PWD:/samples:ro" ebpfkit-monitor prog \

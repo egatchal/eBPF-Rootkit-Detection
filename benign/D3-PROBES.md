@@ -88,8 +88,8 @@ rules (program-type, kfunc) don't scale this way. Full analysis: `../results/d3-
 HP=$(pwd -W 2>/dev/null || pwd)
 MSYS_NO_PATHCONV=1 docker run --rm -v "$HP:/w" -w /w debian:12-slim sh -c \
   'apt-get update -qq >/dev/null 2>&1 && apt-get install -y -qq clang llvm >/dev/null 2>&1; \
-   for c in benign/fmodret-selftest benign/ringbuf-telemetry benign/tracepoint-metrics \
-            benign/seq-dump benign/task-lookup-kfunc; do \
+   for c in benign/d3-levers/program-type/fmodret-selftest benign/d3-levers/output-channel/ringbuf-telemetry benign/d3-levers/any-attach-kread/tracepoint-metrics \
+            benign/d3-levers/output-channel/seq-dump benign/d3-levers/kfunc-capability/task-lookup-kfunc; do \
      f=$(ls "$c"/src/*.bpf.c); clang -O2 -g -target bpf -c "$f" -o "${f%.c}.o"; done'
 
 # scan one object with each static detector
