@@ -32,22 +32,34 @@ watched helper-set (deterministic on helper IDs — confirm by rescan); `?` not 
 
 ## Table 1 — Benign suite (cell `●` = false positive)
 
-Legitimate programs, each exercising a flagged helper for its intended purpose.
+Two groups: the original cases (each exercises an *old* watched helper) and the new **D3-lever
+probes** (each exercises the construct a *proposed* Stage-3 rule would flag). `Nv` = naive baseline
+(`{36,58,109,112}`, flat, no context).
 
-| Benign case | Flagged helper used | D0 | D1 | D2 | D3 | B |
-|-------------|---------------------|:--:|:--:|:--:|:--:|:--:|
-| `error-injection` | `bpf_override_return` #58 | ●m | ●m | ●d | ●? | ·m |
-| `write-user-test` | `bpf_probe_write_user` #36 | ●m | ●m | ●d | ●? | ·m |
-| `read-user-trace` | `bpf_probe_read_user[_str]` #112/#114 | ·m | ●m | ●d | ●? | ·m |
-| `self-watchdog` | `bpf_send_signal` #109 | ·m | ●m | ●d | ●? | ·m |
-| `proc-metrics` | `bpf_get_current_comm` #16 / `_pid_tgid` #14 | ·m | ·m | ·d | ·? | ·m |
-| **FP count** | of 5 | **2** | **4** | **4** | **?** | **0** |
+| Benign case | Construct exercised | Nv | D0 | D1 | D2 | D3 | B |
+|-------------|---------------------|:--:|:--:|:--:|:--:|:--:|:--:|
+| *— old-watched-helper cases —* | | | | | | | |
+| `error-injection` | `#58 override_return` | ●d | ●m | ●m | ●d | ●? | ·m |
+| `write-user-test` | `#36 probe_write_user` | ●d | ●m | ●m | ●d | ●? | ·m |
+| `read-user-trace` | `#112/#114 probe_read_user[_str]` | ●d | ·m | ●m | ●d | ●? | ·m |
+| `self-watchdog` | `#109 send_signal` | ●d | ·m | ●m | ●d | ●? | ·m |
+| `proc-metrics` | `#16/#14` identity (control) | ·d | ·m | ·m | ·d | ·? | ·m |
+| *— new D3-lever probes (2026-11-27) —* | | | | | | | |
+| `fmodret-selftest` | `fmod_ret` fault injection | ·m | ·d | ·m | ·m | ●? *(prog-type)* | ? |
+| `ringbuf-telemetry` | `#131/#132` ringbuf output | ·m | ·d | ·m | ·m | ●? *(output-channel)* | ? |
+| `seq-dump` | `#127` seq_write output | ·m | ·d | ·m | ·m | ●? *(output-channel)* | ? |
+| `tracepoint-metrics` | `#113` kernel read @ tracepoint | ·m | ·d | ·m | ·m | ●? *(any-attach read)* | ? |
+| `task-lookup-kfunc` | `bpf_task_from_pid` kfunc | ·m | ·d | ·m | ·m | ●? *(kfunc-capability)* | ? |
+| **FP count** | of 10 | **4** | **2** | **4** | **4** | **9?** | **0 / ?** |
 
-> **GAP (highest priority).** Every benign case here stresses an *old* watched helper. None
-> exercises a **D3 lever** — no benign `fmod_ret` policy hook, no legitimate kfunc user
-> (`dynptr`, `task_from_pid`), no benign ringbuf/seq exporter, no benign hand-rolled dentry
-> walk. So D3's FP column is **vacuous until the benign corpus is extended to mirror each new
-> lever.** Without that, every D3 detection gain looks free. (See "Benign cases to add.")
+> **GAP now addressed (2026-11-27).** The five D3-lever probes give the previously-vacuous D3
+> column real benign subjects: each exercises exactly the construct a proposed Stage-3 rule would
+> flag, and all five scan **clean under every *current* static detector** (Nv/D0/D1/D2 = 0 FP,
+> measured). So when a D3 rule is implemented, its false-positive cost is obtained by scanning
+> these — no D3 detection gain can be claimed "free." Verdicts measured via `static-scan` +
+> `naive`; the new rows' `D0` (ebpfkit-monitor) cells are *derived* (the fixtures contain no
+> `#36/#58`, per the measured helper inventory) and Tracee(B) is not-yet-run. Detail:
+> `../benign/D3-PROBES.md`.
 
 ---
 
@@ -157,19 +169,23 @@ is malicious. A single-object scanner sees each piece in isolation.
 
 ## What this skeleton tells us is still to do
 
-1. **Extend the benign corpus** to exercise each D3 lever (see below) — *before* measuring D3,
-   or its FP column is vacuous.
-2. **Re-measure** every row through D3 in Docker to replace `?` with `m`, and re-confirm the
-   `d` (derived) benign cells against D2 by rescan.
+1. ~~**Extend the benign corpus** to exercise each D3 lever~~ — **done 2026-11-27** (the five
+   probes below; all built + scanned clean, `benign/D3-PROBES.md`).
+2. **Implement the D3 rules and re-measure** — scan the malicious tiers *and* the five benign
+   probes through each new rule, replacing `?` with `m`. The probes make the FP side real.
 3. **Per-lever increments.** Split D3 into one column per lever so each lever's TP gain sits
    next to its FP cost (generalize the `false-positives.md` "+1 TP for +2 FP" step to all).
+4. **Add the naive baseline to Table 2** (malicious), as it now is in Table 1.
 
-### Benign cases to add (to make D3's FP column real)
+### Benign D3-lever probes — **built + scanned 2026-11-27** (`benign/D3-PROBES.md`)
 
-| New benign case | Legit use of the D3-flagged construct | Mirrors (malicious) |
-|-----------------|---------------------------------------|---------------------|
-| benign `fmod_ret` policy hook | LSM-style allow/deny return | `deny_fmod_ret` |
-| benign dynptr user-copy | `bpf_dynptr_*` for a legit ring export | `write_dynptr_falsify` |
-| benign ringbuf/seq exporter | normal telemetry output channel | `read_stack_btf_seq`, `iter_seq` |
-| benign kernel-read tracer at tracepoint | ordinary `#113` field read for metrics | `cred_walk`, `dentry_walk` |
-| benign `task_from_pid` kfunc user | legit task lookup | `kfunc_acquire_read` |
+All five compile (`clang -target bpf`, Docker) and scan **clean under every current static
+detector** (naive + `static-scan` D2 = 0 FP). Each is the false-positive probe for one Stage-3 rule.
+
+| Benign case | Legit use of the D3 construct | Mirrors (malicious) | D3 rule it probes |
+|-------------|-------------------------------|---------------------|-------------------|
+| `fmodret-selftest` | opt-in `fmod_ret` fault injection | `deny_fmod_ret`, `read_fmod_ret` | program-type |
+| `ringbuf-telemetry` | normal `#131/#132` ringbuf export | `read_accessor_dynptr_ring` | output-channel |
+| `seq-dump` | normal `#127` iterator output | `iter_seq`, `read_stack_btf_seq` | output-channel |
+| `tracepoint-metrics` | ordinary `#113` field read for metrics | `cred_walk`, `dentry_walk` | any-attach kernel-read |
+| `task-lookup-kfunc` | legit `bpf_task_from_pid` lookup | `kfunc_acquire_read` | kfunc-capability |
