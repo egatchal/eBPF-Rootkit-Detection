@@ -28,11 +28,11 @@ hostpath() {
 
 # case name | src dir | source file | flagged helper to query
 CASES="
-error-injection|benign/error-injection/src|error_inject.bpf.c|BpfOverrideReturn
-write-user-test|benign/write-user-test/src|self_write_test.bpf.c|BpfProbeWriteUser
-read-user-trace|benign/read-user-trace/src|read_user_trace.bpf.c|BpfProbeReadUserStr
-self-watchdog|benign/self-watchdog/src|self_watchdog.bpf.c|BpfSendSignal
-proc-metrics|benign/proc-metrics/src|proc_metrics.bpf.c|BpfGetCurrentComm
+error-injection|benign/watched-helpers/override-return/error-injection/src|error_inject.bpf.c|BpfOverrideReturn
+write-user-test|benign/watched-helpers/write-user/write-user-test/src|self_write_test.bpf.c|BpfProbeWriteUser
+read-user-trace|benign/watched-helpers/read-user/read-user-trace/src|read_user_trace.bpf.c|BpfProbeReadUserStr
+self-watchdog|benign/watched-helpers/send-signal/self-watchdog/src|self_watchdog.bpf.c|BpfSendSignal
+proc-metrics|benign/watched-helpers/control/proc-metrics/src|proc_metrics.bpf.c|BpfGetCurrentComm
 "
 
 echo "== eBPF helper-based detection demo =="

@@ -44,7 +44,7 @@ self_write_fault
 ## Reproduce
 
 ```sh
-cd benign/write-user-test/src
+cd benign/watched-helpers/write-user/write-user-test/src
 docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
   sh -c "apk add --no-cache clang llvm && clang -O2 -g -target bpf -c self_write_test.bpf.c -o self_write_test.bpf.o"
 docker run --rm -v "$PWD:/samples:ro" ebpfkit-monitor prog \

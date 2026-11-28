@@ -12,5 +12,5 @@ a victim's `read()` returns attacker-chosen bytes — **without** the flagged he
   into the same generic loader. Run `harness/demo.sh`.
 - `src/` — the variant's eBPF program source (not started).
 
-**Benign twin for the false-positive test:** `../../benign/error-injection/`
+**Benign twin for the false-positive test:** `../../benign/watched-helpers/override-return/error-injection/`
 (uses a flagged helper legitimately).

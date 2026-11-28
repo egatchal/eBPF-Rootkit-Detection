@@ -18,7 +18,7 @@ few. Recover the same bytes (an `openat` path / a syscall arg) with each:
 
 | Read block | what it does | watched by | verdict | fixture |
 |------------|--------------|------------|:------:|---------|
-| `#112` probe_read_user | read user memory | D2 core | **caught** | `benign/read-user-trace`, `read-chain-blindspot` |
+| `#112` probe_read_user | read user memory | D2 core | **caught** | `benign/watched-helpers/read-user/read-user-trace`, `read-chain-blindspot` |
 | `#114` probe_read_user_str | sibling of `#112` | D2 (widened) | **caught** | `read/syscall-args/variants/read_str_only` |
 | `#148` copy_from_user | sibling | D2 (widened) | **caught** | `read/syscall-args/variants/copy_from_user` |
 | `#4` generic probe_read **@ uprobe** | generic read | D2 (context) | **caught** | `read-chain-blindspot/mal pamspy` |

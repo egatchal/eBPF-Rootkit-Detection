@@ -46,7 +46,7 @@ All commands run from the **repository root**.
 
    Success ends with `SMOKE_OK` (see Expected output). If this fails, fix it before the detectors —
    they share the same boot path.
-3. **Run each detector on the default benign object** (`benign/write-user-test`, which uses
+3. **Run each detector on the default benign object** (`benign/watched-helpers/write-user/write-user-test`, which uses
    `bpf_probe_write_user`); each boots its own fresh guest:
 
    ```sh
@@ -86,7 +86,7 @@ All commands run from the **repository root**.
 ```
 
 Each detector run boots its own fresh guest (so one detector's state cannot pollute the other).
-Default object is the benign `benign/write-user-test`; verdicts land in
+Default object is the benign `benign/watched-helpers/write-user/write-user-test`; verdicts land in
 `.cache/{bpftool,tracee}-out/out/`.
 
 - **bpftool verdict:** `ENUMERABLE` (is the program listed by `prog show`) plus per-helper

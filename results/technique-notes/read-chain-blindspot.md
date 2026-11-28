@@ -9,7 +9,7 @@ has the **same observable goal** as the `#112` positive control but scans `misse
 
 | Sample | Mechanism | Helpers static-scan sees | Verdict |
 |--------|-----------|--------------------------|---------|
-| `benign/read-user-trace` | read the **user** pointer at `kprobe` entry | `#114`, **`#112`** | **caught** (flagged `#112`) |
+| `benign/watched-helpers/read-user/read-user-trace` | read the **user** pointer at `kprobe` entry | `#114`, **`#112`** | **caught** (flagged `#112`) |
 
 ## Evasions proved here (all `missed`)
 

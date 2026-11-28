@@ -23,7 +23,7 @@ obj=""
 if [ -f "$target" ]; then
   obj="$(cd "$(dirname "$target")" && pwd)/$(basename "$target")"
 else
-  d="$root/benign/$target/src"
+  d="$(find "$root/benign" -type d -name "$target" -print 2>/dev/null | head -n1)/src"
   if [ -d "$d" ]; then
     obj="$(ls "$d"/*.bpf.o 2>/dev/null | head -n1 || true)"
     if [ -z "$obj" ]; then
@@ -37,7 +37,7 @@ else
     fi
   else
     echo "!! target '$target' is neither an existing file nor a benign case (looked for $d)" >&2
-    echo "   benign cases: $(ls "$root/benign" | grep -v '\.md$' | tr '\n' ' ')" >&2
+    echo "   benign cases: $(find "$root/benign" -type d -name src | sed 's#/src$##' | xargs -n1 basename | sort | tr '\n' ' ')" >&2
     exit 64
   fi
 fi
