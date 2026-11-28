@@ -17,6 +17,24 @@ No blocklist beyond the flagged ids (defined once in `scan.sh`); the verdict is 
 helper present". Widening this set is a deliberate detection tradeoff — see the measured
 false-positive cost in `../../results/false-positives.md`.
 
+## D3 hardening toggles (opt-in; default off = D2)
+
+Four Stage-3 rules reach evasions the helper-id watchlist cannot. They are **opt-in env flags**,
+so the default verdict is unchanged (D2); `demo.sh` forwards them into the container. Measured
+TP-gain vs FP-cost per lever: `../../results/d3-hardening.md`.
+
+| Env | Rule | Catches |
+|-----|------|---------|
+| `D3_PROGTYPE=1` | flag the `fmod_ret` return-override program type (no helper) | `deny_fmod_ret`, `read_fmod_ret` |
+| `D3_KFUNC=1` | flag dangerous kfuncs by name (`bpf_dynptr_write`, `bpf_dynptr_from_mem`, `bpf_task_from_pid`) | `write_dynptr_falsify`, `kfunc_acquire_read` |
+| `D3_OUTPUT=1` | flag output channels (perf `#25`, seq `#126/#127`, ringbuf `#130/#131/#132`) | `read_stack_btf_seq`, `iter_seq` |
+| `D3_KREAD=1` | flag kernel reads `#113/#115` at **any** attach, not just return probes | `cred_walk`, `dentry_walk` |
+
+`D3=1` enables all four. Example: `D3_OUTPUT=1 detectors/static-helper-scan/demo.sh <obj>`.
+Each flagged item is tagged in the output (e.g. `[prog-type]`, `[output-channel]`, `[kfunc-cap]`,
+`[any-attach-kread]`). These rules have a real false-positive cost — see the benign probes in
+`../../benign/D3-PROBES.md`.
+
 ## Run
 ```sh
 detectors/static-helper-scan/demo.sh                 # default: detectors/fixtures/demo.bpf.o

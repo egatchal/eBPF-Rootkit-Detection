@@ -22,8 +22,18 @@ llvm-objdump -dr "$obj" > "$tmp/dis" 2> "$tmp/err" || { cat "$tmp/err" >&2; fail
 llvm-objdump -t "$obj" > "$tmp/sym" 2>/dev/null || : > "$tmp/sym"
 grep '\*UND\*' "$tmp/sym" | awk '{print $NF}' > "$tmp/und" || :
 
+# D3 hardening rules — OPT-IN (default off, so the scanner stays at D2). Each is a separate
+# toggle so the TP-gain / FP-cost of each lever can be measured independently; D3=1 enables all.
+#   D3_PROGTYPE  flag fmod_ret return-override program type (no helper)
+#   D3_OUTPUT    flag output/exfil channels (perf 25, seq 126/127, ringbuf 130/131/132)
+#   D3_KREAD     flag kernel reads (113/115) at ANY attach, not just return probes
+#   D3_KFUNC     flag dangerous kfuncs by name (dynptr_write, dynptr_from_mem, task_from_pid)
+d3pt="${D3_PROGTYPE:-0}"; d3out="${D3_OUTPUT:-0}"; d3kr="${D3_KREAD:-0}"; d3kf="${D3_KFUNC:-0}"
+if [ "${D3:-0}" = 1 ]; then d3pt=1; d3out=1; d3kr=1; d3kf=1; fi
+
 echo "== $obj"
-awk -v tsv="$TSV" -v undf="$tmp/und" -v cntf="$tmp/cnt" '
+awk -v tsv="$TSV" -v undf="$tmp/und" -v cntf="$tmp/cnt" \
+    -v d3pt="$d3pt" -v d3out="$d3out" -v d3kr="$d3kr" -v d3kf="$d3kf" '
 BEGIN {
   n0 = 0
   while ((r = (getline l < tsv)) > 0) { split(l, a, "\t"); nm[a[1]] = a[2]; n0++ }
@@ -45,16 +55,22 @@ BEGIN {
   # — are out of reach of a helper scanner by construction and stay missed by design.
   nflag = split("36 58 109 112 114 117 147 148 191", FO, " ")
   for (k = 1; k <= nflag; k++) FLAG[FO[k]] = 1
+  # D3 sets (only consulted when the matching toggle is on)
+  nout = split("25 126 127 130 131 132", OO, " ")          # perf / seq / ringbuf output
+  for (k = 1; k <= nout; k++) OUT[OO[k]] = 1
+  ndk = split("bpf_dynptr_write bpf_dynptr_from_mem bpf_task_from_pid", DK, " ")  # danger kfuncs
+  for (k = 1; k <= ndk; k++) DKF[DK[k]] = 1
 }
 /^Disassembly of section/ { sec=$4; sub(/:$/,"",sec); fn=""; next }
 /^[0-9a-f]+ <.*>:$/ { l=$2; gsub(/[<>:]/,"",l); if (l !~ /^LBB/) fn=l; next }
 /R_BPF_/ { if (last != "") { s=$NF
     txt[last] = (s in und) ? "kfunc/extern call: " s " (undefined symbol; not a helper)" \
                            : "bpf-to-bpf call into another section: " s
+    if (d3kf == "1" && (s in DKF)) { split(last, pp, SUBSEP); flag[pp[1]] = flag[pp[1]] " " s "[kfunc-cap]" }
     last="" } next }
 $1 ~ /^[0-9a-f]+:$/ && $2 ~ /^[0-9a-f][0-9a-f]$/ {
   key = sec " [" fn "]"
-  if (!(key in seen)) { seen[key]=1; order[++n]=key }
+  if (!(key in seen)) { seen[key]=1; order[++n]=key; keysec[key]=sec }
   last = ""
   if ($2 != "85") next
   src = substr($3,1,1); c = ++cnt[key]; seccalls[sec]++
@@ -69,6 +85,10 @@ $1 ~ /^[0-9a-f]+:$/ && $2 ~ /^[0-9a-f][0-9a-f]$/ {
       flag[key] = flag[key] " " nm[id] "[generic-read-in-uprobe]"
     else if ((id == 113 || id == 115) && sec ~ /^kretprobe\/|^fexit\//)
       flag[key] = flag[key] " " nm[id] "[kernel-copy-read-in-return-probe]"
+    else if (d3kr == "1" && (id == 113 || id == 115))
+      flag[key] = flag[key] " " nm[id] "[any-attach-kread]"
+    else if (d3out == "1" && (id in OUT))
+      flag[key] = flag[key] " " ((id in nm)?nm[id]:("#" id)) "[output-channel]"
   } else if (imm == "-1") { t = "extern call (reloc not seen)"; last = key SUBSEP c }
   else if (src == "1") t = "bpf-to-bpf call (local function)"
   else t = "kfunc call (BTF id " imm ", not a helper)"
@@ -78,6 +98,7 @@ END {
   for (i=1;i<=n;i++) { key=order[i]; print "  program " key
     if (!cnt[key]) print "    (no calls)"
     for (j=1;j<=cnt[key];j++) print "    " txt[key SUBSEP j]
+    if (d3pt == "1" && keysec[key] ~ /^fmod_ret\//) flag[key] = flag[key] " fmod_ret[prog-type]"
     if (key in flag) { print "    !! FLAGGED:" flag[key]; tot++ } }
   desc = ""; for (k = 1; k <= nflag; k++) desc = desc (k > 1 ? ", " : "") nm[FO[k]] "=" FO[k]
   print "  summary: " n " program(s), " tot+0 " flagged (" desc "; +context: probe_read in uprobe, kernel-read in return-probe)"
