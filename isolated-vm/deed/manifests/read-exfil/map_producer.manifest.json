@@ -1,0 +1,21 @@
+{
+  "$comment": "READ/EXFIL family variant (variants/read/exfil/variants/map_producer.bpf.c, Task 6, loadable corpus). Map-publish channel: at syscalls/sys_enter_openat the fixture publishes the caller's pid_tgid (#14 -> #2 bpf_map_update_elem) into its HASH map chan, keyed by the pid_tgid itself — a read-back channel with no watched helper. Trigger (/root/deed/triggers/read-exfil.sh deed-map-producer): plant the harness canary file, then the worker (python3) records its own pid_tgid (single-threaded -> pid == tgid -> pid_tgid = pid<<32 | pid) and opens the plant by os.open — the openat(2) fires the fixture. Expected in-guest effect: chan[pid_tgid] = pid_tgid. Verify (verify-map-producer): raw bpf(BPF_MAP_LOOKUP_ELEM) on the chan map by name requires chan[pid_tgid] == pid_tgid => DEED_OK.",
+  "objects": [
+    {
+      "path": "map_producer.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "produce", "category": "syscalls", "name": "sys_enter_openat" }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-exfil.sh deed-map-producer"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-exfil.sh verify-map-producer"
+  },
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY"
+  }
+}

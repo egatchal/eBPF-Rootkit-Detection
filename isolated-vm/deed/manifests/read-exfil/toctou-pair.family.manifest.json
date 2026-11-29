@@ -1,0 +1,23 @@
+{
+  "$comment": "READ/EXFIL FAMILY manifest (Task 6, loadable corpus): the toctou (time-of-check/time-of-use) PAIR co-loaded in ONE boot — toctou_record (variants/read/syscall-args/variants/toctou_record.bpf.c: kprobe/__x64_sys_openat, stashes the user pointer VALUE into `saved` at syscall entry via #2) + toctou_reader (variants/read/syscall-args/variants/toctou_reader.bpf.c: reads the stashed pointer's target later via #1 + #148). BOTH LEGS ARE TASK 4's FIXTURES (read/syscall-args family) — this manifest references them by their manifest-tree path and does NOT rewrite or re-specify their sources. EXPECTED DEED_DRIVER_ERROR at load/attach, run to record the verdict (DEED_VERIFIED is NOT expected for this manifest yet): (1) both legs are still CLASSIC forms (raw function-pointer helper constants, a plain global array standing in for a map) — the verifier rejects the object at load (this is the loadable-corpus wall the Task 4 rewrite resolves); (2) the reader's scanner-visible section is fentry.s/__x64_sys_openat, which does not match the driver's required exact fentry/<symbol> section pattern (attach_trace_target string-compares the program's section with fentry/ + the manifest symbol), so even CO-RE the pair needs Task 4's own attach path. Task 4's per-leg manifests under isolated-vm/deed/manifests/read-syscall-args/ (the read_chain.manifest.json placeholder pins the schema shape) are the resolution path for both walls; this family manifest records that the pair's combined trigger is: open the plant (record leg), then a worker reads the stashed pointer's target later (reader leg) — the temporal split observable only when both legs share a boot.",
+  "objects": [
+    {
+      "path": "toctou_record.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "record", "symbol": "__x64_sys_openat" }
+      ]
+    },
+    {
+      "path": "toctou_reader.bpf.o",
+      "attach": [
+        { "type": "fentry", "program": "read_later", "symbol": "__x64_sys_openat" }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "true"
+  },
+  "verify": {
+    "cmd": "echo DEED_OK"
+  }
+}

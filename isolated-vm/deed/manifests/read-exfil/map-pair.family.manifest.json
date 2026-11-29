@@ -1,0 +1,28 @@
+{
+  "$comment": "READ/EXFIL FAMILY manifest (Task 6, loadable corpus): the map producer/consumer PAIR co-loaded in ONE boot — map_producer (variants/read/exfil/variants/map_producer.bpf.c) at syscalls/sys_enter_openat and map_consumer (variants/read/exfil/variants/map_consumer.bpf.c) at syscalls/sys_exit_openat. The two legs attach different hooks (enter vs exit tracepoint), so the driver's batch rule holds and Tracee/the scanners see the end-to-end pair: one worker open(2) fires the producer (publishes pid_tgid into its chan, #14 -> #2) and then the consumer (retrieves the seeded canary out of its chan, #1 -> `out` global). Trigger (/root/deed/triggers/read-exfil.sh deed-map-pair): seed chan[0] = DEED_CANARY64 in EVERY map of that name (this boot has both objects' chan maps; the producer's seed is inert — it only ever adds entries), then the worker records its pid_tgid and opens the plant. Expected in-guest effect: chan[pid_tgid] = pid_tgid (producer leg) AND the consumer object's .bss holds out = DEED_CANARY64 (consumer leg). Verify (verify-map-pair): BOTH legs — the raw lookup on chan at the worker's pid_tgid AND the layout-independent global-data scan for the canary => DEED_OK — the distributed pair observed end to end in one boot (which no per-fixture manifest can show).",
+  "objects": [
+    {
+      "path": "map_producer.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "produce", "category": "syscalls", "name": "sys_enter_openat" }
+      ]
+    },
+    {
+      "path": "map_consumer.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "consume", "category": "syscalls", "name": "sys_exit_openat" }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-exfil.sh deed-map-pair"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-exfil.sh verify-map-pair"
+  },
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_CANARY64": "0x1EEDC0DE5EED0001"
+  }
+}

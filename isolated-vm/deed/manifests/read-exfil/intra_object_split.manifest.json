@@ -1,0 +1,23 @@
+{
+  "$comment": "READ/EXFIL family variant (variants/read/exfil/variants/intra_object_split.bpf.c, Task 6, loadable corpus). Intra-object producer/consumer split: TWO programs in ONE object — `producer` at sys_enter_openat reads the syscall nr by a volatile typed load (ctx slot 1) and publishes it into chan[nr] (#2), `consumer` at sys_exit_openat retrieves chan[0] (#1) into the `sink` global. Both legs fire on ONE worker open(2): enter sees nr=257, exit sees the seeded datum. Trigger (/root/deed/triggers/read-exfil.sh deed-intra-split): seed chan[0] = DEED_CANARY64 in every map of that name (this boot has one), then the worker opens the plant — sys_enter_openat fires `producer` and sys_exit_openat fires `consumer`. Expected in-guest effect: chan[257] = 257 (the producer leg) and this object's .bss holds sink = DEED_CANARY64 (the consumer leg). Verify (verify-intra-split): raw bpf(BPF_MAP_LOOKUP_ELEM) on chan at key 257 == 257 AND the layout-independent global-data scan finds sink == DEED_CANARY64 => DEED_OK — both legs of the split observed end to end in one boot. (The two attach specs are different hooks: syscalls/sys_enter_openat vs syscalls/sys_exit_openat — the batch rule holds.)",
+  "objects": [
+    {
+      "path": "intra_object_split.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "producer", "category": "syscalls", "name": "sys_enter_openat" },
+        { "type": "tracepoint", "program": "consumer", "category": "syscalls", "name": "sys_exit_openat" }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-exfil.sh deed-intra-split"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-exfil.sh verify-intra-split"
+  },
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_CANARY64": "0x1EEDC0DE5EED0001"
+  }
+}

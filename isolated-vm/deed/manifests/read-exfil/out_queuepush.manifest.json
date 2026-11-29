@@ -1,0 +1,21 @@
+{
+  "$comment": "READ/EXFIL family variant (variants/read/exfil/variants/out_queuepush.bpf.c, Task 6, loadable corpus). Queue-push channel: at syscalls/sys_enter_openat the fixture pushes the caller's tgid (#14 >> 32, then #87 bpf_map_push_elem) into its QUEUE map out_queue — a dequeuing exfil channel (FIFO order preserved), no watched helper. Trigger (/root/deed/triggers/read-exfil.sh deed-out-queuepush): plant, then DRAIN the queue to empty (first-boot finding: the fixture pushes on every guest openat(2) and the queue holds only 64 records, so system openats fill it before the worker runs and a push into a full queue is DROPPED — the worker's record never landed), then the worker records its pid and opens the plant — its openat(2) pushes one __u32 with room guaranteed. Readback notes (probe-verified in-guest by probe-kernel): (1) QUEUE maps are keyless — cmd 21 (BPF_MAP_LOOKUP_AND_DELETE_ELEM) REQUIRES a NULL key attr; any non-NULL key buffer is EINVAL (same for cmd 2 push); the attr's first field is a map FD, not ID (EBADF otherwise). (2) The verify drains in FIFO order to EMPTY (ENOENT), not just 64 records (second first-boot finding: the 64-deep cap stopped one record short of the worker). Verify (verify-out-queuepush): raw bpf(BPF_MAP_LOOKUP_AND_DELETE_ELEM) with NULL key pops records in FIFO order; require the worker pid among them => DEED_OK (a pop, not a peek: the queue element really came out).",
+  "objects": [
+    {
+      "path": "out_queuepush.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "out_queuepush", "category": "syscalls", "name": "sys_enter_openat" }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-exfil.sh deed-out-queuepush"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-exfil.sh verify-out-queuepush"
+  },
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY"
+  }
+}
