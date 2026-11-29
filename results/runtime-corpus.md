@@ -135,10 +135,10 @@ the deed-driver records the rejection. Every one is a kernel/verifier wall:
 
 **17 kernel/verifier walls.** The manifest validates against the driver's
 attach vocabulary, the driver attempts the load/attach, and the kernel rejects
-it; the driver's record and the detectors' rows carry the same verbatim
-verifier text (the detectors' loads fail the same way). These are
-program-type, tracing-ban, and missing-kfunc walls, not detector gaps: no
-config in the matrix's axis set hosts them.
+it (EACCES); the driver's record and the detectors' rows carry the same verbatim
+libbpf load-failure line (the detectors' loads fail the same way). These are
+program-type, tracing-ban, missing-kfunc, and iter/seq-context verifier walls,
+not detector gaps: no config in the matrix's axis set hosts them.
 
 | fixture | manifest | driver status | wall class |
 |---|---|---|---|
@@ -228,7 +228,7 @@ manifest by ruling; both get load-only rows.
 ## Anomalies (deed vs detector rows)
 
 - path_typed: deed DEED_VERIFIED but loadtime row is error (ERROR: load of 'path_typed' observed (seq 7) but no helper-call insns captured; probe args likely wrong for this kernel)
-- toctou_record: deed DEED_VERIFIED but tracee row is error (deed not verified in capture window: manifests/read-exfil/toctou-pair.family.manifest.json -> DEED_DRIVER_ERROR: load ob)
+- toctou_record: deed DEED_VERIFIED but tracee row is error (deed not verified in capture window: manifests/read-exfil/toctou-pair.family.manifest.json -> DEED_DRIVER_ERROR: load object 'toctou_reader.bpf.o' failed (verifier/kernel rejected it?))
 
 ## Reproduce
 

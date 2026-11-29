@@ -294,8 +294,11 @@ def main():
                 continue
             verdict = partials[det][fixture][0]
             if status == DEED_VERIFIED and verdict == "error":
+                detail = partials[det][fixture][1]
+                if len(detail) > 200:
+                    detail = detail[:200].rstrip() + "…"
                 anomalies.append("%s: deed %s but %s row is error (%s)"
-                                 % (fixture, status, det, partials[det][fixture][1][:120]))
+                                 % (fixture, status, det, detail))
             if status in WALL_STATUSES and verdict == "caught":
                 anomalies.append("%s: deed wall (%s) but %s row is caught"
                                  % (fixture, status, det))
@@ -392,10 +395,10 @@ def main():
         if kernel_walls:
             md.append("**%d kernel/verifier walls.** The manifest validates against the driver's" % len(kernel_walls))
             md.append("attach vocabulary, the driver attempts the load/attach, and the kernel rejects")
-            md.append("it; the driver's record and the detectors' rows carry the same verbatim")
-            md.append("verifier text (the detectors' loads fail the same way). These are")
-            md.append("program-type, tracing-ban, and missing-kfunc walls, not detector gaps: no")
-            md.append("config in the matrix's axis set hosts them.")
+            md.append("it (EACCES); the driver's record and the detectors' rows carry the same verbatim")
+            md.append("libbpf load-failure line (the detectors' loads fail the same way). These are")
+            md.append("program-type, tracing-ban, missing-kfunc, and iter/seq-context verifier walls,")
+            md.append("not detector gaps: no config in the matrix's axis set hosts them.")
         if gap_walls:
             md.append("")
             md.append("**%d deed-driver attach gaps.** The manifest's attach type falls outside the" % len(gap_walls))
