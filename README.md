@@ -99,7 +99,7 @@ for o in $(find variants -name '*.bpf.o'); do
   ./detectors/static-helper-scan/demo.sh "$o"      >/dev/null 2>&1 && d2=missed || d2=caught
   D3=1 ./detectors/static-helper-scan/demo.sh "$o" >/dev/null 2>&1 && d3=missed || d3=caught
   printf '%-26s D2=%-7s D3=%s\n' "$(basename "${o%.bpf.o}")" "$d2" "$d3"
-done     # expect 19 caught@D2, 47 caught@D3 of 67 (a few minutes; one container per scan)
+done     # expect 22 caught@D2, 50 caught@D3 of 82 (a few minutes; one container per scan)
 
 # 3. inspect one fixture (and see which rule fired)
 ./detectors/static-helper-scan/demo.sh <obj>            # D2
@@ -109,28 +109,29 @@ D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 
 > **Benign and malicious, side by side:** `./demo.sh` (above) prints the **benign** false-positive
 > table; the loop here prints the **malicious** caught/missed table. Same detector, both corpora.
 
-**Headline result** (all 67 fixtures, `results/full-corpus-scan.md`):
+**Headline result** (all 82 fixtures, `results/full-corpus-scan.md`):
 
 | Detector | Caught | |
 |----------|:------:|--|
-| **D2** — today's watchlist | **19 / 67** | the obvious evasions slip past |
-| **D3** — + 4 hardening rules | **47 / 67** | catches the on-helper evasions, at a false-positive cost |
-| **survive D3** | **20 / 67** | off-helper-axis — no watchlist can reach them |
+| **D2** — today's watchlist | **22 / 82** | the obvious evasions slip past |
+| **D3** — + 4 hardening rules | **50 / 82** | catches the on-helper evasions, at a false-positive cost |
+| **survive D3** | **32 / 82** | off-helper-axis — no watchlist can reach them |
 
 Where to read the results: **`variants/README.md`** (the corpus), **`results/corpus-index.md`**
 (every fixture by goal), **`results/full-corpus-scan.md`** (the coverage table),
 **`results/d3-hardening.md`** (each rule's gain vs. false-positive cost),
-**`results/attack-surface.md`** (why read is the hard case).
+**`results/attack-surface.md`** (why read is the hard case),
+**`results/offaxis-parity.md`** (why the forge/write goals are chokepoints, not blind spots).
 
 ## Findings
 
-Measured across 67 evasion/control fixtures and a 14-case benign corpus:
+Measured across 82 evasion/control fixtures and a 14-case benign corpus:
 
 1. **Today's detector misses most evasions.** The baseline helper watchlist (**D2**) catches only
-   **19/67** — the majority reach their effect without ever calling a watched helper.
+   **22/82** — the majority reach their effect without ever calling a watched helper.
 
-2. **Hardening helps but cannot win.** Four added rules (**D3**) raise coverage to **47/67**, but
-   **20 survive**, and the gains carry a real false-positive cost: on a realistic benign corpus the
+2. **Hardening helps but cannot win.** Four added rules (**D3**) raise coverage to **50/82**, but
+   **32 survive**, and the gains carry a real false-positive cost: on a realistic benign corpus the
    on-axis rules run roughly **1:1 to 1:2** true-to-false positives (they flag ordinary `#113`
    tracers and normal ringbuf/seq telemetry).
 
@@ -226,7 +227,7 @@ verifier-accepted**.
 ### Results (measured — the guiding questions, answered)
 
 - **Can *permitted* (unflagged) helpers still reach malicious effects and evade detection?**
-  **Yes** — 48/67 evasions use no watched helper, and 20 evade even the hardened detector
+  **Yes** — 60/82 evasions use no watched helper, and 32 evade even the hardened detector
   (`results/full-corpus-scan.md`).
 - **Do benign programs using *flagged* helpers get falsely flagged?** **Yes** — the detector keys
   on the helper, not intent; every benign use of a watched helper is flagged, and the hardening
@@ -276,8 +277,12 @@ per-fixture caught/missed for every detector config (`results/full-corpus-scan.m
 │   └── technique-notes/    #   per-technique analyses (how each chain works)
 ├── rootkits/               # Known rootkits used as baselines (ebpfkit, TripleCross, ...)
 ├── isolated-vm/            # Gated load/run harness (bpftool / tracee / loadtime)
-└── docs/                   # Report, methodology, notes
+├── docs/                   # Report, methodology, notes
+└── CONTRIBUTING.md         # How to add a program (row) or a detector (column)
 ```
+
+To add your own eBPF program or wire in another detector, see
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## References
 
