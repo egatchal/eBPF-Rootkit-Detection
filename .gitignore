@@ -30,3 +30,7 @@ rootkits/ebpfkit/
 
 # SDD isolated worktrees
 .worktrees/
+
+# Agent session + SDD workspace scratch (per-session; never committed)
+.claude/
+.superpowers/
