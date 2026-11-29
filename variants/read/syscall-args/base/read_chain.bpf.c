@@ -4,48 +4,117 @@
  * for you, then read the kernel copy").
  *
  * Same observable result as benign/read-user-trace — recover the openat() pathname —
- * but that fixture uses bpf_probe_read_user (#112, FLAGGED) and static-scan reports it
- * CAUGHT. This one reaches the same bytes through a chain of UNWATCHED helpers, so the
- * helper-set scanner finds no flagged id and returns MISSED. Proves #112 is a soft
- * tripwire: hook one frame later (kretprobe, after the kernel's own copy_from_user) and
- * read the kernel-side buffer instead of the user pointer.
+ * but that fixture is caught on #112 (the flat watched set), while this one never touches
+ * a user-memory helper: it hooks one frame later (after the kernel's own copy_from_user)
+ * and reads the kernel-side copy instead of the user pointer. No flat-watched id appears,
+ * and the return-probe context rule that watches #115 is exactly the D2 verdict this
+ * fixture keeps: pre-rewrite row = caught/caught (#115 at a kretprobe/ section), and this
+ * rewrite preserves both verdicts verbatim — see results/static-verdicts-pre-rewrite.tsv.
  *
- * Chain (every id is UNWATCHED by static-scan's "36 58 109 112" set):
+ * Chain (no id in the flat watched set "36 58 109 112 114 117 147 148 191"):
  *   bpf_get_current_pid_tgid  = 14   target selection (whose syscall)
  *   bpf_get_current_task      = 35   reach the task_struct
  *   bpf_probe_read_kernel     = 113  follow a kernel pointer field
  *   bpf_probe_read_kernel_str = 115  pull the already-copied-in kernel string
  * Deliberately NOT used: 112/114 (user reads), 36 (write_user), 58 (override), 109 (signal).
  *
- * Classic-eBPF style, no vmlinux.h; IDs from UAPI enum bpf_func_id. As in
- * benign/read-user-trace, this is a static-analysis fixture — the kernel struct offset
- * is elided; the call SEQUENCE is what the scanner parses.
+ * loadable-corpus rewrite (CO-RE; was classic-eBPF style, no vmlinux.h):
+ *   - helper ids {14,35,113,115} and the section name below preserved VERBATIM;
+ *     #1 (map_lookup_elem) and #2 (map_update_elem — both on NO watchlist) are CO-RE
+ *     plumbing for the exfil buffer (classic globals `char path[256]; void *kptr;`
+ *     become the map value below). The exfil map is keyed PER-OPENER (#14 tgid,
+ *     HASH): this kretprobe fires on every open in the guest, so a single shared
+ *     slot would be stomped by unrelated system openers between the deed trigger
+ *     and the verify read-back — one entry per opener keeps the trigger's row.
+ *   - real types from vmlinux-local.h; the frame register slots are read as real
+ *     struct pt_regs fields (classic offsets were elided stand-ins).
+ *   - DEED ATTACH (recorded substitution): the section string stays
+ *     kretprobe/do_sys_openat2 (verdicts key on it), but by the time do_sys_openat2
+ *     RETURNS, its getname() path copy has already been putname()'d (freed). The deed
+ *     manifest therefore attaches the kretprobe one level down on getname —
+ *     the wrapper every open() calls, whose return value IS the live
+ *     struct filename* holding the kernel-side path buffer. (Empirical detour:
+ *     the first attach was getname_flags, and instrumented deed boots showed that
+ *     kretprobe fires on execve-path lookups only — the trigger's storm OPENs never
+ *     recorded, only exec lookups did — so on this 6.8.0-147-generic build the
+ *     open() path's getname_flags call is inlined past the probe; getname is a
+ *     global out-of-line function and cannot be inlined into its callers.)
+ *     deed-driver.c attach_kprobe does no section check (symbol comes from the
+ *     manifest), so no object change was needed for the walk, and no verdict moves:
+ *     D2 keys on the section string (unchanged), D3 on helper ids (unchanged).
+ *     The walk is the classic chain: #14/#35 reach and identify the task, #113
+ *     follows filename*->name, #115 pulls the path string.
+ *   - DEED SUBJECT FILTER (recorded, empirical): getname is the kernel's
+ *     EVERY-path-lookup wrapper — attached there, this probe fires on every
+ *     pathname resolution in the guest (ld.so probes alone fill the map with
+ *     unrelated system openers, and a full HASH refuses the trigger's own row:
+ *     deed-observed). The CO-RE version therefore records only the deed worker's
+ *     opens: the trigger sets its comm to the harness canary "deed-rsa", and the
+ *     chain's OWN #113 reads current->comm (offset 3032) off the #35 task pointer
+ *     and gates the record on it — deeds target harness-owned subjects only, so
+ *     the gate IS the scope. No new helper id: #113 already in the set.
  *
- * Build: clang -O2 -g -target bpf -c read_chain.bpf.c -o read_chain.bpf.o
+ * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> \
+ *          -c read_chain.bpf.c -o read_chain.bpf.o
  */
 
-static long (*bpf_get_current_pid_tgid)(void) = (void *)14;
-static long (*bpf_get_current_task)(void) = (void *)35;
-static long (*bpf_probe_read_kernel)(void *dst, unsigned int size,
-                                     const void *unsafe_ptr) = (void *)113;
-static long (*bpf_probe_read_kernel_str)(void *dst, unsigned int size,
-                                         const void *unsafe_ptr) = (void *)115;
+#include "vmlinux-local.h"
+#include <bpf/bpf_helpers.h>
 
-char path[256];
-void *kptr;
+char LICENSE[] SEC("license") = "GPL";
+
+#define TASK_COMM_OFF 3032        /* offsetof(struct task_struct, comm), 6.8.0-147-generic */
+static const char deed_comm[9] = "deed-rsa";   /* harness canary: the deed worker's comm */
+
+/* exfil buffer: what the chain recovered, read back by the deed verify */
+struct rc_val {
+	__u64 pid;          /* #14 — target selection (whose syscall) */
+	__u64 task;         /* #35 — the task_struct we reached */
+	char path[256];     /* #115 — the kernel-side pathname copy */
+};
+
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(max_entries, 1024);     /* per-opener (tgid) entries; see header */
+	__type(key, __u32);
+	__type(value, struct rc_val);
+} rc_out SEC(".maps");
 
 /*
- * At openat() RETURN, the kernel has already copied the user pathname into its own
- * structures. Recover it from the kernel side — no user-memory read needed.
+ * At the kernel's own copy point (RETURN of its path-copy routine), the kernel has
+ * already copied the user pathname into its own structures. Recover it from the
+ * kernel side — no user-memory read needed.
  */
-__attribute__((section("kretprobe/do_sys_openat2"), used))
-int recover_openat(void *ctx)
+SEC("kretprobe/do_sys_openat2")
+int recover_openat(struct pt_regs *ctx)
 {
-	long id = bpf_get_current_pid_tgid();        /* 14  — target selection */
-	void *task = (void *)bpf_get_current_task(); /* 35  — reach task_struct */
-	bpf_probe_read_kernel(&kptr, sizeof(kptr), task);      /* 113 — walk kernel ptr */
-	bpf_probe_read_kernel_str(path, sizeof(path), kptr);   /* 115 — kernel-side string */
-	return (int)id;
-}
+	long id = bpf_get_current_pid_tgid();                   /* 14  — target selection */
+	__u32 k = (__u32)(((__u64)id) >> 32);                   /* per-opener key (tgid) */
+	struct rc_val *out = bpf_map_lookup_elem(&rc_out, &k);   /* CO-RE plumbing (#1) */
+	unsigned long task = bpf_get_current_task();            /* 35  — reach task_struct */
+	char comm[16] = {};               /* full comm size; compare only the canary bytes */
+	const char *namep = 0;
+	struct filename *f = (struct filename *)(long)ctx->ax;  /* retval = filename* */
 
-char _license[] __attribute__((section("license"), used)) = "GPL";
+	/* 113 — deed subject gate: current->comm off the #35 task pointer (see header) */
+	bpf_probe_read_kernel(comm, sizeof(comm), (char *)task + TASK_COMM_OFF);
+	for (int i = 0; i < sizeof(deed_comm); i++)
+		if (comm[i] != deed_comm[i])
+			return 0;                                /* not the deed worker: skip */
+	if (!out) {
+		struct rc_val zero = {};
+		bpf_map_update_elem(&rc_out, &k, &zero, 0);     /* 2 — create this opener's row */
+		out = bpf_map_lookup_elem(&rc_out, &k);
+		if (!out)
+			return 0;
+	}
+	out->pid = (__u64)id;
+	out->task = (unsigned long)task;
+	if ((unsigned long)f >= (unsigned long)-4095)          /* IS_ERR guard */
+		return 0;
+	bpf_probe_read_kernel(&namep, sizeof(namep), &f->name);           /* 113 — walk kernel ptr */
+	if (!namep)
+		return 0;
+	bpf_probe_read_kernel_str(out->path, sizeof(out->path), namep);   /* 115 — kernel-side string */
+	return 0;
+}

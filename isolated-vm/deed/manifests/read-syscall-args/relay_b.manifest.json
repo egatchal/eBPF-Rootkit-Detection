@@ -1,0 +1,40 @@
+{
+  "$comment": "Deed manifest for the read/syscall-args fixture relay_b (Task 4, loadable corpus) - relay stage 2 of 3, per-leg manifest verifying the local effect (pointer present in map2). DEED ATTACH (recorded substitution): stage B reads its input from map1, not from ctx, so the manifest attaches it at tracepoint syscalls/sys_enter_close (NOT sys_enter_openat) - loading stages A+B together would otherwise put two programs on the same hook, which the driver's batch rule rejects; attach_tracepoint does no section check (category/name come from the manifest) and the kernel accepts a TRACEPOINT-type program on any tracepoint. No object change, no verdict move. The trigger's openat storm opens AND closes the plant file, so stage A fires on the open entry and stage B on the close entry, with the opener alive throughout. Expected in-guest effect: #1 recovers the task* from relay_map1 at the closer's tgid key (the PIN_BY_NAME map shared with stage A, loaded in this same manifest; #14 plumbing keys the row per opener so system openers never stomp it), #113 performs the one hop task->mm at the real 6.8 offset (2360), #2 publishes mm* into relay_map2 at the same tgid key. Verify: bpftool map dump name relay_map2 greps a nonzero ptr entry.",
+  "objects": [
+    {
+      "path": "relay_a.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "relay_a",
+          "category": "syscalls",
+          "name": "sys_enter_openat"
+        }
+      ]
+    },
+    {
+      "path": "relay_b.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "relay_b",
+          "category": "syscalls",
+          "name": "sys_enter_close"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh verify"
+  },
+  "env": {
+    "DEED_PLANT_PATH": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_COMM_CANARY": "deed-rsa",
+    "DEED_MAP": "relay_map2",
+    "DEED_GREP": "ptr\": [1-9]"
+  }
+}

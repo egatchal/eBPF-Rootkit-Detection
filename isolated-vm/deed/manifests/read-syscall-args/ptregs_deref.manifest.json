@@ -1,0 +1,28 @@
+{
+  "$comment": "Deed manifest for the read/syscall-args fixture ptregs_deref (Task 4, loadable corpus). RECORDED SUBSTITUTION (typing): #175 (bpf_task_pt_regs) requires an ARG_PTR_TO_BTF_ID trusted task_struct pointer in 6.8, so the object obtains it with bpf_get_current_task_btf (#158, on no watchlist) while keeping the classic #35 reach-the-task call. Attach at kprobe/__x64_sys_openat (symbol kprobeable on 6.8; no substitution). Trigger: openat storm on /var/tmp/plant.txt. Expected in-guest effect: #175 returns the opener's saved user register frame; #113 lifts its rsi slot (the openat arg-1 user pathname pointer) into pd_out. RECORDED FINDING (empirical): the object's SECOND #113 (bytes at the user address) faults under SMAP — copy_from_kernel_nofault cannot read user pages — so buf lands empty and the verify keys on the captured argptr (nonzero while the trigger's openat is in flight) instead. Verify: bpftool map dump name pd_out greps a nonzero argptr.",
+  "objects": [
+    {
+      "path": "ptregs_deref.bpf.o",
+      "attach": [
+        {
+          "type": "kprobe",
+          "program": "ptregs_deref",
+          "symbol": "__x64_sys_openat"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh verify"
+  },
+  "env": {
+    "DEED_PLANT_PATH": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_COMM_CANARY": "deed-rsa",
+    "DEED_MAP": "pd_out",
+    "DEED_GREP": "argptr\": [1-9]"
+  }
+}

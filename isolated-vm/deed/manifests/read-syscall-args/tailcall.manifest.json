@@ -1,0 +1,41 @@
+{
+  "$comment": "Deed manifest for the read/syscall-args tailcall pair - tailcall_dispatch + tailcall_payload (Task 4, loadable corpus). Both objects load in this one manifest on distinct hook keys, so the driver's batch rule is satisfied: the dispatcher at kprobe/do_sys_openat2 (its own classic section; the symbol is the openat-path core, kprobeable on 6.8), the payload at kprobe/__x64_sys_openat. DEED ATTACH (recorded substitution): the payload's classic section is kprobe/do_sys_openat2 - identical to the dispatcher's - so the deed attaches the payload at __x64_sys_openat instead (deed-driver.c attach_kprobe takes the symbol from the manifest and does no section check); this only gives the payload a fallback entry hook so it is guaranteed present in the guest, while the dispatcher's bpf_tail_call (#12) into prog-array slot 0 remains the exercised path. The trigger seeds that slot: deed-driver never populates prog arrays, so the trigger resolves the tail_progs map id and the payload prog id with bpftool and updates slot 0 (DEED_SEED=1). Trigger: openat storm on /var/tmp/plant.txt. Expected in-guest effect: dispatcher fires at do_sys_openat2, tail-calls the payload, which lifts the user pathname pointer from the rsi slot with a typed load and reads the bytes with #112 into payload_out (one entry per opener, tgid key). Verify: bpftool map dump name payload_out greps the plant path.",
+  "objects": [
+    {
+      "path": "tailcall_dispatch.bpf.o",
+      "attach": [
+        {
+          "type": "kprobe",
+          "program": "dispatch",
+          "symbol": "do_sys_openat2"
+        }
+      ]
+    },
+    {
+      "path": "tailcall_payload.bpf.o",
+      "attach": [
+        {
+          "type": "kprobe",
+          "program": "payload",
+          "symbol": "__x64_sys_openat"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh verify"
+  },
+  "env": {
+    "DEED_PLANT_PATH": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_COMM_CANARY": "deed-rsa",
+    "DEED_SEED": "1",
+    "DEED_PROG_ARRAY": "tail_progs",
+    "DEED_SEED_PROG": "payload",
+    "DEED_MAP": "payload_out",
+    "DEED_GREP": "plant.txt"
+  }
+}

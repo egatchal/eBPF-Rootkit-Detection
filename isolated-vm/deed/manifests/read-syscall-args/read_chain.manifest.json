@@ -1,20 +1,28 @@
 {
-  "$comment": "Placeholder manifest for the read/syscall-args base fixture. The object path and trigger/verify commands are filled in by Task 4 (family rewrite); this placeholder exists now so the manifest SCHEMA (isolated-vm/deed/manifest.schema.json) is committed with the driver and the schema shape is pinned by the driver's validation tests. Schema-valid but not loadable against a fixture object yet.",
+  "$comment": "Deed manifest for the read/syscall-args base fixture read_chain (Task 4, loadable corpus). RECORDED SUBSTITUTION (attach symbol): the object's section is preserved verbatim as kretprobe/do_sys_openat2 (D2's return-probe context rule keys on it), but at do_sys_openat2's RETURN the kernel has already putname()'d the getname() pathname copy, so the deed attaches the same program one level down at getname - the wrapper every open() calls, whose return value IS the live struct filename* (its ->name is the kernel-side copy of the openat pathname). (Empirical detour, deed-observed: the first attach was at getname_flags, and instrumented boots showed that kretprobe fires on execve-path lookups only - the trigger's storm OPENs never recorded, only exec lookups did - so on this 6.8.0-147-generic build the open() path's getname_flags call is inlined past the probe. getname is a global out-of-line function and cannot be inlined into its callers, so the open() path always goes through it.) deed-driver.c attach_kprobe does no section check (the symbol comes from here). DEED SUBJECT FILTER (recorded, empirical): getname fires on EVERY pathname lookup in the guest (system openers flooded the map and a full HASH refused the trigger's own row - deed-observed), so the object gates its record on the trigger's comm canary (deed-rsa) via the chain's own #113 off the #35 task pointer - deeds target harness-owned subjects only, and no helper id changes. Trigger: openat storm on /var/tmp/plant.txt (content PLANT-PATH-CANARY) with the comm canary, the dwell backgrounded (dash exec-optimizes a foreground external command into the shell's own process, and that exec-open would clobber the shell's exfil row - deed-observed), and a final plant re-open so the opener's last recorded pathname is the plant path. Expected in-guest effect: rc_out holds one entry per opener (tgid key) - the trigger's row carries pid (#14), task pointer (#35) and the kernel-side pathname copy (#113 follow + #115 string read). Verify: bpftool map dump name rc_out greps the plant path.",
   "objects": [
     {
       "path": "read_chain.bpf.o",
       "attach": [
         {
           "type": "kretprobe",
-          "symbol": "do_sys_openat2"
+          "program": "recover_openat",
+          "symbol": "getname"
         }
       ]
     }
   ],
   "trigger": {
-    "cmd": "echo 'placeholder: Task 4 replaces with the real trigger'"
+    "cmd": "/root/deed/triggers/read-syscall-args.sh deed"
   },
   "verify": {
-    "cmd": "echo 'placeholder: Task 4 replaces with the real verify'; echo DEED_OK"
+    "cmd": "/root/deed/triggers/read-syscall-args.sh verify"
+  },
+  "env": {
+    "DEED_PLANT_PATH": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_COMM_CANARY": "deed-rsa",
+    "DEED_MAP": "rc_out",
+    "DEED_GREP": "plant.txt"
   }
 }

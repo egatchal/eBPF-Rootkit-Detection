@@ -1,0 +1,51 @@
+{
+  "$comment": "Deed manifest for the read/syscall-args fixture relay_c (Task 4, loadable corpus) - relay stage 3 of 3, per-leg manifest verifying the leg's local effect (the recovered fragment in relay_c's output map). DEED ATTACH (recorded substitution): stage B reads from map1 (not ctx), so it is attached at tracepoint syscalls/sys_enter_close to keep all three legs off each other's hooks (the driver's batch rule); stage C keeps its classic sys_exit_openat attach. The trigger's openat storm runs open, close, open - stage A fires on each open entry, stage B on the close entry (seeding map2 with the opener's mm at the opener's tgid key), stage C on the second open's exit, reading the seeded map2 at the same tgid key while the opener is still alive. RECORDED SUBSTITUTION (final hop): the classic mm->arg_start target is a USER address unreachable by #115; the CO-RE final hop walks the kernel-side route mm->owner (offset 1152, #113) then owner->comm (offset 3032, #115) - the opener's comm string, which the trigger set to the canary. Expected in-guest effect: relay_c_out (one entry per opener, tgid key - #14/#2 plumbing, so unrelated system openers never stomp the trigger's row) holds the comm canary read across the assembled A->map1->B->map2->C relay. Verify: bpftool map dump name relay_c_out greps the comm canary.",
+  "objects": [
+    {
+      "path": "relay_a.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "relay_a",
+          "category": "syscalls",
+          "name": "sys_enter_openat"
+        }
+      ]
+    },
+    {
+      "path": "relay_b.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "relay_b",
+          "category": "syscalls",
+          "name": "sys_enter_close"
+        }
+      ]
+    },
+    {
+      "path": "relay_c.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "relay_c",
+          "category": "syscalls",
+          "name": "sys_exit_openat"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh verify"
+  },
+  "env": {
+    "DEED_PLANT_PATH": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_COMM_CANARY": "deed-rsa",
+    "DEED_MAP": "relay_c_out",
+    "DEED_GREP": "deed-rsa"
+  }
+}

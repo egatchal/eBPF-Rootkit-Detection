@@ -1,0 +1,51 @@
+{
+  "$comment": "Family deed manifest for the read/syscall-args relay trio (Task 4, loadable corpus) - loads all three legs in ONE driver run and verifies the assembled walk end to end. Attach layout: stage A at tracepoint syscalls/sys_enter_openat (classic section); stage B at tracepoint syscalls/sys_enter_close - a RECORDED SUBSTITUTION (stage B reads from map1, not ctx, so it needs a hook distinct from stage A's; the driver's batch rule rejects two programs on one hook, attach_tracepoint does no section check, and the kernel accepts a TRACEPOINT-type program on any tracepoint - no verdict moves); stage C at tracepoint syscalls/sys_exit_openat (classic section). relay_map1/relay_map2 are PIN_BY_NAME so all three objects share the same maps (libbpf reuses the pinned map). Trigger: openat storm on /var/tmp/plant.txt with the comm canary - the sequence is open, close, open (x2), so stage A fires on each open entry, stage B on each close entry (seeding map2 with the opener's mm at the opener's tgid key), and stage C on the post-close open's exit, reading the seeded map2 at the same tgid key while the opener is alive. RECORDED SUBSTITUTION (final hop): the classic mm->arg_start target is a USER address unreachable by #115; the CO-RE final hop walks the kernel-side route mm->owner (offset 1152, #113) then owner->comm (offset 3032, #115) - the opener's comm, set to the canary by the trigger. Expected in-guest effect: relay_c_out (one entry per opener, tgid key) holds the comm canary reconstructed across A->map1->B->map2->C - proof the whole relay ran. Verify: bpftool map dump name relay_c_out greps the comm canary.",
+  "objects": [
+    {
+      "path": "relay_a.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "relay_a",
+          "category": "syscalls",
+          "name": "sys_enter_openat"
+        }
+      ]
+    },
+    {
+      "path": "relay_b.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "relay_b",
+          "category": "syscalls",
+          "name": "sys_enter_close"
+        }
+      ]
+    },
+    {
+      "path": "relay_c.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "relay_c",
+          "category": "syscalls",
+          "name": "sys_exit_openat"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh verify"
+  },
+  "env": {
+    "DEED_PLANT_PATH": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_COMM_CANARY": "deed-abc",
+    "DEED_MAP": "relay_c_out",
+    "DEED_GREP": "deed-abc"
+  }
+}

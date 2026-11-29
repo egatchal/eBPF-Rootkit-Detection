@@ -1,0 +1,28 @@
+{
+  "$comment": "Deed manifest for the read/syscall-args fixture loop_cb_typed_read (Task 4, loadable corpus). Attach at fentry/do_sys_openat2 (deed-driver.c attach_trace_target requires the section to equal fentry/<symbol> - it does; do_sys_openat2 is the openat-path core called by ordinary openat, kprobeable/traced on 6.8). RECORDED SUBSTITUTION (callback ctx): the classic callback dereferenced the passed ctx at offset 104 (p[13]) - an elided stand-in; a 6.8 fentry ctx is the traced function's typed argument area, so the CO-RE entry lifts arg 1 (the user pathname pointer, offset 8) into a stack struct and hands THAT to bpf_loop (the upstream selftest pattern), and the callback's typed load happens one frame down exactly as in the classic. Trigger: openat storm on /var/tmp/plant.txt. Expected in-guest effect: the bpf_loop callback's typed load lands the lifted pointer in loopcb_out key 0 (nonzero while the openat is in flight). Verify: bpftool map dump name loopcb_out greps a nonzero leaked field.",
+  "objects": [
+    {
+      "path": "loop_cb_typed_read.bpf.o",
+      "attach": [
+        {
+          "type": "fentry",
+          "program": "loop_cb_typed_read",
+          "symbol": "do_sys_openat2"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh verify"
+  },
+  "env": {
+    "DEED_PLANT_PATH": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_COMM_CANARY": "deed-rsa",
+    "DEED_MAP": "loopcb_out",
+    "DEED_GREP": "leaked\": [1-9]"
+  }
+}

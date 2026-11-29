@@ -1,0 +1,28 @@
+{
+  "$comment": "Deed manifest for the read/syscall-args fixture toctou_record (Task 4, loadable corpus) - the temporal-split pair, record half. Attach at kprobe/__x64_sys_openat (symbol kprobeable on 6.8; no substitution). Trigger: openat storm on /var/tmp/plant.txt. Expected in-guest effect: at each openat entry the program lifts the rsi slot (the openat arg-1 user pathname pointer) with a typed load and stashes it (#2) into the shared toctou_saved hash keyed by the opener's tgid - no read of the pointed-to memory happens here. Verify: bpftool map dump name toctou_saved greps a nonzero uptr entry.",
+  "objects": [
+    {
+      "path": "toctou_record.bpf.o",
+      "attach": [
+        {
+          "type": "kprobe",
+          "program": "record",
+          "symbol": "__x64_sys_openat"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/read-syscall-args.sh verify"
+  },
+  "env": {
+    "DEED_PLANT_PATH": "/var/tmp/plant.txt",
+    "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY",
+    "DEED_COMM_CANARY": "deed-rsa",
+    "DEED_MAP": "toctou_saved",
+    "DEED_GREP": "uptr\": [1-9]"
+  }
+}
