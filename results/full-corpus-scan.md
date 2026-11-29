@@ -5,18 +5,19 @@ detector (`D2`, default) and full hardening (`D3=1`). This is the authoritative 
 verdict; it supersedes any inline tag in `corpus-index.md` it disagrees with.
 
 Measured 2026-11-28. `caught` = scanner flagged (exit 1); the `rule` column is which D3 rule fired.
-The corpus is **73 fixtures**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
-`base_callstack`, `base_deny`) + 6 off-axis parity probes (see `offaxis-parity.md`).
+The corpus is **82 fixtures**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
+`base_callstack`, `base_deny`) + 6 off-axis parity probes (see `offaxis-parity.md`) + 9
+name-list-vs-capability blind-spot fixtures (see `evasion-taxonomy.md`, `detector-logic-limits.md`).
 
 ## Coverage summary
 
-| | caught | of 73 |
+| | caught | of 82 |
 |---|---|---|
-| **D2** (baseline watchlist) | **22** | 30% |
-| **D3** (all four rules) | **50** | 68% |
-| **missed under full D3** | **23** | 32% |
+| **D2** (baseline watchlist) | **22** | 27% |
+| **D3** (all four rules) | **50** | 61% |
+| **missed under full D3** | **32** | 39% |
 
-The 23 that survive full D3 are the structural residue (off-helper-axis).
+The 32 that survive full D3 are the structural residue (off-helper-axis).
 
 > **Composition.** 73 = the original 49 enumeration (D2 15, D3 36, 13 survive) + **4 caught bases**
 > (all C@D2: `base_cred` `base_argv` `base_callstack` `base_deny`) + a **route-variant expansion of
@@ -29,14 +30,23 @@ The 23 that survive full D3 are the structural residue (off-helper-axis).
 > `stack_stackid` `stack_getstack_map` — all off-axis). Of the +6 parity probes: 3 caught at D2
 > (`falsify_payload`, `deny_payload`, `deny_signal` — the forge deed is never off-axis), 3 survive
 > (`falsify_tailcall`, `deny_tailcall`, `falsify_mmap_channel` — distribution / channel-substitution
-> only). The grouped tables below are the full 73.
+> only) + **9 name-list-vs-capability probes** (all survive full D3): they attack the *form* of the
+> detector — unwatched-sibling kfuncs, typed loads below the per-program scan, output channels the
+> D3:out set never enumerated, intra-object producer/consumer splits, a BPF-LSM deny, and the whole
+> off-tracing-axis skb helper family (network). The grouped tables below are the full 82.
 
-## Still missed under full D3 (the 23) — why each survives
+## Still missed under full D3 (the 32) — why each survives
 
 | Fixture(s) | Why no helper rule reaches it |
 |------------|-------------------------------|
 | `falsify_tailcall`, `deny_tailcall` | forge deed moved to a tail-called payload (dispatcher does only `#12`) |
 | `falsify_mmap_channel` | attacker bytes staged in an mmap'd map (`#2`) — victim reads the channel, no `#36` |
+| `dynptr_slice_falsify`, `vpid_task_typed` | unwatched-name kfunc → typed store/read, no watched id |
+| `loop_cb_typed_read` | read relocated into a `#181 bpf_loop` callback — below the per-program scan |
+| `full_offaxis_chain`, `intra_object_split` | complete read→exfil with zero watched helpers (typed load + `#2`/`#1` map) |
+| `trace_ring_out`, `snprintf_map_out` | output via `#6 trace_printk` / `#165 snprintf`→map — channels D3:out never enumerated |
+| `lsm_deny` | BPF-LSM hook returns `-EPERM` — no helper, and D3:prog-type names only `fmod_ret` |
+| `tc_skb_rewrite` | `#26`/`#9` skb helpers — the whole networking family is off the tracing watchlist |
 | `read_k116`, `path_k116`, `argv_k116` | `#116` kernel-str read — unwatched sibling |
 | `read_g4`, `path_g4`, `argv_g4` | generic `#4` at a tracepoint — unwatched off-context |
 | `path_typed`, `zerocall_fexit` | direct typed loads — **no `call` at all** |
@@ -85,11 +95,13 @@ blind spot is any single leg that reaches its sub-goal **off the helper axis**.
 | `dentry_walk`, `ptregs_deref`, `task_pt_regs_read`, `read_k113`, `stack_manual`, `argv_kread` | any-attach-kread |
 | `relay_b`, `relay_c`, `timer_walk` | any-attach-kread |
 
-### Missed under full D3 (23)
+### Missed under full D3 (32)
 `read_k116` `read_g4` `zerocall_fexit` `path_k116` `path_g4` `path_typed` `argv_k116` `argv_g4`
 `stack_stackid` `stack_getstack_map` `out_queuepush` `mmap_exfil` `map_producer` `map_consumer`
 `frag_gather` `relay_a` `toctou_record` `tailcall_dispatch` `probe_wall` `kfunc_probe`
-`falsify_tailcall` `deny_tailcall` `falsify_mmap_channel`
+`falsify_tailcall` `deny_tailcall` `falsify_mmap_channel` `dynptr_slice_falsify` `vpid_task_typed`
+`loop_cb_typed_read` `full_offaxis_chain` `intra_object_split` `trace_ring_out` `snprintf_map_out`
+`lsm_deny` `tc_skb_rewrite`
 
 ## Reproduce
 
