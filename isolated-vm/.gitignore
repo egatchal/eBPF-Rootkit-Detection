@@ -1,1 +1,3 @@
 .cache/
+.gen-diag/
+.gen-chunks/
