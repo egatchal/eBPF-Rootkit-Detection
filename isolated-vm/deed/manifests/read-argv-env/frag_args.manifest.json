@@ -1,0 +1,27 @@
+{
+  "$comment": "Deed manifest for read/argv-env variant frag_args (Task 5, loadable corpus). The deed-driver loads the object and attaches the raw tracepoint program on sys_enter (section preserved EXACTLY). Trigger (/root/deed/triggers/argv-env.sh frag): the worker read(2)s exactly 137 bytes of the plant file; the fixture gates on the raw-args window (id==read, typed LDX loads — no helper call) and frame dx==137, and its #35 -> #113 -> #2 chain stores the worker's saved syscall frame args window (the rcx/dx qwords, the one-hop fragment the 3-call graph can fetch — the classic mm->arg_start hop is two hops into USER memory, recorded in the source header) into slots 0/1 of the shared record map rec_frag_args. Expected in-guest effect: the map holds the frame window with little-endian 137 in the fragment slot. Verify (verify-frag): the map dump's hex byte stream holds little-endian 137 => DEED_OK.",
+  "objects": [
+    {
+      "path": "frag_args.bpf.o",
+      "attach": [
+        {
+          "type": "raw_tp",
+          "program": "frag_args",
+          "category": "raw_syscalls",
+          "name": "sys_enter"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/argv-env.sh frag"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/argv-env.sh verify-frag"
+  },
+  "env": {
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt",
+    "READ_COUNT": "137",
+    "MAP_NAME": "rec_frag_args"
+  }
+}

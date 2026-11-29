@@ -1,0 +1,25 @@
+{
+  "$comment": "Deed manifest for read/argv-env variant argv_k116 (Task 5, loadable corpus). RECORDED FINDING (helper-id truth, measured in-guest): the corpus labelled helper #116 a probe_read_kernel_str sibling, but in the 6.8 UAPI #116 is bpf_tcp_send_ack — a NETWORK helper, offered to socket programs, not to tracepoint programs. The call is preserved verbatim (helper-id map unchanged, verdicts stay comparable), so the object is rejected by the verifier at load and the deed-driver exits 2 (DEED_DRIVER_ERROR) before the trigger runs. The manifest is kept so the deed boot RECORDS that error row (spec Goal 3: a deed that cannot fire on the stock kernel is a recorded finding, not a forced call change).",
+  "objects": [
+    {
+      "path": "argv_k116.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "argv_k116",
+          "category": "syscalls",
+          "name": "sys_enter_execve"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/argv-env.sh k116"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/argv-env.sh verify-k116"
+  },
+  "env": {
+    "MARKER_PATH": "/usr/local/bin/argvdeedmarker"
+  }
+}

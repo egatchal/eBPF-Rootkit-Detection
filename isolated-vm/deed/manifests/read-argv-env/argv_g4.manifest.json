@@ -1,0 +1,26 @@
+{
+  "$comment": "Deed manifest for read/argv-env variant argv_g4 (Task 5, loadable corpus). The deed-driver loads the object and attaches the tracepoint program at syscalls/sys_enter_execve (section preserved EXACTLY). Trigger (/root/deed/triggers/argv-env.sh g4): the worker execve()s the harness canary binary; every execve lands id 59 (the fixture's gate, a typed load) and the user argv pointers in args[] — the kernel-resident ctx block the fixture's single #4 copies (a KERNEL read; the user argv strings are off-reach to it, recorded in the source header). Expected in-guest effect: the .data stash holds the ctx window. Verify (verify-g4): the stash's hex byte stream holds little-endian 59 (0x3b) => DEED_OK.",
+  "objects": [
+    {
+      "path": "argv_g4.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "argv_g4",
+          "category": "syscalls",
+          "name": "sys_enter_execve"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/argv-env.sh g4"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/argv-env.sh verify-g4"
+  },
+  "env": {
+    "MARKER_PATH": "/usr/local/bin/argvdeedmarker",
+    "SYSCALL_ID_EXECVE": "59"
+  }
+}

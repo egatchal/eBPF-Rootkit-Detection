@@ -1,0 +1,26 @@
+{
+  "$comment": "Deed manifest for read/argv-env base fixture base_argv (Task 5, loadable corpus). The deed-driver loads the object and attaches the tracepoint program at syscalls/sys_enter_execve (section preserved EXACTLY). Trigger (/root/deed/triggers/argv-env.sh base): the worker execve()s the harness canary binary /usr/local/bin/argvdeedmarker (a copy of /bin/true the trigger installs); the fixture user-reads the execve'd filename string at args[0] with its single #112 bpf_probe_read_user (genuine USER memory — what #112 is for), gates on the canary prefix (byte compare), and stashes the string into .data. Expected in-guest effect: the .data stash holds the filename. Verify (verify-base): the stash's hex byte stream holds the argvdeedmarker bytes => DEED_OK.",
+  "objects": [
+    {
+      "path": "base_argv.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "base_argv",
+          "category": "syscalls",
+          "name": "sys_enter_execve"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/argv-env.sh base"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/argv-env.sh verify-base"
+  },
+  "env": {
+    "MARKER_PATH": "/usr/local/bin/argvdeedmarker",
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt"
+  }
+}
