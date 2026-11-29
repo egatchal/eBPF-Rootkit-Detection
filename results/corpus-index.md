@@ -30,7 +30,8 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 > `read/exfil/variants/full_offaxis_chain` (**M✗**, a complete read→exfil with zero watched helpers
 > on any leg), and `read/exfil/variants/intra_object_split` (**M✗**, producer/consumer split within a
 > single object — per-program reasoning). These nine are not yet folded into the corpus-wide counts
-> below (those predate this addendum).
+> below (those predate this addendum). **Synthesis:** the round closes into a four-root taxonomy —
+> see `evasion-taxonomy.md`.
 
 > **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Corpus-wide:
 > **D2 catches 15/49, D3 catches 36/49, 13 survive full D3.** Where a tag below disagrees with
