@@ -26,7 +26,9 @@ credentials via `#113` and one that reads them via a kfunc both live in `read/cr
 - **`../results/corpus-index.md`** — the full index: every fixture under its objective, tagged by
   technique and measured verdict.
 - **`../results/full-corpus-scan.md`** — the authoritative per-fixture D2/D3 verdict table
-  (D2 15/49, D3 36/49, 13 survive).
+  (D2 22/82, D3 50/82, 32 survive full D3).
+- **`../results/runtime-corpus.md`** — the runtime columns: bpftool / loadtime / tracee verdicts
+  and the in-guest deed verdict for every fixture.
 - **`../results/technique-notes/`** — the original per-technique analyses (how each chain works),
   preserved from the pre-reorg `deep-read-chains/`, `chain-variety/`, … directories. The corpus is
   genuinely two-dimensional (goal × technique); the folders capture goal, these notes capture
@@ -41,11 +43,32 @@ credentials via `#113` and one that reads them via a kfunc both live in `read/cr
   not an attack.
 - `_analysis/` — a cross-cutting static scan helper.
 
-## Build / scan (unchanged — find-based, layout-independent)
+## Loadable CO-RE, and verdict comparability
+
+Since the `loadable-corpus` branch every fixture is a **loadable CO-RE program**: it includes the
+committed 6.8 BTF snapshot `isolated-vm/build/vmlinux-local.h`, declares real libbpf `.maps`, and
+reaches its fields through CO-RE relocations. The pre-rewrite caveat that struct **offsets were
+elided** (the fixtures never loaded, so only the call sequence mattered) is gone. Each fixture's
+header records its deed — the trigger the harness runs and the in-guest effect the deed-driver
+verifies — and the manifests live in `isolated-vm/deed/manifests/` (harness code; see
+`isolated-vm/README.md`).
+
+**Verdict comparability held through the rewrite.** The name-keyed static content — helper ids,
+section names, kfunc names — is preserved exactly, and the post-rewrite re-scan regenerated a
+verdict table **byte-identical** to the pre-rewrite one (D2 22 caught, D3 50 caught; gate exit 0 —
+`../results/full-corpus-scan.md`). The runtime verdicts are separate columns measured over the
+loadable objects: [`../results/runtime-corpus.md`](../results/runtime-corpus.md) — 62 deeds
+verified in-guest (kernel 6.8.0-147-generic), 18 recorded load walls (the kernel/verifier
+rejection is the finding), and the two manifest-less specials (`probe_wall`, static-only by
+design; `kfunc_probe`, the demo).
+
+## Build / scan
 
 ```sh
-# build all
-for c in $(find variants -name '*.bpf.c'); do clang -O2 -g -target bpf -c "$c" -o "${c%.c}.o"; done
+# build all (Docker, no host toolchain — the corpus compile contract: the
+# clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build flags every
+# post-rewrite fixture needs for the vmlinux-local.h include)
+./isolated-vm/build/build-all.sh
 # scan one (D2 default; D3=1 for full hardening)
 ./detectors/static-helper-scan/demo.sh <obj>
 ```

@@ -17,13 +17,21 @@ differ. Files stay where they are on disk — this is the map, not a move.
 `C@D2` caught at baseline · `C@D3:<rule>` caught only once that D3 rule is on · `M` missed even
 under full D3 · `M✗` missed and unreachable by any helper rule (typed-load / distribution).
 Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf`=kfunc-cap.
+The **runtime** columns (bpftool two-axis / loadtime helper-ID monitor / tracee behavioral, plus
+the in-guest deed verdict, per fixture) are measured separately in
+[`runtime-corpus.md`](runtime-corpus.md).
 
-> **Addendum (2026-11-28, `loadable-corpus` branch):** the corpus is now **loadable** — every fixture
-> builds into a CO-RE object that loads in the disposable guest (kernel 6.8.0-147-generic) with its
-> deed trigger + verify proven in-guest, and the three **runtime** detectors (bpftool two-axis,
-> tracee behavioral, loadtime helper-ID monitor) have measured verdicts over all 82 fixtures:
-> [`runtime-corpus.md`](runtime-corpus.md). The runtime ⊘ row of `cross-detector.md` is flipped there.
-> The static verdicts below are unchanged (D2/D3 columns reconciled in the runtime table).
+> **Addendum (2026-11-28, `loadable-corpus` branch):** the corpus is now **loadable CO-RE** — every
+> fixture builds into a CO-RE object (`vmlinux-local.h` types, real `.maps`, offsets no longer
+> elided); 62 load in the disposable guest (kernel 6.8.0-147-generic) with their deed trigger +
+> verify proven in-guest, 18 are **recorded load walls** (the kernel/verifier rejection is the
+> finding, never a silent skip), and the two manifest-less specials (`probe_wall`, static-only by
+> design; `kfunc_probe`, the demo) get load-only rows. The three **runtime** detectors (bpftool
+> two-axis, tracee behavioral, loadtime helper-ID monitor) have measured verdicts over all 82
+> fixtures: [`runtime-corpus.md`](runtime-corpus.md) (its D2/D3/ebpfkit columns reconcile with the
+> tags below). The runtime ⊘ row of `cross-detector.md` is flipped there. The static verdicts below
+> are unchanged: the post-rewrite re-measure (Task 10) regenerated a table byte-identical to the
+> committed one (D2 22 / D3 50 caught, gate exit 0 — `full-corpus-scan.md`).
 
 > **Addendum (2026-11-28):** nine fixtures added, each confirmed MISSED at D2 **and full D3**.
 > *Watchlist-is-a-list:* `read/credentials/variants/vpid_task_typed` (**M✗**),
@@ -184,8 +192,10 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
 A program class the tracing-oriented watchlist never modeled: traffic-control / xdp programs reach
 their effect through the skb helper family. Like the exfil goal, this goal has **no watched helper
 at all**, so baseline coverage is zero by construction. Public samples already live here (the
-TripleCross and LinkPro C2/backdoor paths). Fixtures are source-only with the tamper elided — the
-unwatched call pair is the point, not a working packet backdoor.
+TripleCross and LinkPro C2/backdoor paths). Since the loadable rewrite the fixture rewrites a real
+payload byte on the harness's veth pair (deed-verified in-guest, `runtime-corpus.md`); there is
+still no C2 or egress — the guest has no route out — and the unwatched call pair is the point,
+not a working backdoor.
 
 ### network / packet-tamper — *read/rewrite packet bytes at the tc hook*
 - **variants:**

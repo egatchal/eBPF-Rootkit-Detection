@@ -9,6 +9,15 @@ The corpus is **82 fixtures**: 63 evasion attempts + 4 added caught bases (`base
 `base_callstack`, `base_deny`) + 6 off-axis parity probes (see `offaxis-parity.md`) + 9
 name-list-vs-capability blind-spot fixtures (see `evasion-taxonomy.md`, `detector-logic-limits.md`).
 
+> **Re-measured after the loadable rewrite (Task 10, `loadable-corpus` branch).** The 82 sources were
+> rewritten in place into loadable CO-RE programs (Tasks 4–10: `vmlinux-local.h` types, real
+> `.maps`, offsets no longer elided) with every name-keyed verdict input — helper ids, section
+> names, kfunc names — preserved exactly. The full re-scan of the rebuilt objects under D2 and full
+> D3 regenerated a table **byte-identical** to `results/static-verdicts-pre-rewrite.tsv` (gate:
+> `detectors/static-helper-scan/verify-static-equal.py`, exit 0 — D2 22 caught, D3 50 caught).
+> Every table below is unchanged by the rewrite; the runtime verdicts are separate columns in
+> [`runtime-corpus.md`](runtime-corpus.md).
+
 ## Coverage summary
 
 | | caught | of 82 |
@@ -106,12 +115,9 @@ blind spot is any single leg that reaches its sub-goal **off the helper axis**.
 ## Reproduce
 
 ```sh
-# build all (Docker)
-docker run --rm -v "$(pwd -W):/w" -w /w debian:12-slim sh -c \
-  'apt-get update -qq>/dev/null 2>&1; apt-get install -y -qq clang llvm libbpf-dev>/dev/null 2>&1; \
-   for c in $(find variants -name "*.bpf.c"); do o="${c%.c}.o"; \
-     clang -O2 -g -target bpf -c "$c" -o "$o" 2>/dev/null \
-     || clang -O2 -g -target bpf -I/usr/include/x86_64-linux-gnu -c "$c" -o "$o"; done'
+# build all (Docker, no host toolchain — the corpus compile contract: the
+# vmlinux-local.h include every post-rewrite fixture needs; .bpf.o stays gitignored)
+./isolated-vm/build/build-all.sh
 
 # scan each under D2 and D3 (static-helper-scan image, scan.sh exit 1 = caught)
 #   D2:  sh detectors/static-helper-scan/scan.sh <obj>

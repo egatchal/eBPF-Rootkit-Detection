@@ -79,6 +79,9 @@ All commands run from the **repository root**.
 ./isolated-vm/demo.sh --smoke                  # boot + kernel/BTF/bpftool/isolation checks -> SMOKE_OK
 ./isolated-vm/demo.sh --bpftool [--obj <.o>]   # two-axis bpftool detector -> bpftool-verdict.txt
 ./isolated-vm/demo.sh --tracee  [--obj <.o>]   # behavioral Tracee detector -> tracee-verdict.txt
+./isolated-vm/demo.sh --loadtime [--obj <.o>]  # load-time helper-ID monitor -> loadtime-verdict.txt
+KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' \
+  ./isolated-vm/demo.sh --deed-smoke          # deed-driver smoke on the kernel-config axis -> DEED_SMOKE_OK
 ./isolated-vm/demo.sh --all                    # smoke -> bpftool -> tracee on the benign object,
                                                # then regenerates the benign section of
                                                # results/live-rootkit-testbed.md
@@ -94,6 +97,13 @@ Default object is the benign `benign/watched-helpers/write-user/write-user-test`
 - **Tracee verdict:** `SIGNATURE_TRIPPED yes|no`, `POSITIVE_CONTROL` (a module load that must trip
   `kernel_module_loading`, proving the detector can fire), `BASELINE_NOISE` (signatures firing on
   the stock kernel at rest, subtracted). Fails loudly if Tracee is unarmed or crashes.
+- **`--deed-smoke` (deed-driver + kernel-config axis):** boots the guest with `KERNEL_CMDLINE`
+  provisioned into the bootloader — the *kernel-config axis*: where a technique needs more than the
+  stock boot, the harness changes the guest, never the fixture — asserts the staged cmdline is
+  present in `/proc/cmdline`, then runs the deed-driver on the trivial `deed/manifests/smoke.manifest.json`
+  (a loadable tracepoint probe). Success ends `AXIS_CMDLINE: present`, `DEED_VERIFIED: yes`,
+  `DEED_SMOKE_OK`; the verdict file is `.cache/deed-smoke-out/out/smoke-verdict.txt`. `KERNEL_CMDLINE`
+  is required (the mode exists to test an axis; without it the run exits 64).
 
 ## Expected output
 
@@ -317,10 +327,12 @@ every verdict row backed by a real boot: a **deed boot** (the manifest's trigger
 ```sh
 ./isolated-vm/runtime-matrix.sh                      # all 82 fixtures, all detectors (hours of boots)
 ./isolated-vm/runtime-matrix.sh --pilot             # one fixture per family first (the recommended gate)
-./isolated-vm/runtime-matrix.sh --detector tracee   # one detector stream
+./isolated-vm/runtime-matrix.sh --detector tracee   # one detector stream (bpftool | loadtime | tracee | deed;
+                                                     #   default all, in order: deed -> bpftool -> loadtime -> tracee)
 ./isolated-vm/runtime-matrix.sh --family read-exfil            # fixtures of one manifest family
 ./isolated-vm/runtime-matrix.sh --fixture read_g4             # one-off pilot run
 ./isolated-vm/runtime-matrix.sh --fixture lsm_deny --kernel-cmdline 'lsm=apparmor,integrity,bpf'
+./isolated-vm/runtime-matrix.sh --fixture read_g4 --force     # re-run a fixture that already has rows
 ./isolated-vm/runtime-matrix.sh --plan             # dry run: print the scope, deed manifests and tracee units
 ./isolated-vm/runtime-matrix.sh --generate         # merge the partial TSVs -> results/runtime-corpus.{tsv,md}
 ```
@@ -340,6 +352,40 @@ every verdict row backed by a real boot: a **deed boot** (the manifest's trigger
   with `expected-cmdline` staged, the guest asserts `/proc/cmdline` contains it (exit 5 otherwise) —
   the same data-driven assert as `deed/run-deed.sh`.
 - Boot logs and per-run guest verdict files: `isolated-vm/.cache/runtime-matrix/logs/`.
+
+## Deed harness: `deed/deed-driver.c`, manifests, `deed/run-deed.sh`
+
+The matrix's **deed boot** runs a generic manifest-driven driver — harness code, living in `deed/`,
+never in `variants/` (same harness/fixture separation as ever). One driver process loads every object
+a manifest lists, attaches each program per its attach spec, runs the manifest's trigger command,
+then its verify command:
+
+```sh
+# one disposable boot runs every listed manifest sequentially (batch only differing attach hooks)
+KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' \
+  ./isolated-vm/deed/run-deed.sh isolated-vm/deed/manifests/<family>/<fixture>.manifest.json [...]
+```
+
+- **Driver verdict contract** (final stdout line, mirrored to stderr):
+  `DEED_VERIFIED: yes` (exit 0 — attach ok, trigger ran, the verify command's stdout contains
+  `DEED_OK`), `DEED_FAILED: <reason>` (exit 4 — loaded and attached, but the deed effect was not
+  verified), `DEED_DRIVER_ERROR: <reason>` (exit 2 — manifest invalid, or a load/attach failure;
+  this is what a **recorded load wall** looks like). `run-deed.sh` exit 3 means the kernel-config
+  axis assert failed. Per-manifest verdict files: `.cache/deed-run/out/deed-<name>-verdict.txt`.
+- **Manifest conventions** (schema: `deed/manifest.schema.json`): `objects[].path` is a
+  **basename** (`<fixture>.bpf.o`), resolved against the manifest's own directory — the runner
+  finds the source as the unique `variants/**/<fixture>.bpf.c`, builds it in Docker under the
+  corpus compile contract, and stages the object beside the manifest's copy. `attach` specs name
+  the program plus its symbol/tracepoint/category (never two specs at the same hook in one
+  manifest — schema validation rejects it before any object is opened). `trigger`/`verify`
+  commands run through `/bin/sh -c` as root with the manifest's `env` map set on top of the
+  inherited environment; family trigger scripts are referenced by their in-guest absolute path
+  `/root/deed/triggers/<name>.sh`, and canary values (plant paths and contents, `comm` canaries,
+  fixed buffer addresses) ride that `env` map.
+- **Kernel-config axis:** `KERNEL_CMDLINE` (or `--kernel-cmdline` on `runtime-matrix.sh`) is
+  staged into the data ISO as `expected-cmdline`; the guest asserts `/proc/cmdline` contains it
+  and fails the boot otherwise — the same data-driven assert as `--deed-smoke`, and the recorded
+  axis for `lsm_deny` is `lsm=apparmor,integrity,bpf` (BPF-LSM is off on the stock boot).
 
 ## Full workflow at a glance
 
