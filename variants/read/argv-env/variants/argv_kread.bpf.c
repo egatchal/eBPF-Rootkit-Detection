@@ -18,7 +18,7 @@
  * DEED (manifest isolated-vm/deed/manifests/read-argv-env/argv_kread.manifest.json):
  * trigger /root/deed/triggers/argv-env.sh base — the worker execve()s the canary
  * binary. Verified: the .data stash shows the id bytes 3b (=59) (argv-env.sh
- * verify-frame).
+ * verify-kread).
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c argv_kread.bpf.c -o argv_kread.bpf.o */
 #include "vmlinux-local.h"

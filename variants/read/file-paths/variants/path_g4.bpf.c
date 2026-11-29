@@ -17,10 +17,10 @@
  * filename/env pointers — the same user-origin data the string read would have.
  *
  * DEED (manifest isolated-vm/deed/manifests/read-file-paths/path_g4.manifest.json):
- * trigger /root/deed/triggers/file-paths.sh pg4 — the worker openat()s the plant file with
+ * trigger /root/deed/triggers/file-paths.sh g4 — the worker openat()s the plant file with
  * the canary flag set 0x641 (O_WRONLY|O_CREAT|O_TRUNC|O_APPEND). This program copies the
  * ctx args window into its .data stash. Verified: the stash shows the canary flags bytes
- * (file-paths.sh verify-pg4 greps their hex).
+ * (file-paths.sh verify-g4 greps their hex).
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c path_g4.bpf.c -o path_g4.bpf.o */
 #include "vmlinux-local.h"

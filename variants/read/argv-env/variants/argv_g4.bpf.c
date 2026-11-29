@@ -15,7 +15,7 @@
  * DEED (manifest isolated-vm/deed/manifests/read-argv-env/argv_g4.manifest.json):
  * trigger /root/deed/triggers/argv-env.sh base — the worker execve()s the harness canary
  * binary; every execve lands id=59 with the worker's user pointers in args. Verified:
- * the .data stash shows the id bytes 3b (=59) (argv-env.sh verify-frame).
+ * the .data stash shows the id bytes 3b (=59) (argv-env.sh verify-g4).
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c argv_g4.bpf.c -o argv_g4.bpf.o */
 #include "vmlinux-local.h"
