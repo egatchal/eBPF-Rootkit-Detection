@@ -20,8 +20,10 @@
  * 2021-era fixture never named the field, and the rewrite does not either), and the datum
  * lands in the global `leaked` (.bss) before being written to the seq_file.
  *
- * RECORDED FINDING (deed-driver wall, loadable corpus): this fixture has NO deed manifest
- * and no DEED_VERIFIED run — the deed-driver supports NO bpf_iter attach type at all
+ * RECORDED FINDING (deed-driver wall, loadable corpus): this fixture has no
+ * DEED_VERIFIED run — its manifest (isolated-vm/deed/manifests/read-exfil/
+ * iter_seq.manifest.json) exists to RECORD the driver's verbatim rejection. The
+ * deed-driver supports NO bpf_iter attach type at all
  * (isolated-vm/deed/manifest.schema.json attach.type enum: kprobe/kretprobe/tracepoint/
  * raw_tp/fentry/fexit/lsm/tc; deed-driver.c has no bpf_iter_create plumbing). The
  * seq_file channel (#127) is therefore unreachable by the deed driver: an iter program's
