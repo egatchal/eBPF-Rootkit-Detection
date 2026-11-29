@@ -39,7 +39,9 @@
  *
  * Batch rule (spec: never two programs at the same hook in one boot): manifest
  * VALIDATION — which runs before any object is opened, so it needs no kernel —
- * rejects two attach specs with the same (type, symbol-or-category) key.
+ * rejects two attach specs with the same (type, hook operand) key — the
+ * symbol/name a probe-like type attaches on, the category for tracepoint
+ * and iter, the program name for perf_event (see hook_key).
  *
  * --max-attach-ms <ms> (default 5000): per-attach retry budget; a failing
  * attach (e.g. a symbol not reachable yet) is retried every 100 ms until the
@@ -701,7 +703,9 @@ static int key_allowed(const char *key, const char *const *allowed, size_t n)
 	return 0;
 }
 
-/* Batch-rule key: (type, symbol-or-category). */
+/* Batch-rule key: (type, hook operand) — the symbol/name a probe-like type
+ * attaches on, the category for tracepoint and iter, the program name for
+ * perf_event. */
 static void hook_key(const struct attach_spec *s, char *buf, size_t n)
 {
 	switch (s->type) {
@@ -892,7 +896,7 @@ static int load_manifest_model(struct jval *root, struct manifest *m_out)
 		}
 	}
 
-	/* batch rule: never two programs at the same (type, symbol-or-category) hook
+	/* batch rule: never two programs at the same (type, hook operand) hook
 	 * in one manifest (= one boot). Pure validation: no kernel involved. */
 	{
 		size_t oi, aj, oi2, aj2;
@@ -909,7 +913,7 @@ static int load_manifest_model(struct jval *root, struct manifest *m_out)
 							return fail("manifest invalid: duplicate attach hook '%s' "
 							            "(objects[%zu].attach[%zu] program '%s' vs "
 							            "objects[%zu].attach[%zu] program '%s'): batch rule — "
-							            "never two programs at the same (type, symbol-or-category) "
+							            "never two programs at the same (type, hook operand) "
 							            "hook in one boot",
 							            k1, oi, aj, m.objects[oi].attach[aj].program,
 							            oi2, aj2, m.objects[oi2].attach[aj2].program);
@@ -1022,9 +1026,16 @@ static int g_nextra;
 
 static void keep_link(struct bpf_link *ln)
 {
-	if (g_nextra < (int)(sizeof g_extra_links / sizeof g_extra_links[0]))
+	if (g_nextra < (int)(sizeof g_extra_links / sizeof g_extra_links[0])) {
 		g_extra_links[g_nextra++] = ln;
-	/* past capacity: the fd stays open past exit anyway; nothing to do */
+	} else {
+		/* past capacity: the fd stays open past exit anyway, but say so —
+		 * a silently dropped link means an unsampled CPU, a harness reason
+		 * for a DEED_FAILED, not a measured one */
+		fprintf(stderr, "deed-driver: extra-link capacity (%zu) exhausted; "
+		        "perf_event link dropped (its fd stays open past exit)\n",
+		        sizeof g_extra_links / sizeof g_extra_links[0]);
+	}
 }
 
 static struct bpf_link *attach_perf_event(struct bpf_program *prog,
@@ -1056,8 +1067,14 @@ static struct bpf_link *attach_perf_event(struct bpf_program *prog,
 	ncpu = sysconf(_SC_NPROCESSORS_ONLN);
 	if (ncpu < 1)
 		ncpu = 1;
-	if (ncpu > (long)(sizeof g_extra_links / sizeof g_extra_links[0]))
+	if (ncpu > (long)(sizeof g_extra_links / sizeof g_extra_links[0])) {
+		fprintf(stderr, "deed-driver: %ld online CPUs exceed the carrier "
+		        "capacity %zu; CPUs %zu..%ld get no cpu-clock carrier event "
+		        "(the deed may fail to sample them)\n",
+		        ncpu, sizeof g_extra_links / sizeof g_extra_links[0],
+		        sizeof g_extra_links / sizeof g_extra_links[0], ncpu - 1);
 		ncpu = sizeof g_extra_links / sizeof g_extra_links[0];
+	}
 
 	for (cpu = 0; cpu < (int)ncpu; cpu++) {
 		int pfd = (int)syscall(SYS_perf_event_open, &attr, -1, cpu, -1, 0);

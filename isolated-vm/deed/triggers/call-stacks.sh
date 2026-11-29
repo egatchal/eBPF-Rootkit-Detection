@@ -196,23 +196,75 @@ verify-manual)
   echo "DEED schedworker bytes not in stack_manual stash"; exit 1
   ;;
 verify-stackid)
-  # stack_stackid: the fixture's BPF_MAP_TYPE_STACK_TRACE map (name "stackmap") must
-  # hold a stashed kernel stack. Dumped by NAME (bpftool resolves it; the tracee
-  # co-residency never floods this dump). The in-guest bpftool (7.4) dumps stack-trace
-  # maps as raw key:/value: HEX-BYTE blocks, not [0x...] frame lines, so the check
-  # walks the value blocks for a nonzero byte (kernel frames are 0xffffffff8...).
-  { bpftool map show; bpftool prog show; } >"$diag/call-stacks-stackid-diag.txt" 2>&1
-  out="$(bpftool map dump name stackmap 2>&1)"; echo "$out" >>"$diag/call-stacks-stackid-diag.txt"
-  nval=$(printf '%s\n' "$out" | grep -c '^value:')
-  if [ "$nval" -gt 0 ] && printf '%s\n' "$out" | awk '
-        /^value:/ { inv = 1; next }
-        /^key:/   { inv = 0; next }
-        inv && /[1-9a-f]/ { nz = 1; exit }
-        END { exit nz ? 0 : 1 }
-      '; then
-    echo "DEED_OK stackmap holds $nval captured kernel stack(s) (nonzero frames in the stack-trace dump)"; exit 0
-  fi
-  echo "DEED stackmap dump has no stashed stack (entries: $nval)"; exit 1
+  # stack_stackid: the fixture's BPF_MAP_TYPE_STACK_TRACE map must hold a stashed
+  # kernel stack, and the dump must be attributed to the DEED's own map: a tracee
+  # boot stages a second, pinned-but-unattached stack_trace map also named
+  # "stackmap", so dumping by NAME could pass the verify without the deed's
+  # carrier ever sampling. The deed program is the ATTACHED one (its perf-event
+  # carrier links in `bpftool link show` point at it); its map_ids name the map
+  # #27 stashed into. Attribution in JSON mode (bpftool -j: listing queries emit
+  # arrays; a single-item 'show id N' query emits a BARE OBJECT — js() normalizes
+  # both); the dump is read in PLAIN mode because the 7.4 plain stack-trace dump
+  # (raw key:/value: hex-byte blocks, not [0x...] frame lines) is the observed
+  # format. Every decision is logged into the diag file.
+  { bpftool map show; bpftool prog show; bpftool link show; } >"$diag/call-stacks-stackid-diag.txt" 2>&1
+  python3 - "$diag/call-stacks-stackid-diag.txt" <<'PY'
+import json, subprocess, sys
+diag = sys.argv[1]
+def log(msg):
+    with open(diag, "a") as f:
+        f.write("verify-stackid: %s\n" % msg)
+def js(*args):
+    """bpftool JSON normalized to a list (or None): listing queries emit an
+    array, single-item 'show id N' queries a bare object."""
+    try:
+        r = json.loads(subprocess.run(args, capture_output=True, text=True).stdout)
+    except Exception:
+        return None
+    return [r] if isinstance(r, dict) else r
+links = js("bpftool", "-j", "link", "show")
+linked = {l.get("prog_id") for l in links or [] if isinstance(l, dict)}
+log("linked prog ids: %s" % sorted(x for x in linked if x is not None))
+prog = next((p for p in js("bpftool", "-j", "prog", "show") or []
+             if isinstance(p, dict) and p.get("name") == "stack_stackid"
+             and p.get("id") in linked), None)
+if prog is None:
+    log("no ATTACHED stack_stackid program (carrier link missing)")
+    print("DEED no attached stack_stackid program found (see diag)")
+    raise SystemExit(1)
+for mid in prog.get("map_ids") or []:
+    m = js("bpftool", "-j", "map", "show", "id", str(mid))
+    mtype = m[0].get("type") if m and isinstance(m[0], dict) else None
+    log("prog %s map %s type %s" % (prog.get("id"), mid, mtype))
+    if mtype != "stack_trace":
+        continue
+    dump = subprocess.run(["bpftool", "map", "dump", "id", str(mid)],
+                          capture_output=True, text=True).stdout
+    with open(diag, "a") as f:
+        f.write(dump)
+    # plain 7.4 stack-trace dump: raw 'key:'/'value:' hex-byte blocks; a stack
+    # is stashed iff some value block holds a nonzero byte (kernel frames are
+    # 0xffffffff8...). 'Found N elements' closes the last block explicitly.
+    inv = False
+    for line in dump.splitlines():
+        s = line.strip()
+        if s.startswith("value:"):
+            inv = True
+            continue
+        if s.startswith("key:") or s.startswith("Found "):
+            inv = False
+            continue
+        if inv:
+            toks = [t for t in s.split()
+                    if len(t) == 2 and all(c in "0123456789abcdef" for c in t)]
+            if any(t != "00" for t in toks):
+                print("DEED_OK stackmap (map id %s, the attached program's own) "
+                      "holds a captured kernel stack (nonzero frames)" % mid)
+                raise SystemExit(0)
+print("DEED the attached stack_stackid program's stack-trace map has no stashed stack")
+raise SystemExit(1)
+PY
+  exit $?
   ;;
 verify-btfseq)
   # read_stack_btf_seq: the seq output drained by the btfseq trigger must carry what

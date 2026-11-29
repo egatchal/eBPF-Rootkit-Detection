@@ -5,7 +5,7 @@ Measured 2026-11-29 (Task 11, `loadable-corpus` branch). The 82-fixture evasion 
 guest (kernel 6.8.0-147-generic) with their manifest's *deed* -- trigger + verify via
 the deed-driver -- proven in-guest (Tasks 4-10, plus the driver-iter-perf-attach
 follow-up that taught the driver perf_event + iter attaches), 17 are recorded walls
-(the record is the finding, never a silent skip), and the two manifest-less demos get
+(the record is the finding, never a silent skip), and the 2 manifest-less demos get
 load-only rows.
 This doc runs the corpus through the three **runtime** detectors that
 `cross-detector.md` had to leave as unmeasured (the static-scan verdicts there
