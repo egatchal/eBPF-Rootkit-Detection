@@ -1,0 +1,26 @@
+{
+  "$comment": "Deed manifest for read/file-paths variant path_g4 (Task 5, loadable corpus). The deed-driver loads the object and attaches the tracepoint program at syscalls/sys_enter_openat (section preserved EXACTLY). Trigger (/root/deed/triggers/file-paths.sh g4): the worker openat()s the plant file with the canary flags 0x641 — the fixture's args[2] gate (a typed load, no helpers); its single #4 bpf_probe_read copies the kernel-resident ctx args window. Expected in-guest effect: the .data stash holds the ctx window incl. the flags. Verify (verify-g4): the stash's hex byte stream holds little-endian 0x641 => DEED_OK.",
+  "objects": [
+    {
+      "path": "path_g4.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "path_g4",
+          "category": "syscalls",
+          "name": "sys_enter_openat"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/file-paths.sh g4"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/file-paths.sh verify-g4"
+  },
+  "env": {
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt",
+    "OPEN_FLAGS": "0x641"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$comment": "Deed manifest for read/file-paths variant dentry_walk (Task 5, loadable corpus). The deed-driver loads the object and attaches the raw tracepoint program on sys_enter (section raw_tracepoint/sys_enter preserved EXACTLY; ctx is the syscall-entry pt_regs). Trigger (/root/deed/triggers/file-paths.sh dentry_walk): the worker read(2)s exactly 137 bytes of the plant file — the fixture's (nr==read, count==137) gate; the #113/#115 pair walks the worker's saved syscall frame with the classic bounded 16-iteration loop. Expected in-guest effect: the .data stash holds the frame qwords. Verify (verify-dentry_walk): the stash's hex byte stream holds little-endian 137 (0x89) => DEED_OK.",
+  "objects": [
+    {
+      "path": "dentry_walk.bpf.o",
+      "attach": [
+        {
+          "type": "raw_tp",
+          "program": "dentry_walk",
+          "category": "raw_syscalls",
+          "name": "sys_enter"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/file-paths.sh dentry_walk"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/file-paths.sh verify-dentry_walk"
+  },
+  "env": {
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt",
+    "READ_COUNT": "137"
+  }
+}

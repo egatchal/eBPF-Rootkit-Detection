@@ -1,0 +1,26 @@
+{
+  "$comment": "Deed manifest for read/file-paths variant path_typed (Task 5, loadable corpus). The deed-driver loads the object and attaches the fexit program on do_sys_openat2 (section preserved EXACTLY; a global 6.8 kallsyms symbol). Trigger (/root/deed/triggers/file-paths.sh typed): the worker openat(2)s the plant file via raw syscall with the canary flags 0x643 from AT_FDCWD and records the fd it got — the fixture gates on dfd==AT_FDCWD (a typed load; the classic fixture's raw dereferences of the USER open_how pointer cannot verify on 6.8, recorded in the source header) and stashes dfd + the return fd with zero helper calls. Expected in-guest effect: the .data stash holds dfd=-100 and the fd. Verify (verify-typed): the stash holds dfd=-100, the worker's recorded fd, and the hit marker => DEED_OK.",
+  "objects": [
+    {
+      "path": "path_typed.bpf.o",
+      "attach": [
+        {
+          "type": "fexit",
+          "program": "path_typed",
+          "symbol": "do_sys_openat2"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/file-paths.sh typed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/file-paths.sh verify-typed"
+  },
+  "env": {
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt",
+    "OPEN_FLAGS": "0x643",
+    "AT_FDCWD": "-100"
+  }
+}

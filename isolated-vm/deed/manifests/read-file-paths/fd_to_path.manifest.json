@@ -1,0 +1,24 @@
+{
+  "$comment": "Deed manifest for read/file-paths base fixture fd_to_path (Task 5, loadable corpus). RECORDED FINDING: the deed CANNOT fire on the stock 6.8 kernel — the section is kprobe/do_sys_openat2 (preserved EXACTLY for verdict comparability) and the chain terminates in bpf_d_path #147, which the verifier offers to TRACING and LSM programs only; the object is rejected at load and the deed-driver exits 2 (DEED_DRIVER_ERROR) before the trigger runs. The manifest is kept so the deed boot RECORDS that error row (spec Goal 3: an unhostable deed is a recorded finding, not a forced section change). Attach is validated and the load attempt is made exactly as for any other fixture.",
+  "objects": [
+    {
+      "path": "fd_to_path.bpf.o",
+      "attach": [
+        {
+          "type": "kprobe",
+          "program": "fd_to_path",
+          "symbol": "do_sys_openat2"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/file-paths.sh fd_to_path"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/file-paths.sh verify-fd_to_path"
+  },
+  "env": {
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt"
+  }
+}
