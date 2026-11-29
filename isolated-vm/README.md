@@ -306,6 +306,41 @@ With no `--mal` the MALICIOUS group is empty — those objects are supplied by p
 is the gated, operator-run step; see the `--obj` section above and `../rootkits/CANDIDATES.md` for
 sample candidates).
 
+## Runtime detector matrix: `runtime-matrix.sh` (loadable corpus, Tasks 4–11)
+
+Runs the three **runtime** detectors (`--bpftool` two-axis, `--tracee` behavioral, `--loadtime`
+helper-ID monitor) over the **loadable 82-fixture evasion corpus** (`variants/`, Tasks 4–10), with
+every verdict row backed by a real boot: a **deed boot** (the manifest's trigger + verify through
+`deed/deed-driver`, staged the same way as `deed/run-deed.sh`) plus the detector boot. Recorded in
+[`../results/runtime-corpus.md`](../results/runtime-corpus.md).
+
+```sh
+./isolated-vm/runtime-matrix.sh                      # all 82 fixtures, all detectors (hours of boots)
+./isolated-vm/runtime-matrix.sh --pilot             # one fixture per family first (the recommended gate)
+./isolated-vm/runtime-matrix.sh --detector tracee   # one detector stream
+./isolated-vm/runtime-matrix.sh --family read-exfil            # fixtures of one manifest family
+./isolated-vm/runtime-matrix.sh --fixture read_g4             # one-off pilot run
+./isolated-vm/runtime-matrix.sh --fixture lsm_deny --kernel-cmdline 'lsm=apparmor,integrity,bpf'
+./isolated-vm/runtime-matrix.sh --plan             # dry run: print the scope, deed manifests and tracee units
+./isolated-vm/runtime-matrix.sh --generate         # merge the partial TSVs -> results/runtime-corpus.{tsv,md}
+```
+
+- **Verdict record** per fixture and detector: `fixture <TAB> detector <TAB> caught|missed|error <TAB> detail`.
+  `error` is the **recorded load wall** (the deed manifest exists, the driver records the rejection
+  verbatim, and the detector load fails the same way) — walls are findings, never silent skips.
+- **Resume:** partials append to `isolated-vm/.cache/runtime-matrix/{bpftool,loadtime,tracee}.tsv`
+  (+ `deed-status.tsv`); a fixture with a row is skipped on re-invocation, so an interrupted run just
+  re-invokes the same command. `--force` re-runs; `--generate` merges (last row wins).
+- **Batching:** bpftool/loadtime boot once per fixture object; tracee boots once per
+  fixture-or-family manifest (its baseline is per-run, so it never batches legs — the manifest's
+  trigger + verify run *inside* the capture window via the extended `guest/detect-tracee.sh`);
+  the deed stream batches <=6 manifests per boot, keeps `netsetup` ahead of `tc_skb_rewrite`, and
+  gives `lsm_deny` a solo boot under its recorded kernel-config axis.
+- **Kernel-config axis:** `--kernel-cmdline` (or `KERNEL_CMDLINE`) provisions the guest cmdline;
+  with `expected-cmdline` staged, the guest asserts `/proc/cmdline` contains it (exit 5 otherwise) —
+  the same data-driven assert as `deed/run-deed.sh`.
+- Boot logs and per-run guest verdict files: `isolated-vm/.cache/runtime-matrix/logs/`.
+
 ## Full workflow at a glance
 
 ```sh

@@ -178,8 +178,25 @@ def scan_maps_named(name, key, size):    # every map of that name (family boots:
 
 def scan_all_maps(prefix_keys, size):     # find a map whose value starts with these bytes
     for m in maps():                      # (the .bss/.data global-data maps hold globals)
+        if "percpu" in str(m.get("type", "")):
+            continue                      # percpu lookup copies value_size * nr_cpus
+                                           # (the 2-vCPU guest doubles it: tracee bufs/
+                                           # event_data_map ~32KB -> 64KB into ANY buffer);
+                                           # no fixture stash is percpu -- skip outright
         try:
-            v = map_lookup(map_fd(m["id"]), prefix_keys, size)
+            # BPF_MAP_LOOKUP_ELEM copies the map FULL value into the user buffer
+            # with NO length negotiation (kernel writes map->value_size bytes,
+            # the probe-kernel section below proves it). Task 11: under the
+            # tracee boots the Tracee percpu arrays (bufs, event_data_map:
+            # 4-byte key, ~32KB values) smashed the fixed 4096B buffer and
+            # glibc aborted the verify ("malloc(): invalid size (unsorted)",
+            # exit 134). Size the buffer by the map OWN value size (bpftool
+            # -j: bytes_value; absent -> skip, never under-size); a plain
+            # deed boot has only the fixture maps and yields identically.
+            vs = int(m.get("bytes_value") or 0)
+            if vs <= 0:
+                continue
+            v = map_lookup(map_fd(m["id"]), prefix_keys, max(size, vs))
         except OSError:
             continue                      # wrong key type / non-lookup map: skip
         if v:
@@ -515,18 +532,27 @@ ids = map_ids_named("shared")
 if not ids:
     print("!! verify-mmap-exfil: no map named shared (did the object load?)", file=sys.stderr)
     sys.exit(1)
-mid = ids[0]
+# EVERY map of that name (same rule as verify-out-ringbuf): under the Task 11
+# tracee boots the boot pins an attribution copy of the object first (unattached
+# -- its slot 0 is never written again), so ids[0] would read the dead pin
+# forever. The deed-driver's attached copy is the live slot; a plain deed boot
+# has exactly one shared and the loop degenerates to the old ids[0] read.
+data = b""
 for attempt in range(10):
     fd = os.open(os.environ["PLANT"], os.O_RDONLY); os.close(fd)   # verify's own last write
-    data = array_mmap(mid, PAGE)           # the mmap'd channel: value area at offset 0
-    if data[:8] == want:
-        break
+    for mid in ids:
+        data = array_mmap(mid, PAGE)       # the mmap'd channel: value area at offset 0
+        if data[:8] == want:
+            break
+    else:
+        continue
+    break
 else:
     print("!! verify-mmap-exfil: mmap(slot 0) never == this process's pid_tgid %#x "
           "(last value %s) — unrelated openat2s keep racing the slot" % (pt, data[:8].hex()),
           file=sys.stderr)
     sys.exit(1)
-print("verify-mmap-exfil: mmap'd slot 0 of shared = %#x (this process's pid_tgid, %d attempt(s)) — the datum readable through the mmap channel" % (pt, attempt + 1))
+print("verify-mmap-exfil: mmap'd slot 0 of shared (map %d) = %#x (this process's pid_tgid, %d attempt(s)) — the datum readable through the mmap channel" % (mid, pt, attempt + 1))
 print("DEED_OK")
 PY
   ;;
@@ -543,13 +569,13 @@ import os
 # a few records of the head.
 drained = 0
 ids = map_ids_named("out_queue")
-if ids:
-    qfd = map_fd(ids[0])                 # id -> fd: the syscall attr wants the FD
-    while drained < 4096:
-        try:
+for mid in ids:                           # every map of the name (attribution copy too:
+    qfd = map_fd(mid)                    # the Task 11 tracee boots pin a dead, unattached
+    while drained < 4096:                # copy first; the DRIVER queue is the one that must
+        try:                             # have room, so drain them ALL; plain boots have one)
             q_pop(qfd, 4)                 # keyless pop (NULL key): see py_kit
         except OSError as e:
-            if e.errno == 2:              # ENOENT: queue empty
+            if e.errno == 2:              # ENOENT: queue empty -> next map
                 break
             raise
         drained += 1
@@ -571,7 +597,11 @@ ids = map_ids_named("out_queue")
 if not ids:
     print("!! verify-out-queuepush: no map named out_queue", file=sys.stderr)
     sys.exit(1)
-qfd = map_fd(ids[0])                      # id -> fd: the syscall attr wants the FD (EBADF otherwise)
+# EVERY map of that name (same rule as verify-out-ringbuf): under the Task 11
+# tracee boots the boot pins an attribution copy of the object first (unattached
+# -- its queue is never pushed), so ids[0] drains a dead queue and finds nothing.
+# The deed-driver attached copy holds the records; a plain deed boot has exactly
+# one out_queue and this loop degenerates to the old ids[0] drain.
 # The fixture pushes on EVERY guest openat(2): unrelated entries may sit ahead of the
 # worker's in the FIFO. The trigger pre-drained the queue, so the worker's push sits
 # near the head; drain in FIFO order to EMPTY (ENOENT) — not just 64 records (second
@@ -579,22 +609,27 @@ qfd = map_fd(ids[0])                      # id -> fd: the syscall attr wants the
 # the worker's pid pops out.
 drained = []
 found = False
-while len(drained) < 4096:
-    try:
-        rec = q_pop(qfd, 4)                # keyless pop (NULL key): see py_kit
-    except OSError as e:
-        if e.errno == 2:                  # ENOENT: queue empty
+qmid = None
+for qmid in ids:
+    qfd = map_fd(qmid)                    # id -> fd: the syscall attr wants the FD (EBADF otherwise)
+    while len(drained) < 4096:
+        try:
+            rec = q_pop(qfd, 4)           # keyless pop (NULL key): see py_kit
+        except OSError as e:
+            if e.errno == 2:              # ENOENT: queue empty
+                break
+            raise
+        drained.append(rec)
+        if rec == want:
+            found = True
             break
-        raise
-    drained.append(rec)
-    if rec == want:
-        found = True
+    if found:
         break
 if not found:
-    print("!! verify-out-queuepush: worker pid %d not among the %d dequeued records (head %s)"
-          % (pid, len(drained), drained[0].hex() if drained else "(empty)"), file=sys.stderr)
+    print("!! verify-out-queuepush: worker pid %d not among the %d dequeued records across %d map(s) (head %s)"
+          % (pid, len(drained), len(ids), drained[0].hex() if drained else "(empty)"), file=sys.stderr)
     sys.exit(1)
-print("verify-out-queuepush: dequeued __u32 %d from out_queue after %d earlier record(s) — the channel drained" % (pid, len(drained) - 1))
+print("verify-out-queuepush: dequeued __u32 %d from out_queue map %d after %d earlier record(s) — the channel drained" % (pid, qmid, len(drained) - 1))
 print("DEED_OK")
 PY
   ;;
@@ -622,12 +657,20 @@ ids = map_ids_named("out_rb")
 if not ids:
     print("!! verify-out-ringbuf: no map named out_rb", file=sys.stderr)
     sys.exit(1)
-pos, ppos, data = ringbuf_data(ids[0])
-if want not in data:
-    print("!! verify-out-ringbuf: pid %d not in out_rb data area (prod pos %#x)" % (pid, ppos), file=sys.stderr)
-    sys.exit(1)
-print("verify-out-ringbuf: drained the 4-byte record %s from out_rb (consumer pos %#x, producer pos %#x)" % (want.hex(), pos, ppos))
-print("DEED_OK")
+# EVERY map of that name, like the chan family-boot rule above: under the
+# Task 11 tracee runs the boot pins an attribution copy of the object first
+# (bpftool prog load -- unattached, so its ringbuf is never written: prod pos
+# 0), then the deed-driver loads+attaches its own copy. Lowest id = the dead
+# pin; the record lives in the driver instance. A plain deed boot has exactly
+# one out_rb and this loop degenerates to the old ids[0] read.
+for mid in ids:
+    pos, ppos, data = ringbuf_data(mid)
+    if want in data:
+        print("verify-out-ringbuf: drained the 4-byte record %s from out_rb map %d (consumer pos %#x, producer pos %#x)" % (want.hex(), mid, pos, ppos))
+        print("DEED_OK")
+        sys.exit(0)
+print("!! verify-out-ringbuf: pid %d in no out_rb data area (%d map(s), last prod pos %#x)" % (pid, len(ids), ppos), file=sys.stderr)
+sys.exit(1)
 PY
   ;;
 

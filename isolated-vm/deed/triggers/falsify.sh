@@ -64,6 +64,22 @@ export PLANT RECEIVED CANARY SENTINEL FIXED_BUF_ADDR PIN_JT PIN_PL PIN_RB PIN_CH
 
 need_py() { command -v python3 >/dev/null 2>&1 || { echo "!! python3 not in guest (needed for: $1)" >&2; exit 1; }; }
 
+# Task 11 (tracee boots): the boot pins an attribution copy of the fixture
+# object first (bpftool prog load -- unattached), so TWO maps answer to the
+# same name and `bpftool map pin name X` dies with "several maps match this
+# handle". The deed-driver loads+attaches its own copy AFTER that, so the
+# HIGHEST id is the live, attached instance -- pin that one by id. A plain
+# deed boot has exactly one map of the name; max() is that map (no change).
+map_pin_live() {  # map_pin_live <map-name> <pin-path>
+  local mid
+  mid=$(bpftool -j map show 2>/dev/null | python3 -c '
+import json, sys
+ids = [m["id"] for m in json.load(sys.stdin) if m.get("name") == sys.argv[1]]
+sys.exit(1) if not ids else print(max(ids))' "$1") \
+    || { echo "!! no map named '$1' (not driver-loaded?)" >&2; exit 1; }
+  bpftool map pin id "$mid" "$2"
+}
+
 # ---- shared python: raw bpf() helpers ---------------------------------------
 bpf_py='
 import ctypes, os, sys
@@ -193,7 +209,7 @@ worker-channel)
   need_py worker-channel
   # pin the driver-loaded channel map so the worker can bpf_obj_get it
   rm -f "$PIN_CH"
-  bpftool map pin name channel "$PIN_CH"
+  map_pin_live channel "$PIN_CH"
   python3 - <<PY
 $bpf_py
 import mmap as mm, os, sys
@@ -238,7 +254,7 @@ plumb-tailcall)
   # program fd into slot 0 via raw bpf(BPF_MAP_UPDATE_ELEM).
   need_py plumb-tailcall
   rm -f "$PIN_JT" "$PIN_PL"
-  bpftool map pin name jump_table "$PIN_JT"
+  map_pin_live jump_table "$PIN_JT"
   bpftool prog load falsify_payload.bpf.o "$PIN_PL"
   python3 - <<PY
 $bpf_py
@@ -255,7 +271,7 @@ drain-ringbuf)
   # mapped) data area, then scan the records for the falsified canary.
   need_py drain-ringbuf
   rm -f "$PIN_RB"
-  bpftool map pin name ringbuf_map "$PIN_RB"
+  map_pin_live ringbuf_map "$PIN_RB"
   python3 - <<PY
 $bpf_py
 import mmap as mm, os, struct, sys, time

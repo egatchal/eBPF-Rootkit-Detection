@@ -18,6 +18,13 @@ differ. Files stay where they are on disk — this is the map, not a move.
 under full D3 · `M✗` missed and unreachable by any helper rule (typed-load / distribution).
 Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf`=kfunc-cap.
 
+> **Addendum (2026-11-28, `loadable-corpus` branch):** the corpus is now **loadable** — every fixture
+> builds into a CO-RE object that loads in the disposable guest (kernel 6.8.0-147-generic) with its
+> deed trigger + verify proven in-guest, and the three **runtime** detectors (bpftool two-axis,
+> tracee behavioral, loadtime helper-ID monitor) have measured verdicts over all 82 fixtures:
+> [`runtime-corpus.md`](runtime-corpus.md). The runtime ⊘ row of `cross-detector.md` is flipped there.
+> The static verdicts below are unchanged (D2/D3 columns reconciled in the runtime table).
+
 > **Addendum (2026-11-28):** nine fixtures added, each confirmed MISSED at D2 **and full D3**.
 > *Watchlist-is-a-list:* `read/credentials/variants/vpid_task_typed` (**M✗**),
 > `read/exfil/variants/trace_ring_out` (**M**), `read/exfil/variants/snprintf_map_out` (**M**),

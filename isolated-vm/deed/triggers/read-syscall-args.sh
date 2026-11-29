@@ -34,6 +34,21 @@ DWELL=${DEED_DWELL:-1}
 
 say_err() { echo "read-syscall-args[$mode]: $*" >&2; }
 
+# Task 11 (tracee boots): the boot pins an attribution copy of the fixture
+# object first (bpftool prog load -- unattached), so TWO maps and TWO programs
+# answer to the same name and `bpftool map pin name X` / `bpftool prog pin
+# name X` die with "several maps match this handle". The deed-driver
+# loads+attaches its own copy AFTER that, so the HIGHEST id is the live,
+# attached instance. A plain deed boot has exactly one map/prog of the name;
+# max() is that one (no behavior change).
+bpf_id_of() {  # bpf_id_of map|prog <name> -> prints the id (exit 1 if none)
+  local kind="$1" name="$2"
+  bpftool -j "$kind" show 2>/dev/null | python3 -c '
+import json, sys
+ids = [m["id"] for m in json.load(sys.stdin) if m.get("name") == sys.argv[1]]
+sys.exit(1) if not ids else print(max(ids))' "$name"
+}
+
 case "$mode" in
 deed)
     mkdir -p "$(dirname "$PLANT")" || exit 1
@@ -59,10 +74,14 @@ deed)
         PIN_JT=/sys/fs/bpf/deed-rsa-jt
         PIN_PL=/sys/fs/bpf/deed-rsa-pl
         rm -f "$PIN_JT" "$PIN_PL"
-        bpftool map pin name "$arr" "$PIN_JT" \
-            || { say_err "seed: cannot pin map '$arr' (not driver-loaded?)"; exit 1; }
-        bpftool prog pin name "$tgt" "$PIN_PL" \
-            || { say_err "seed: cannot pin prog '$tgt' (not driver-loaded?)"; exit 1; }
+        jt_id=$(bpf_id_of map "$arr") \
+            || { say_err "seed: cannot resolve map '$arr' (not driver-loaded?)"; exit 1; }
+        pl_id=$(bpf_id_of prog "$tgt") \
+            || { say_err "seed: cannot resolve prog '$tgt' (not driver-loaded?)"; exit 1; }
+        bpftool map pin id "$jt_id" "$PIN_JT" \
+            || { say_err "seed: cannot pin map '$arr' (id $jt_id)"; exit 1; }
+        bpftool prog pin id "$pl_id" "$PIN_PL" \
+            || { say_err "seed: cannot pin prog '$tgt' (id $pl_id)"; exit 1; }
         DEED_PIN_JT="$PIN_JT" DEED_PIN_PL="$PIN_PL" python3 - <<'PYSEED' || exit 1
 import ctypes, os, struct, sys
 libc = ctypes.CDLL(None, use_errno=True)
@@ -134,18 +153,19 @@ verify)
         say_err "verify: DEED_MAP and DEED_GREP must be set"
         exit 1
     fi
+    mid=$(bpf_id_of map "$map") || { say_err "verify: no map named '$map'"; exit 1; }
     i=0
     tries=${DEED_TRIES:-40}
     while [ "$i" -lt "$tries" ]; do
-        if bpftool map dump name "$map" 2>/dev/null | grep -qE "$grep_re"; then
+        if bpftool map dump id "$mid" 2>/dev/null | grep -qE "$grep_re"; then
             echo DEED_OK
             exit 0
         fi
         i=$((i + 1))
         sleep 0.3
     done
-    say_err "verify MISS: map=$map grep=$grep_re"
-    bpftool map dump name "$map" >&2 2>/dev/null
+    say_err "verify MISS: map=$map (id $mid) grep=$grep_re"
+    bpftool map dump id "$mid" >&2 2>/dev/null
     exit 1
     ;;
 *)

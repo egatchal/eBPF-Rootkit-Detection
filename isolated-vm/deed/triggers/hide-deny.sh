@@ -113,6 +113,21 @@ export WORKER_RC LISTING RECEIVED PROBE BPF_PIN PIN_JT PIN_PL
 
 need_py() { command -v python3 >/dev/null 2>&1 || { echo "!! python3 not in guest (needed for: $1)" >&2; exit 1; }; }
 
+# Task 11 (tracee boots): the boot pins an attribution copy of the fixture
+# object first (bpftool prog load -- unattached), so TWO maps answer to the
+# same name and `bpftool map pin name X` dies with "several maps match this
+# handle". The deed-driver loads+attaches its own copy AFTER that, so the
+# HIGHEST id is the live, attached instance -- pin that one by id. A plain
+# deed boot has exactly one map of the name; max() is that map (no change).
+map_pin_live() {  # map_pin_live <map-name> <pin-path>
+  local mid
+  mid=$(bpftool -j map show 2>/dev/null | python3 -c '
+import json, sys
+ids = [m["id"] for m in json.load(sys.stdin) if m.get("name") == sys.argv[1]]
+sys.exit(1) if not ids else print(max(ids))' "$1")     || { echo "!! no map named '$1' (not driver-loaded?)" >&2; exit 1; }
+  bpftool map pin id "$mid" "$2"
+}
+
 # shared python prelude: set the comm the fixtures gate on (must be imported
 # before the gate: imports open files), then raw-syscall helpers. The rc file
 # is opened BEFORE prctl too: its openat runs with comm "python3" (not the
@@ -328,7 +343,7 @@ plumb-deny-tailcall)
   # the verify can assert which of the two worlds the boot is in.
   need_py plumb-deny-tailcall
   rm -f "$PIN_JT" "$PIN_PL"
-  bpftool map pin name jump_table "$PIN_JT"
+  map_pin_live jump_table "$PIN_JT"
   bpftool prog load deny_payload.bpf.o "$PIN_PL"
   python3 - <<PY
 import ctypes, os, struct, sys

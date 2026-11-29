@@ -31,17 +31,43 @@ plant="${PLANT_PATH:-/var/tmp/deed_plant_dpath.txt}"
 diag=/var/tmp/out
 mkdir -p "$d" "$diag"
 
-maphex() {  # concatenated hex byte stream of every map. JSON mode (`bpftool -j`) is
-            # load-bearing: the fixture's global-data maps carry BTF (btf_id set), so
-            # plain `bpftool map dump` prints a structured field dump, not hex bytes;
-            # in JSON mode (bpftool v7.4 in-guest) key/value print as ARRAYS of "0x.."
-            # byte strings, so each array element is stripped and concatenated.
-            # Every map is dumped (internal maps are named "<object>.data/.bss",
-            # kernel-truncated, and the shared record map rec_frag_cred is a plain
-            # ARRAY map); the driver runs one manifest per process, so at verify time
-            # the fixture's maps are the only ones this object contributed.
-  python3 <<'PY'
-import json, subprocess
+maphex() {  # concatenated hex byte stream of the fixture's OWN maps (args: name
+            # prefixes; no args = every map, the original behavior). JSON mode
+            # (`bpftool -j`) is load-bearing: the fixture's global-data maps carry
+            # BTF (btf_id set), so plain `bpftool map dump` prints a structured
+            # field dump, not hex bytes; in JSON mode (bpftool v7.4 in-guest)
+            # key/value print as ARRAYS of "0x.." byte strings, so each array
+            # element is stripped and concatenated.
+            # Task 11 fix: in a plain deed boot the driver runs one manifest per
+            # process, so at verify time the fixture's maps are the only ones that
+            # object contributed and an all-maps dump is the same set -- but under
+            # the tracee runs (deed in-window, Task 11) Tracee's ~50 maps coexist:
+            # dumping them is slow, floods the hex past the Linux MAX_ARG_STRLEN
+            # 128KB single-argv limit (E2BIG -> shell exit 126), and searches
+            # Tracee's data for the deed's patterns. Prefix-filtering restores the
+            # stated intent; map names are kernel-truncated (BPF_OBJ_NAME_LEN-1),
+            # so prefixes are truncated to 15 chars too. The shared record map
+            # rec_frag_cred is passed explicitly by verify-frag.
+            # A prefix must ALSO admit the libbpf global-data maps: those are
+            # named "<objname>.data"/".bss"/".rodata" with the OBJECT name
+            # kernel-truncated -- a PREFIX of the fixture name we were handed
+            # (base_cred.bpf.o -> map "base_cre.data"; observed in-guest). Named
+            # maps (rec_frag_cred) match the plain prefix rule; the dot-suffix
+            # rule below covers only the global-data trio, so Tracee's named
+            # maps can never slip in through a short stem.
+  python3 - "$@" <<'PY'
+import json, subprocess, sys
+prefixes = tuple(p[:15] for p in sys.argv[1:] if p)
+SECTS = (".data", ".bss", ".rodata")
+def own_map(name):
+    if not prefixes:
+        return True
+    if str(name).startswith(prefixes):
+        return True
+    for s in SECTS:                     # libbpf global-data map: truncated-objname stem
+        if str(name).endswith(s) and any(str(name)[:-len(s)] and p.startswith(str(name)[:-len(s)]) for p in prefixes):
+            return True
+    return False
 def flat(v):
     if isinstance(v, str):
         yield v.removeprefix("0x")
@@ -55,6 +81,8 @@ try:
 except Exception:
     maps = []
 for m in maps if isinstance(maps, list) else []:
+    if not own_map(m.get("name", "")):
+        continue
     try:
         entries = json.loads(subprocess.run(
             ["bpftool", "-j", "map", "dump", "id", str(m.get("id"))],
@@ -191,7 +219,7 @@ verify-walk)
 verify-frag)
   { bpftool map show; bpftool map dump name rec_frag_cred; } >"$diag/credentials-frag-diag.txt" 2>&1
   want=$(le64 137)
-  hex=$(maphex '')
+  hex=$(maphex frag_cred rec_frag_cred)
   case "$hex" in
   *"$want"*)
     echo "DEED_OK frag_cred stored its fragment: map rec_frag_cred slots 1/2 hold the worker's frame args window (little-endian 137 present)"; exit 0;;
@@ -201,7 +229,7 @@ verify-frag)
   ;;
 verify-kfunc)
   { bpftool map show; bpftool prog show; } >"$diag/credentials-kfunc-diag.txt" 2>&1
-  python3 - "$(maphex)" <<'PY'
+  python3 - "$(maphex kfunc_acquire_read)" <<'PY'
 import sys
 hexstr = sys.argv[1].strip()
 toks = [hexstr[i:i+2] for i in range(0, len(hexstr) - len(hexstr) % 2, 2)]
@@ -236,7 +264,7 @@ verify-nsfrontend)
 verify-vpid)
   comm=$(cat "$d/comm1" 2>/dev/null || echo missing)
   { echo "comm1: $comm"; bpftool map show; bpftool prog show; } >"$diag/credentials-vpid-diag.txt" 2>&1
-  python3 - "$comm" "$(maphex)" <<'PY'
+  python3 - "$comm" "$(maphex vpid_task_typed)" <<'PY'
 import sys
 comm = sys.argv[1].strip().encode()
 hexstr = sys.argv[2].strip()

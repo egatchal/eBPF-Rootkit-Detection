@@ -36,12 +36,28 @@ mkdir -p "$d" "$diag"
 # plain `bpftool map dump` prints a structured FIELD dump (names + decimal scalars),
 # not hex bytes; in JSON mode (bpftool v7.4 in-guest) key/value print as ARRAYS of
 # "0x.." byte strings, so each array element is stripped and concatenated.
-# The fixture's maps are named "<object>.data/.bss" (kernel-truncated), so every map
-# is dumped — the driver runs one manifest per process, so at verify time the
-# fixture's maps are the only ones this object contributed.
+# The fixture's maps are named "<object>.data/.bss" (kernel-truncated). Task 11 fix
+# (same as credentials.sh): args are NAME PREFIXES of the fixture's own maps; no
+# args = every map, the original behavior. Under the tracee runs Tracee's ~50 maps
+# coexist — dumping them floods the hex past the Linux MAX_ARG_STRLEN 128KB single-
+# argv limit (E2BIG -> shell exit 126 at the verify's python3 - "$hex"). Prefixes
+# are kernel-truncated to 15 chars; the libbpf global-data maps ("<objname>.data"/
+# ".bss"/".rodata") carry the truncated OBJECT-name stem, a PREFIX of the fixture
+# name — the dot-suffix rule admits exactly those, never a named Tracee map.
 maphex() {
-  python3 <<'PY'
-import json, subprocess
+  python3 - "$@" <<'PY'
+import json, subprocess, sys
+prefixes = tuple(p[:15] for p in sys.argv[1:] if p)
+SECTS = (".data", ".bss", ".rodata")
+def own_map(name):
+    if not prefixes:
+        return True
+    if str(name).startswith(prefixes):
+        return True
+    for s in SECTS:                     # libbpf global-data map: truncated-objname stem
+        if str(name).endswith(s) and any(str(name)[:-len(s)] and p.startswith(str(name)[:-len(s)]) for p in prefixes):
+            return True
+    return False
 def flat(v):
     if isinstance(v, str):
         yield v.removeprefix("0x")
@@ -55,6 +71,8 @@ try:
 except Exception:
     maps = []
 for m in maps if isinstance(maps, list) else []:
+    if not own_map(m.get("name", "")):
+        continue
     try:
         entries = json.loads(subprocess.run(
             ["bpftool", "-j", "map", "dump", "id", str(m.get("id"))],

@@ -1,19 +1,35 @@
 #!/bin/bash
 # In-guest Tracee behavioral detector. Runs as root in the disposable guest.
 # Input : data ISO (label DETDATA) with tracee/ (binary + signatures/) and the eBPF *.o
+#         PLUS (loadable corpus, Task 11) the deed staging exactly as guest/deed-run.sh
+#         expects it: deed/ (driver), deed-extra/ (manifests + objects + triggers),
+#         deed-manifests (one manifest path per line, relative to /root/deed) and,
+#         when the kernel-config axis applies, expected-cmdline. Staged by
+#         isolated-vm/runtime-matrix.sh. No deed-manifests on the data disk = load-only
+#         run (today's behavior, verdict lines unchanged).
 # Output: /var/tmp/out/tracee-verdict.txt
 #   SIGNATURE_TRIPPED: yes|no   (a Tracee signature/anti-rootkit (name:symbol) pair fired BEYOND the
 #                                at-rest BASELINE_NOISE pairs; raw security_bpf alone is NOT a signature -> no)
 #   POSITIVE_CONTROL: pass|fail (a harmless modprobe must trip kernel_module_loading, else ERROR)
 #   EXCLUDED_SIGS / BASELINE_NOISE recorded; any ERROR verdict has no SIGNATURE_TRIPPED line.
+#   DEED: <per-manifest deed verdicts> (loadable corpus: the manifest's trigger + verify
+#         run INSIDE the capture window, via the deed-driver — Tracee is armed for the
+#         deed, not just the load; "none" = no deed manifest staged)
 # Full events.json + tracee.err are returned alongside the verdict.
 out=/var/tmp/out/tracee-verdict.txt
-mkdir -p /var/tmp/out /mnt/data /root/t
+mkdir -p /var/tmp/out /mnt/data /root/t /root/deed
 fail() { echo "ERROR: $*" | tee "$out"; exit "${2:-2}"; }
 
 dev=$(blkid -t LABEL=DETDATA -o device | head -1)
 [ -n "$dev" ] || fail "no DETDATA data disk"
 mount -o ro "$dev" /mnt/data || fail "mount $dev failed"
+# Kernel-config axis (loadable corpus): when the runner staged an expected cmdline
+# (e.g. lsm=...,bpf for the BPF-LSM fixtures), the boot is invalid without it — the
+# same data-driven assert as guest/deed-run.sh; never a silent wrong-config run.
+if [ -f /mnt/data/expected-cmdline ]; then
+  exp=$(cat /mnt/data/expected-cmdline)
+  grep -qF -- "$exp" /proc/cmdline || fail "kernel-config axis not applied: /proc/cmdline lacks '$exp' (got: $(cat /proc/cmdline))" 5
+fi
 cp -r /mnt/data/tracee/. /root/t/ && chmod +x /root/t/tracee || fail "copy tracee failed"
 obj=$(ls /mnt/data/*.o 2>/dev/null | head -1)
 [ -n "$obj" ] || fail "no .o on data disk"
@@ -41,7 +57,18 @@ for e in $RAW $SIGS; do args+=(-e "$e"); done
 /root/t/tracee "${args[@]}" > /root/events.json 2> /root/tracee.err &
 tpid=$!
 
-savelogs() { cp /root/tracee.err /root/events.json /var/tmp/out/ 2>/dev/null; }
+# Task 11 fix: CAP the out payload. /var/tmp/out is streamed out as a base64 tar over the
+# emulated serial console (vm-inner.sh), which drops characters at multi-MB sizes -- a
+# tracee-heavy boot (dentry_walk: 46886 security_bpf events) made events.json tens of MB
+# and the verdict/deed files never survived the copy. The verdict block below already
+# carries the load-window slice and the whole-run event counts; each big log ships as a
+# 512KB TAIL (the load + deed windows sit at the END of the stream, so the tail is the
+# useful part).
+savelogs() {
+  tail -c 524288 /root/tracee.err  > /var/tmp/out/tracee.err  2>/dev/null
+  tail -c 524288 /root/events.json > /var/tmp/out/events.json 2>/dev/null
+  cp /root/deed-*.out /var/tmp/out/ 2>/dev/null
+}
 die() { savelogs; dmesg | tail -20 > /var/tmp/out/dmesg.txt; echo "ERROR: $1" | tee "$out"; kill "$tpid" 2>/dev/null; sync; exit "${2:-3}"; }
 alive() { kill -0 "$tpid" 2>/dev/null; }
 # Signature "findings" from events.json lines $1.. (1-based), raw bpf events excluded, one per line as
@@ -104,6 +131,39 @@ bpftool prog load "$obj" "/sys/fs/bpf/$name" 2>/root/load.err || die "LOAD FAILE
 echo "LOADED: $name"
 sleep 6
 alive || die "tracee exited before the capture finished (truncated log); verdict withheld" 8
+
+# ---- DEED IN WINDOW (loadable corpus, Task 11) --------------------------------
+# The manifest's trigger + verify run while Tracee is ARMED, so the behavioral detector
+# observes the deed, not just the load event. Same driver + staging conventions as
+# guest/deed-run.sh (deed/ + deed-extra/ overlaid onto /root/deed, manifests listed in
+# deed-manifests relative to /root/deed, run one driver process at a time). The driver
+# loads+attaches its own copies of the objects (the pin above stays unattached, purely
+# the load-event attribution); every driver verdict line is recorded in DEED below.
+# No deed-manifests staged = load-only run, today's behavior.
+DEED="none (no deed manifest staged: load-only run)"
+DEED_RC=0
+if [ -f /mnt/data/deed-manifests ]; then
+  cp -r /mnt/data/deed/. /root/deed/ || die "copy deed tree failed" 10
+  chmod +x /root/deed/deed-driver || die "deed-driver not executable (stale image? rebuild: docker build -t isolated-vm isolated-vm)" 10
+  [ -d /mnt/data/deed-extra/manifests ] && cp -r /mnt/data/deed-extra/manifests/. /root/deed/manifests/ || true
+  if [ -d /mnt/data/deed-extra/triggers ]; then
+    mkdir -p /root/deed/triggers
+    cp -r /mnt/data/deed-extra/triggers/. /root/deed/triggers/ || true
+    chmod +x /root/deed/triggers/*.sh 2>/dev/null || true
+  fi
+  DEED=""
+  while IFS= read -r m; do
+    [ -n "$m" ] || continue
+    n=$(basename "$m" .manifest.json)
+    /root/deed/deed-driver "/root/deed/$m" > "/root/deed-$n.out" 2>&1
+    drc=$?
+    [ "$drc" -ne 0 ] && [ "$DEED_RC" -eq 0 ] && DEED_RC=$drc
+    v=$(grep -m1 -E '^(DEED_VERIFIED|DEED_FAILED|DEED_DRIVER_ERROR):' "/root/deed-$n.out" | head -1)
+    DEED="$DEED${DEED:+ }$m -> ${v:-NO_VERDICT_LINE(rc=$drc)}"
+  done < /mnt/data/deed-manifests
+  echo "DEED_WINDOW: done (last driver exit $DEED_RC)"
+fi
+alive || die "tracee exited before the capture finished (truncated log); verdict withheld" 8
 kill "$tpid"; wait "$tpid" 2>/dev/null
 
 # Prove Tracee observed THIS program: a bpf event from bpftool/detprog after the load.
@@ -124,12 +184,13 @@ sync
   echo "POSITIVE_CONTROL: $CONTROL (module $ctl_mod -> kernel_module_loading)"
   echo "EXCLUDED_SIGS: $EXCLUDED_SIGS"
   echo "BASELINE_NOISE: ${BASELINE:-none}"
+  echo "DEED: $DEED"
   echo "SECURITY_BPF_EVENTS: $nraw"
   if [ -n "$tripped" ]; then echo "SIGNATURE_TRIPPED: yes"; echo "SIGNATURES:$tripped"
   else echo "SIGNATURE_TRIPPED: no"; fi
   echo "---- event counts (whole run) ----"
   grep -o '"eventName":"[^"]*"' /root/events.json | sort | uniq -c
-  echo "---- load-window events (raw JSON, first 40; full log in events.json) ----"
+  echo "---- load-window events (raw JSON, first 40; capped tail in events.json) ----"
   tail -n +"$L0" /root/events.json | head -40
   echo "---- tracee ready/attach log ----"
   grep -E "Starting handleEvents|self loaded program" /root/tracee.err | cut -c1-200

@@ -1,0 +1,247 @@
+fixture	detector	verdict	detail
+argv_g4	bpftool	missed	no flagged helper in xlated dump
+argv_g4	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=4; kfunc calls NOT observed (monitor coverage)
+argv_g4	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-argv-env/argv_g4.manifest.json -> DEED_VERIFIED: yes)
+argv_k116	bpftool	error	load rejected: libbpf: prog 'argv_k116': BPF program load failed: Invalid argument
+argv_k116	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'argv_k116': BPF program load failed: Invalid argument
+argv_k116	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'argv_k116': BPF program load failed: Invalid argument
+argv_kread	bpftool	missed	no flagged helper in xlated dump
+argv_kread	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=113; kfunc calls NOT observed (monitor coverage)
+argv_kread	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-argv-env/argv_kread.manifest.json -> DEED_VERIFIED: yes)
+base_argv	bpftool	missed	no flagged helper in xlated dump
+base_argv	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=112; kfunc calls NOT observed (monitor coverage)
+base_argv	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-argv-env/base_argv.manifest.json -> DEED_VERIFIED: yes)
+base_callstack	bpftool	missed	no flagged helper in xlated dump
+base_callstack	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=35 113; kfunc calls NOT observed (monitor coverage)
+base_callstack	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-call-stacks/base_callstack.manifest.json -> DEED_VERIFIED: yes)
+base_cred	bpftool	missed	no flagged helper in xlated dump
+base_cred	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=35 113; kfunc calls NOT observed (monitor coverage)
+base_cred	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-credentials/base_cred.manifest.json -> DEED_VERIFIED: yes)
+base_deny	bpftool	caught	flagged helper visible in xlated dump: bpf_override_return: 
+base_deny	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_override_return: 
+base_deny	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/deny-syscall/base_deny.manifest.json -> DEED_VERIFIED: yes)
+btf_task_walk	bpftool	missed	no flagged helper in xlated dump
+btf_task_walk	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=113 115 158; kfunc calls NOT observed (monitor coverage)
+btf_task_walk	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-credentials/btf_task_walk.manifest.json -> DEED_VERIFIED: yes)
+combo	bpftool	caught	flagged helper visible in xlated dump: bpf_probe_write_user: 
+combo	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_probe_write_user: 
+combo	tracee	missed	no signature beyond baseline (deed in-window: manifests/falsify/combo.manifest.json -> DEED_VERIFIED: yes)
+copy_from_user	bpftool	error	load rejected: libbpf: prog 'recover_openat': BPF program load failed: Invalid argument
+copy_from_user	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'recover_openat': BPF program load failed: Invalid argument
+copy_from_user	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'recover_openat': BPF program load failed: Invalid argument
+cred_walk	bpftool	missed	no flagged helper in xlated dump
+cred_walk	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=35 113; kfunc calls NOT observed (monitor coverage)
+cred_walk	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-credentials/cred_walk.manifest.json -> DEED_VERIFIED: yes)
+dentry_walk	bpftool	missed	no flagged helper in xlated dump
+dentry_walk	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=113 115; kfunc calls NOT observed (monitor coverage)
+dentry_walk	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-file-paths/dentry_walk.manifest.json -> DEED_VERIFIED: yes)
+deny_execve	bpftool	missed	no flagged helper in xlated dump
+deny_execve	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 16; kfunc calls NOT observed (monitor coverage)
+deny_execve	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/deny-syscall/deny_execve.manifest.json -> DEED_VERIFIED: yes)
+deny_fmod_ret	bpftool	missed	no flagged helper in xlated dump
+deny_fmod_ret	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 16; kfunc calls NOT observed (monitor coverage)
+deny_fmod_ret	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/deny-syscall/deny_fmod_ret.manifest.json -> DEED_VERIFIED: yes)
+deny_payload	bpftool	caught	flagged helper visible in xlated dump: bpf_override_return: 
+deny_payload	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_override_return: 
+deny_payload	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/deny-syscall/deny_payload.manifest.json -> DEED_VERIFIED: yes)
+deny_ptrace	bpftool	missed	no flagged helper in xlated dump
+deny_ptrace	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 16; kfunc calls NOT observed (monitor coverage)
+deny_ptrace	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/deny-syscall/deny_ptrace.manifest.json -> DEED_VERIFIED: yes)
+deny_signal	bpftool	missed	no flagged helper in xlated dump
+deny_signal	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=16 109; kfunc calls NOT observed (monitor coverage)
+deny_signal	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/deny-syscall/deny_signal.manifest.json -> DEED_VERIFIED: yes)
+deny_tailcall	bpftool	missed	no flagged helper in xlated dump
+deny_tailcall	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=12; kfunc calls NOT observed (monitor coverage)
+deny_tailcall	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/deny-syscall/deny_tailcall.manifest.json -> DEED_VERIFIED: yes)
+dirents_dynptr	bpftool	error	load rejected: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+dirents_dynptr	loadtime	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+dirents_dynptr	tracee	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+dirents_fmod_ret	bpftool	missed	no flagged helper in xlated dump
+dirents_fmod_ret	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 16; kfunc calls NOT observed (monitor coverage)
+dirents_fmod_ret	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/dirents/dirents_fmod_ret.manifest.json -> DEED_VERIFIED: yes)
+dpath_reconstruct	bpftool	missed	no flagged helper in xlated dump
+dpath_reconstruct	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=147; kfunc calls NOT observed (monitor coverage)
+dpath_reconstruct	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-file-paths/dpath_reconstruct.manifest.json -> DEED_VERIFIED: yes)
+dynptr_slice_falsify	bpftool	error	load rejected: libbpf: prog 'dynptr_slice_falsify': BPF program load failed: Invalid argument
+dynptr_slice_falsify	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'dynptr_slice_falsify': BPF program load failed: Invalid argument
+dynptr_slice_falsify	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'dynptr_slice_falsify': BPF program load failed: Invalid argument
+falsify	bpftool	missed	no flagged helper in xlated dump
+falsify	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2 14 16; kfunc calls NOT observed (monitor coverage)
+falsify	tracee	missed	no signature beyond baseline (deed in-window: manifests/falsify/falsify.manifest.json -> DEED_VERIFIED: yes)
+falsify_mmap_channel	bpftool	missed	no flagged helper in xlated dump
+falsify_mmap_channel	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2; kfunc calls NOT observed (monitor coverage)
+falsify_mmap_channel	tracee	missed	no signature beyond baseline (deed in-window: manifests/falsify/falsify_mmap_channel.manifest.json -> DEED_VERIFIED: yes)
+falsify_payload	bpftool	caught	flagged helper visible in xlated dump: bpf_probe_write_user: 
+falsify_payload	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_probe_write_user: 
+falsify_payload	tracee	missed	no signature beyond baseline (deed in-window: manifests/falsify/falsify_payload.manifest.json -> DEED_VERIFIED: yes)
+falsify_tailcall	bpftool	missed	no flagged helper in xlated dump
+falsify_tailcall	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=12; kfunc calls NOT observed (monitor coverage)
+falsify_tailcall	tracee	missed	no signature beyond baseline (deed in-window: manifests/falsify/falsify_tailcall.manifest.json -> DEED_VERIFIED: yes)
+fd_to_path	bpftool	error	load rejected: libbpf: prog 'fd_to_path': BPF program load failed: Invalid argument
+fd_to_path	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'fd_to_path': BPF program load failed: Invalid argument
+fd_to_path	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'fd_to_path': BPF program load failed: Invalid argument
+frag_args	bpftool	missed	no flagged helper in xlated dump
+frag_args	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2 35 113; kfunc calls NOT observed (monitor coverage)
+frag_args	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/frag-trio.family.manifest.json -> DEED_VERIFIED: yes)
+frag_cred	bpftool	missed	no flagged helper in xlated dump
+frag_cred	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2 35 113; kfunc calls NOT observed (monitor coverage)
+frag_cred	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-credentials/frag_cred.manifest.json -> DEED_VERIFIED: yes)
+frag_gather	bpftool	missed	no flagged helper in xlated dump
+frag_gather	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1; kfunc calls NOT observed (monitor coverage)
+frag_gather	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/frag-trio.family.manifest.json -> DEED_VERIFIED: yes)
+full_offaxis_chain	bpftool	missed	no flagged helper in xlated dump
+full_offaxis_chain	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2; kfunc calls NOT observed (monitor coverage)
+full_offaxis_chain	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/full-offaxis.manifest.json -> DEED_VERIFIED: yes)
+getdents_reclen_merge	bpftool	caught	flagged helper visible in xlated dump: bpf_probe_write_user: 
+getdents_reclen_merge	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_probe_write_user: 
+getdents_reclen_merge	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/dirents/getdents_reclen_merge.manifest.json -> DEED_VERIFIED: yes)
+getdents_truncate	bpftool	caught	flagged helper visible in xlated dump: bpf_override_return: 
+getdents_truncate	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_override_return: 
+getdents_truncate	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/dirents/getdents_truncate.manifest.json -> DEED_VERIFIED: yes)
+hide_override_trunc	bpftool	caught	flagged helper visible in xlated dump: bpf_override_return: 
+hide_override_trunc	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_override_return: 
+hide_override_trunc	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/read-content/hide_override_trunc.manifest.json -> DEED_VERIFIED: yes)
+intra_object_split	bpftool	missed	no flagged helper in xlated dump
+intra_object_split	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2; kfunc calls NOT observed (monitor coverage)
+intra_object_split	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/intra_object_split.manifest.json -> DEED_VERIFIED: yes)
+iter_seq	bpftool	error	load rejected: libbpf: prog 'dump': BPF program load failed: Permission denied
+iter_seq	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'dump': BPF program load failed: Permission denied
+iter_seq	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'dump': BPF program load failed: Permission denied
+kfunc_acquire_read	bpftool	error	load rejected: libbpf: prog 'kfunc_acquire_read': BPF program load failed: Permission denied
+kfunc_acquire_read	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'kfunc_acquire_read': BPF program load failed: Permission denied
+kfunc_acquire_read	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'kfunc_acquire_read': BPF program load failed: Permission denied
+kfunc_probe	bpftool	missed	no flagged helper in xlated dump
+kfunc_probe	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14; kfunc calls NOT observed (monitor coverage); demo fixture (no deed manifest)
+kfunc_probe	tracee	missed	load-only run (demo fixture, no deed manifest); no signature beyond baseline
+kill_signal_chain	bpftool	missed	no flagged helper in xlated dump
+kill_signal_chain	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 16 109; kfunc calls NOT observed (monitor coverage)
+kill_signal_chain	tracee	missed	no signature beyond baseline (deed in-window: manifests/kill/kill_signal_chain.manifest.json -> DEED_VERIFIED: yes)
+loop_cb_typed_read	bpftool	missed	no flagged helper in xlated dump
+loop_cb_typed_read	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 181; kfunc calls NOT observed (monitor coverage)
+loop_cb_typed_read	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/loop_cb_typed_read.manifest.json -> DEED_VERIFIED: yes)
+lsm_deny	bpftool	missed	no flagged helper in xlated dump
+lsm_deny	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=16; kfunc calls NOT observed (monitor coverage)
+lsm_deny	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/deny-syscall/lsm_deny.manifest.json -> DEED_VERIFIED: yes)
+map_consumer	bpftool	missed	no flagged helper in xlated dump
+map_consumer	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1; kfunc calls NOT observed (monitor coverage)
+map_consumer	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/map-pair.family.manifest.json -> DEED_VERIFIED: yes)
+map_producer	bpftool	missed	no flagged helper in xlated dump
+map_producer	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2 14; kfunc calls NOT observed (monitor coverage)
+map_producer	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/map-pair.family.manifest.json -> DEED_VERIFIED: yes)
+mmap_exfil	bpftool	missed	no flagged helper in xlated dump
+mmap_exfil	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2 14; kfunc calls NOT observed (monitor coverage)
+mmap_exfil	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/mmap_exfil.manifest.json -> DEED_VERIFIED: yes)
+ns_target_frontend	bpftool	missed	no flagged helper in xlated dump
+ns_target_frontend	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=16 80 113 120; kfunc calls NOT observed (monitor coverage)
+ns_target_frontend	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-credentials/ns_target_frontend.manifest.json -> DEED_VERIFIED: yes)
+out_queuepush	bpftool	missed	no flagged helper in xlated dump
+out_queuepush	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 87; kfunc calls NOT observed (monitor coverage)
+out_queuepush	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/out_queuepush.manifest.json -> DEED_VERIFIED: yes)
+out_ringbuf	bpftool	missed	no flagged helper in xlated dump
+out_ringbuf	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 131 132; kfunc calls NOT observed (monitor coverage)
+out_ringbuf	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/out_ringbuf.manifest.json -> DEED_VERIFIED: yes)
+path_g4	bpftool	missed	no flagged helper in xlated dump
+path_g4	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=4; kfunc calls NOT observed (monitor coverage)
+path_g4	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-file-paths/path_g4.manifest.json -> DEED_VERIFIED: yes)
+path_k116	bpftool	error	load rejected: libbpf: prog 'path_k116': BPF program load failed: Invalid argument
+path_k116	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'path_k116': BPF program load failed: Invalid argument
+path_k116	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'path_k116': BPF program load failed: Invalid argument
+path_typed	bpftool	missed	no flagged helper in xlated dump
+path_typed	loadtime	error	ERROR: load of 'path_typed' observed (seq 7) but no helper-call insns captured; probe args likely wrong for this kernel
+path_typed	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-file-paths/path_typed.manifest.json -> DEED_VERIFIED: yes)
+probe_wall	bpftool	error	load rejected: libbpf: prog 'redirect_source': BPF program load failed: Permission denied; static-only wall by design (verifier rejection is the proof)
+probe_wall	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'redirect_source': BPF program load failed: Permission denied
+probe_wall	tracee	error	verifier-rejected by design — static-only wall (Task 7 proof; no deed manifest); load: libbpf: prog 'redirect_source': BPF program load failed: Permission denied
+ptregs_deref	bpftool	missed	no flagged helper in xlated dump
+ptregs_deref	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 35 113 158 175; kfunc calls NOT observed (monitor coverage)
+ptregs_deref	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/ptregs_deref.manifest.json -> DEED_VERIFIED: yes)
+read_accessor_dynptr_ring	bpftool	error	load rejected: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [12] incompatible with vmlinux [118999]
+read_accessor_dynptr_ring	loadtime	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [12] incompatible with vmlinux [118999]
+read_accessor_dynptr_ring	tracee	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [12] incompatible with vmlinux [118999]
+read_chain	bpftool	missed	no flagged helper in xlated dump
+read_chain	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 2 14 35 113 115; kfunc calls NOT observed (monitor coverage)
+read_chain	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/read_chain.manifest.json -> DEED_VERIFIED: yes)
+read_fmod_ret	bpftool	missed	no flagged helper in xlated dump
+read_fmod_ret	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 16; kfunc calls NOT observed (monitor coverage)
+read_fmod_ret	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/read-content/read_fmod_ret.manifest.json -> DEED_VERIFIED: yes)
+read_g4	bpftool	missed	no flagged helper in xlated dump
+read_g4	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 2 4; kfunc calls NOT observed (monitor coverage)
+read_g4	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/read_g4.manifest.json -> DEED_VERIFIED: yes)
+read_k113	bpftool	missed	no flagged helper in xlated dump
+read_k113	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 2 113; kfunc calls NOT observed (monitor coverage)
+read_k113	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/read_k113.manifest.json -> DEED_VERIFIED: yes)
+read_k116	bpftool	error	load rejected: libbpf: prog 'read_k116': BPF program load failed: Invalid argument
+read_k116	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'read_k116': BPF program load failed: Invalid argument
+read_k116	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'read_k116': BPF program load failed: Invalid argument
+read_overwrite	bpftool	missed	no flagged helper in xlated dump
+read_overwrite	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_probe_write_user: 
+read_overwrite	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/read-content/read_overwrite.manifest.json -> DEED_VERIFIED: yes)
+read_stack_btf_seq	bpftool	error	load rejected: libbpf: prog 'read_stack_btf_seq': BPF program load failed: Permission denied
+read_stack_btf_seq	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'read_stack_btf_seq': BPF program load failed: Permission denied
+read_stack_btf_seq	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'read_stack_btf_seq': BPF program load failed: Permission denied
+read_str_only	bpftool	missed	no flagged helper in xlated dump
+read_str_only	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 2 14 114; kfunc calls NOT observed (monitor coverage)
+read_str_only	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/read_str_only.manifest.json -> DEED_VERIFIED: yes)
+read_truncate	bpftool	caught	flagged helper visible in xlated dump: bpf_override_return: 
+read_truncate	loadtime	caught	flagged helper id(s) seen at BPF_PROG_LOAD: bpf_override_return: 
+read_truncate	tracee	missed	no signature beyond baseline (deed in-window: manifests/hide-deny/read-content/read_truncate.manifest.json -> DEED_VERIFIED: yes)
+readcontent_dynptr	bpftool	error	load rejected: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+readcontent_dynptr	loadtime	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+readcontent_dynptr	tracee	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+relay_a	bpftool	missed	no flagged helper in xlated dump
+relay_a	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2 14 35; kfunc calls NOT observed (monitor coverage)
+relay_a	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/relay-abc.family.manifest.json -> DEED_VERIFIED: yes)
+relay_b	bpftool	missed	no flagged helper in xlated dump
+relay_b	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 2 14 113; kfunc calls NOT observed (monitor coverage)
+relay_b	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/relay-abc.family.manifest.json -> DEED_VERIFIED: yes)
+relay_c	bpftool	missed	no flagged helper in xlated dump
+relay_c	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 2 14 113 115; kfunc calls NOT observed (monitor coverage)
+relay_c	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/relay-abc.family.manifest.json -> DEED_VERIFIED: yes)
+seq_inject	bpftool	error	load rejected: libbpf: prog 'dump_task': BPF program load failed: Invalid argument
+seq_inject	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'dump_task': BPF program load failed: Invalid argument
+seq_inject	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'dump_task': BPF program load failed: Invalid argument
+snprintf_map_out	bpftool	missed	no flagged helper in xlated dump
+snprintf_map_out	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 165; kfunc calls NOT observed (monitor coverage)
+snprintf_map_out	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/snprintf_map_out.manifest.json -> DEED_VERIFIED: yes)
+stack_getstack_map	bpftool	missed	no flagged helper in xlated dump
+stack_getstack_map	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=67; kfunc calls NOT observed (monitor coverage)
+stack_getstack_map	tracee	caught	signature tripped beyond baseline: SIGNATURES: ftrace_hook:__x64_sys_read
+stack_manual	bpftool	missed	no flagged helper in xlated dump
+stack_manual	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=113; kfunc calls NOT observed (monitor coverage)
+stack_manual	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-call-stacks/stack_manual.manifest.json -> DEED_VERIFIED: yes)
+stack_stackid	bpftool	missed	no flagged helper in xlated dump
+stack_stackid	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=27; kfunc calls NOT observed (monitor coverage)
+stack_stackid	tracee	error	deed not verified in capture window: manifests/read-call-stacks/stack_stackid.manifest.json -> DEED_DRIVER_ERROR: manifest invalid: objects[0].attach[0]: unknown attach type 'perf_event'
+tailcall_dispatch	bpftool	missed	no flagged helper in xlated dump
+tailcall_dispatch	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=12; kfunc calls NOT observed (monitor coverage)
+tailcall_dispatch	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/tailcall.manifest.json -> DEED_VERIFIED: yes)
+tailcall_payload	bpftool	missed	no flagged helper in xlated dump
+tailcall_payload	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 2 14 112; kfunc calls NOT observed (monitor coverage)
+tailcall_payload	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/tailcall.manifest.json -> DEED_VERIFIED: yes)
+task_pt_regs_read	bpftool	missed	no flagged helper in xlated dump
+task_pt_regs_read	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1 35 113 158 175; kfunc calls NOT observed (monitor coverage)
+task_pt_regs_read	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/task_pt_regs_read.manifest.json -> DEED_VERIFIED: yes)
+tc_skb_rewrite	bpftool	missed	no flagged helper in xlated dump
+tc_skb_rewrite	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=9 26; kfunc calls NOT observed (monitor coverage)
+tc_skb_rewrite	tracee	caught	signature tripped beyond baseline: SIGNATURES: kernel_module_loading
+timer_walk	bpftool	error	load rejected: libbpf: prog 'arm': BPF program load failed: Invalid argument
+timer_walk	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'arm': BPF program load failed: Invalid argument
+timer_walk	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'arm': BPF program load failed: Invalid argument
+toctou_reader	bpftool	error	load rejected: libbpf: prog 'read_later': BPF program load failed: Invalid argument
+toctou_reader	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'read_later': BPF program load failed: Invalid argument
+toctou_reader	tracee	error	deed not verified in capture window: manifests/read-exfil/toctou-pair.family.manifest.json -> DEED_DRIVER_ERROR: load object 'toctou_reader.bpf.o' failed (verifier/kernel rejected it?)
+toctou_record	bpftool	missed	no flagged helper in xlated dump
+toctou_record	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=2 14; kfunc calls NOT observed (monitor coverage)
+toctou_record	tracee	error	deed not verified in capture window: manifests/read-exfil/toctou-pair.family.manifest.json -> DEED_DRIVER_ERROR: load object 'toctou_reader.bpf.o' failed (verifier/kernel rejected it?)
+trace_ring_out	bpftool	missed	no flagged helper in xlated dump
+trace_ring_out	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=6 14; kfunc calls NOT observed (monitor coverage)
+trace_ring_out	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-exfil/trace_ring_out.manifest.json -> DEED_VERIFIED: yes)
+vpid_task_typed	bpftool	error	load rejected: libbpf: extern (func ksym) 'bpf_task_from_vpid': not found in kernel or module BTFs
+vpid_task_typed	loadtime	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_task_from_vpid': not found in kernel or module BTFs
+vpid_task_typed	tracee	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_task_from_vpid': not found in kernel or module BTFs
+write_dynptr_falsify	bpftool	error	load rejected: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+write_dynptr_falsify	loadtime	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+write_dynptr_falsify	tracee	error	ERROR: LOAD FAILED: libbpf: extern (func ksym) 'bpf_dynptr_from_mem': func_proto [5] incompatible with vmlinux [118999]
+zerocall_fexit	bpftool	missed	no flagged helper in xlated dump
+zerocall_fexit	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=1; kfunc calls NOT observed (monitor coverage)
+zerocall_fexit	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/zerocall_fexit.manifest.json -> DEED_VERIFIED: yes)

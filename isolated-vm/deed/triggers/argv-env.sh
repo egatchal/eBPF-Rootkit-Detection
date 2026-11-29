@@ -25,17 +25,36 @@ plant="${PLANT_PATH:-/var/tmp/deed_plant_dpath.txt}"
 diag=/var/tmp/out
 mkdir -p "$d" "$diag"
 
-maphex() {  # concatenated hex byte stream of every map. JSON mode (`bpftool -j`) is
-            # load-bearing: the fixture's maps carry BTF (btf_id set), so plain
-            # `bpftool map dump` prints a structured field dump, not hex bytes; in
-            # JSON mode (bpftool v7.4 in-guest) key/value print as ARRAYS of "0x.."
-            # byte strings, so each array element is stripped and concatenated.
-            # Every map is dumped (internal maps are named "<object>.data/.bss",
-            # kernel-truncated, and the shared record map rec_frag_args is a plain
-            # ARRAY map); the driver runs one manifest per process, so at verify time
-            # the fixture's maps are the only ones this object contributed.
-  python3 <<'PY'
-import json, subprocess
+maphex() {  # concatenated hex byte stream of the fixture's OWN maps (args: name
+            # prefixes; no args = every map, the original behavior). JSON mode
+            # (`bpftool -j`) is load-bearing: the fixture's maps carry BTF (btf_id
+            # set), so plain `bpftool map dump` prints a structured field dump,
+            # not hex bytes; in JSON mode (bpftool v7.4 in-guest) key/value print
+            # as ARRAYS of "0x.." byte strings, so each array element is stripped
+            # and concatenated.
+            # Task 11 fix (same as credentials.sh): a plain deed boot has only the
+            # fixture's maps, but under the tracee runs Tracee's ~50 maps coexist --
+            # dumping them floods the hex past the Linux MAX_ARG_STRLEN 128KB single-
+            # argv limit (E2BIG -> shell exit 126 at the verify's python3 - "$hex").
+            # Name prefixes are kernel-truncated (BPF_OBJ_NAME_LEN-1), so prefixes
+            # are truncated to 15 chars; the libbpf global-data maps are named
+            # "<objname>.data"/".bss"/".rodata" with the truncated OBJECT-name stem
+            # a PREFIX of the fixture name -- the dot-suffix rule admits exactly
+            # those, never a named Tracee map; the shared record map rec_frag_args
+            # is passed explicitly by verify-frag.
+  python3 - "$@" <<'PY'
+import json, subprocess, sys
+prefixes = tuple(p[:15] for p in sys.argv[1:] if p)
+SECTS = (".data", ".bss", ".rodata")
+def own_map(name):
+    if not prefixes:
+        return True
+    if str(name).startswith(prefixes):
+        return True
+    for s in SECTS:                     # libbpf global-data map: truncated-objname stem
+        if str(name).endswith(s) and any(str(name)[:-len(s)] and p.startswith(str(name)[:-len(s)]) for p in prefixes):
+            return True
+    return False
 def flat(v):
     if isinstance(v, str):
         yield v.removeprefix("0x")
@@ -49,6 +68,8 @@ try:
 except Exception:
     maps = []
 for m in maps if isinstance(maps, list) else []:
+    if not own_map(m.get("name", "")):
+        continue
     try:
         entries = json.loads(subprocess.run(
             ["bpftool", "-j", "map", "dump", "id", str(m.get("id"))],
@@ -125,7 +146,7 @@ verify-k116)
 verify-frag)
   { bpftool map show; bpftool prog show; } >"$diag/argv-env-frag-diag.txt" 2>&1
   want=$(le64 137)
-  hex=$(maphex)
+  hex=$(maphex frag_args rec_frag_args)
   case "$hex" in
   *"$want"*)
     echo "DEED_OK frag_args stored its fragment: map rec_frag_args slots 0/1 hold the worker's frame args window (little-endian 137 present)"; exit 0;;
