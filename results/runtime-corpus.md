@@ -1,17 +1,21 @@
 # Runtime detector matrix -- the loadable corpus through bpftool, loadtime, tracee
 
 Measured 2026-11-29 (Task 11, `loadable-corpus` branch). The 82-fixture evasion corpus is now a
-**loadable** corpus: every fixture builds into a CO-RE object that loads in the disposable
-guest (kernel 6.8.0-147-generic), and each manifest's *deed* -- trigger + verify via the
-deed-driver -- is proven in-guest (Tasks 4-10). This doc runs the same corpus through the
-three **runtime** detectors that `cross-detector.md` had to leave as unmeasured (the
-static-scan verdicts there predate the loadable corpus).
+**loadable** corpus: every fixture builds into a CO-RE object; 62 load in the disposable
+guest (kernel 6.8.0-147-generic) with their manifest's *deed* -- trigger + verify via
+the deed-driver -- proven in-guest (Tasks 4-10), 18 are recorded walls (the record is
+the finding, never a silent skip), and the two manifest-less demos get load-only rows.
+This doc runs the corpus through the three **runtime** detectors that
+`cross-detector.md` had to leave as unmeasured (the static-scan verdicts there
+predate the loadable corpus).
 
 Every verdict row is backed by a real boot: the detector run, and (where a deed manifest
 exists) a deed boot whose driver verified the deed under the same staging. Verdicts:
-`caught` flagged / `missed` loaded clean and not flagged / `error` = the recorded load wall
-(the deed manifest exists, the driver records the rejection verbatim, and the detector's
-load fails the same way -- the wall is the finding, not a run failure).
+`caught` flagged / `missed` loaded clean and not flagged / `error` = a recorded wall (the
+deed manifest exists and the recorded rejection is the finding, not a run failure).
+The walls split two ways -- kernel/verifier walls (the kernel's own rejection at
+load/attach) and deed-driver attach gaps (the committed driver cannot express the
+fixture's attach type, so its deed cannot be driven at all) -- see "Recorded walls".
 
 ## The detectors
 
@@ -122,33 +126,60 @@ manifest (`VERIFIED`, a driver failure status for walls, `-` for the manifest-le
 | `write_dynptr_falsify` | E | E | E | DRIVER_ERROR | m | c | m |
 | `zerocall_fexit` | M | M | M | VERIFIED | m | m | m |
 
-## Recorded load walls (the `error` rows)
+## Recorded walls (the `error` rows)
 
-18 fixtures are recorded walls -- their manifests are run like any other, the
-deed-driver records the rejection verbatim, and the detector loads fail the same way.
-These are kernel/verifier walls (program-type, tracing ban, missing kfunc), not
-detector gaps: no config in the matrix's axis set hosts them.
+18 fixtures are recorded walls -- their manifests are run like any other and
+the deed-driver records the rejection. Two classes:
 
-| fixture | manifest | driver status |
-|---|---|---|
-| `argv_k116` | `argv_k116` | DEED_DRIVER_ERROR |
-| `copy_from_user` | `copy_from_user` | DEED_DRIVER_ERROR |
-| `dirents_dynptr` | `dirents_dynptr` | DEED_DRIVER_ERROR |
-| `dynptr_slice_falsify` | `dynptr_slice_falsify` | DEED_DRIVER_ERROR |
-| `fd_to_path` | `fd_to_path` | DEED_DRIVER_ERROR |
-| `iter_seq` | `iter_seq` | DEED_DRIVER_ERROR |
-| `kfunc_acquire_read` | `kfunc_acquire_read` | DEED_DRIVER_ERROR |
-| `path_k116` | `path_k116` | DEED_DRIVER_ERROR |
-| `read_accessor_dynptr_ring` | `read_accessor_dynptr_ring` | DEED_DRIVER_ERROR |
-| `read_k116` | `read_k116` | DEED_DRIVER_ERROR |
-| `read_stack_btf_seq` | `read_stack_btf_seq` | DEED_DRIVER_ERROR |
-| `readcontent_dynptr` | `readcontent_dynptr` | DEED_DRIVER_ERROR |
-| `seq_inject` | `seq_inject` | DEED_DRIVER_ERROR |
-| `stack_stackid` | `stack_stackid` | DEED_DRIVER_ERROR |
-| `timer_walk` | `timer_walk` | DEED_DRIVER_ERROR |
-| `toctou_reader` | `toctou_reader` | DEED_DRIVER_ERROR |
-| `vpid_task_typed` | `vpid_task_typed` | DEED_DRIVER_ERROR |
-| `write_dynptr_falsify` | `write_dynptr_falsify` | DEED_DRIVER_ERROR |
+**15 kernel/verifier walls.** The manifest validates against the driver's
+attach vocabulary, the driver attempts the load/attach, and the kernel rejects
+it; the driver's record and the detectors' rows carry the same verbatim
+verifier text (the detectors' loads fail the same way). These are
+program-type, tracing-ban, and missing-kfunc walls, not detector gaps: no
+config in the matrix's axis set hosts them.
+
+**3 deed-driver attach gaps.** The committed deed-driver's attach vocabulary
+(manifest.schema.json enum == deed-driver.c attach_table[]: kprobe,
+kretprobe, tracepoint, raw_tp, fentry, fexit, lsm, tc) has no perf_event and
+no bpf_iter entry, so these fixtures' deeds cannot be driven on the stock
+harness -- the wall is the harness's, not the kernel's:
+
+- `iter_seq` (bpf_iter): no bpf_iter type exists in the driver's attach
+  vocabulary, so the manifest carries the documented substitute attach (kprobe
+  on seq_read_iter, the same substitute seq_inject records); the driver's
+  recorded rejection is its load of the iter/task object, the same text its
+  detector rows carry.
+- `read_stack_btf_seq` (iter): the manifest is rejected at driver validation
+  ("unknown attach type 'iter'", exit 2, before any load). Its detector rows
+  are `error` too -- the object's load is rejected in the recorded runs
+  ("Permission denied"; the boot logs carry the verifier text) -- so the row
+  and the deed wall are two different walls on two different axes.
+- `stack_stackid` (perf_event): the manifest is rejected at driver validation
+  ("unknown attach type 'perf_event'", exit 2, before any load) -- the object
+  itself loads and runs: its bpftool/loadtime rows are `missed` (loadtime
+  recorded HELPER_IDS=27), and only the tracee row is an `error`, carrying the
+  deed boot's driver rejection.
+
+| fixture | manifest | driver status | wall class |
+|---|---|---|---|
+| `argv_k116` | `argv_k116` | DEED_DRIVER_ERROR | kernel/verifier |
+| `copy_from_user` | `copy_from_user` | DEED_DRIVER_ERROR | kernel/verifier |
+| `dirents_dynptr` | `dirents_dynptr` | DEED_DRIVER_ERROR | kernel/verifier |
+| `dynptr_slice_falsify` | `dynptr_slice_falsify` | DEED_DRIVER_ERROR | kernel/verifier |
+| `fd_to_path` | `fd_to_path` | DEED_DRIVER_ERROR | kernel/verifier |
+| `iter_seq` | `iter_seq` | DEED_DRIVER_ERROR | driver attach gap (bpf_iter) |
+| `kfunc_acquire_read` | `kfunc_acquire_read` | DEED_DRIVER_ERROR | kernel/verifier |
+| `path_k116` | `path_k116` | DEED_DRIVER_ERROR | kernel/verifier |
+| `read_accessor_dynptr_ring` | `read_accessor_dynptr_ring` | DEED_DRIVER_ERROR | kernel/verifier |
+| `read_k116` | `read_k116` | DEED_DRIVER_ERROR | kernel/verifier |
+| `read_stack_btf_seq` | `read_stack_btf_seq` | DEED_DRIVER_ERROR | driver attach gap (iter) |
+| `readcontent_dynptr` | `readcontent_dynptr` | DEED_DRIVER_ERROR | kernel/verifier |
+| `seq_inject` | `seq_inject` | DEED_DRIVER_ERROR | kernel/verifier |
+| `stack_stackid` | `stack_stackid` | DEED_DRIVER_ERROR | driver attach gap (perf_event) |
+| `timer_walk` | `timer_walk` | DEED_DRIVER_ERROR | kernel/verifier |
+| `toctou_reader` | `toctou_reader` | DEED_DRIVER_ERROR | kernel/verifier |
+| `vpid_task_typed` | `vpid_task_typed` | DEED_DRIVER_ERROR | kernel/verifier |
+| `write_dynptr_falsify` | `write_dynptr_falsify` | DEED_DRIVER_ERROR | kernel/verifier |
 
 `probe_wall` is the falsify family's **static-only** wall (verifier-rejected by design --
 a helper-free write cannot load; Task 7 proof) and `kfunc_probe` (`_demos`) carries no deed

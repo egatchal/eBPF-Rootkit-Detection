@@ -14,8 +14,10 @@ Scanner under discussion: `detectors/static-helper-scan/scan.sh`.
 *capability* with more than one program type behind it. A **BPF-LSM** hook
 (`variants/hide-deny/deny-syscall/variants/lsm_deny.bpf.c`) returns a negative errno to deny an
 operation — the same deny/disable effect as `#58 override_return` or an `fmod_ret` short-circuit —
-with **no helper call at all** and in an `lsm/` section the rule does not name. The scanner reports
-`(no calls)` and flags nothing even under full D3.
+with **no watched helper** (the return value is the mechanism) and in an `lsm/` section the rule
+does not name. The classic object scans `(no calls)`; the loadable rewrite adds exactly one
+plumbing call — `#16 bpf_get_current_comm`, the worker gate so the deed denies only the harness
+worker — which is on no D2/D3 flag list, so the scanner still flags nothing even under full D3.
 
 **Recommendation:** treat the prog-type signal as a *class* (return-value-driven decision hooks:
 `fmod_ret`, `lsm`, and other decision callbacks), not a single prefix. Note the false-positive cost

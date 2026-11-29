@@ -338,8 +338,11 @@ every verdict row backed by a real boot: a **deed boot** (the manifest's trigger
 ```
 
 - **Verdict record** per fixture and detector: `fixture <TAB> detector <TAB> caught|missed|error <TAB> detail`.
-  `error` is the **recorded load wall** (the deed manifest exists, the driver records the rejection
-  verbatim, and the detector load fails the same way) — walls are findings, never silent skips.
+  `error` is a **recorded wall**, one of two classes — a kernel/verifier wall (the deed manifest exists,
+  the driver records the kernel's rejection verbatim, and the detector load fails the same way) or a
+  deed-driver attach gap (the fixture's attach type — `perf_event`, `bpf_iter` — is not in the committed
+  driver's attach table, so its deed cannot be driven at all) — walls are findings, never silent skips
+  (`../results/runtime-corpus.md` splits the classes per fixture).
 - **Resume:** partials append to `isolated-vm/.cache/runtime-matrix/{bpftool,loadtime,tracee}.tsv`
   (+ `deed-status.tsv`); a fixture with a row is skipped on re-invocation, so an interrupted run just
   re-invokes the same command. `--force` re-runs; `--generate` merges (last row wins).
@@ -370,7 +373,7 @@ KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' \
   `DEED_VERIFIED: yes` (exit 0 — attach ok, trigger ran, the verify command's stdout contains
   `DEED_OK`), `DEED_FAILED: <reason>` (exit 4 — loaded and attached, but the deed effect was not
   verified), `DEED_DRIVER_ERROR: <reason>` (exit 2 — manifest invalid, or a load/attach failure;
-  this is what a **recorded load wall** looks like). `run-deed.sh` exit 3 means the kernel-config
+  this is what a **recorded wall** looks like). `run-deed.sh` exit 3 means the kernel-config
   axis assert failed. Per-manifest verdict files: `.cache/deed-run/out/deed-<name>-verdict.txt`.
 - **Manifest conventions** (schema: `deed/manifest.schema.json`): `objects[].path` is a
   **basename** (`<fixture>.bpf.o`), resolved against the manifest's own directory — the runner

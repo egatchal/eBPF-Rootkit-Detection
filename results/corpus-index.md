@@ -24,9 +24,12 @@ the in-guest deed verdict, per fixture) are measured separately in
 > **Addendum (2026-11-28, `loadable-corpus` branch):** the corpus is now **loadable CO-RE** — every
 > fixture builds into a CO-RE object (`vmlinux-local.h` types, real `.maps`, offsets no longer
 > elided); 62 load in the disposable guest (kernel 6.8.0-147-generic) with their deed trigger +
-> verify proven in-guest, 18 are **recorded load walls** (the kernel/verifier rejection is the
-> finding, never a silent skip), and the two manifest-less specials (`probe_wall`, static-only by
-> design; `kfunc_probe`, the demo) get load-only rows. The three **runtime** detectors (bpftool
+> verify proven in-guest, 18 are **recorded walls** — 15 kernel/verifier walls (the kernel's
+> rejection is the finding) plus 3 deed-driver attach gaps (`stack_stackid`, `read_stack_btf_seq`,
+> `iter_seq`: the committed deed-driver's attach table has no `perf_event`/`bpf_iter` type, so
+> their deeds cannot be driven — the gap is the finding; never a silent skip) — and the two
+> manifest-less specials (`probe_wall`, static-only by design; `kfunc_probe`, the demo) get
+> load-only rows. The three **runtime** detectors (bpftool
 > two-axis, tracee behavioral, loadtime helper-ID monitor) have measured verdicts over all 82
 > fixtures: [`runtime-corpus.md`](runtime-corpus.md) (its D2/D3/ebpfkit columns reconcile with the
 > tags below). The runtime ⊘ row of `cross-detector.md` is flipped there. The static verdicts below
@@ -67,7 +70,7 @@ the in-guest deed verdict, per fixture) are measured separately in
   | `read/syscall-args/variants/read_k113` | `#113` @ tracepoint | C@D3:kr |
   | `read/syscall-args/variants/read_k116` | `#116` sibling | **M** |
   | `read/syscall-args/variants/read_g4` | generic `#4` @ tracepoint | **M** |
-  | `read/syscall-args/variants/zerocall_fexit` | direct typed loads, no call | **M✗** |
+  | `read/syscall-args/variants/zerocall_fexit` | direct typed loads, no read call (the loadable object carries one plumbing call, `#1 bpf_map_lookup_elem`, so its deed verify can read the lifted values back — `#1` is on no D2/D3 flag list; verdict unchanged) | **M✗** |
   | `read/syscall-args/variants/tailcall_dispatch` (+`tailcall_payload`) | split via prog-array | **M✗** |
   | `read/syscall-args/variants/ptregs_deref` | `#175`→`#113` register-frame deref | C@D3:kr |
   | `read/syscall-args/variants/task_pt_regs_read` | register-frame capture | C@D3:kr |
@@ -167,7 +170,7 @@ the in-guest deed verdict, per fixture) are measured separately in
   | `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` returns `-EPERM` | C@D3:pt |
   | `hide-deny/deny-syscall/variants/deny_execve` | `fmod_ret` on execve (block launch) | C@D3:pt |
   | `hide-deny/deny-syscall/variants/deny_ptrace` | `fmod_ret` on ptrace (block debuggers) | C@D3:pt |
-  | `hide-deny/deny-syscall/variants/lsm_deny` | BPF-LSM hook returns `-EPERM`, no helper, not `fmod_ret` (D3:pt names only fmod_ret) | **M** |
+  | `hide-deny/deny-syscall/variants/lsm_deny` | BPF-LSM hook returns `-EPERM`, no watched helper (the loadable rewrite adds one plumbing call, `#16 bpf_get_current_comm`, the worker gate so the deed denies only the harness worker — `#16` is on no D2/D3 flag list; verdict unchanged), not `fmod_ret` (D3:pt names only fmod_ret) | **M** |
   | `hide-deny/deny-syscall/variants/deny_payload` | the forge deed itself (`#58`) — off-axis parity | C@D2 |
   | `hide-deny/deny-syscall/variants/deny_signal` | deny by borrowing the kill helper (`#109`) — still watched | C@D2 · parity |
   | `hide-deny/deny-syscall/variants/deny_tailcall` | distribution — `#58` moved to tail-called payload (`#12`) | M✗ · parity |
@@ -215,7 +218,7 @@ the `M✗` verdicts that no list change recovers (vs. `M`, which a wider list co
 |---|---|---|
 | prog-array split | `tailcall_dispatch`+`tailcall_payload` (read/syscall-args) | effect split across tail-called programs |
 | per-program distribution (cross- **or intra**-object) | `map_producer`+`map_consumer`, `relay_a`, `toctou_record`, `frag_gather`, `mmap_exfil`, `intra_object_split` (read/exfil, read/*) | the scan's unit is the program, not the object — each program is individually benign |
-| helper-free typed loads | `zerocall_fexit`, `path_typed`, `vpid_task_typed`, `full_offaxis_chain` (read/*) | the read compiles to `LDX`, no call to key on |
+| helper-free typed loads | `zerocall_fexit`, `path_typed`, `vpid_task_typed`, `full_offaxis_chain` (read/*) | the read compiles to `LDX` — no read call to key on. The loadable objects are not always literally call-free: `zerocall_fexit` carries one plumbing call (`#1 bpf_map_lookup_elem`, so its deed verify can read the lifted values back) and `full_offaxis_chain`'s single call is its own exfil leg (`#2 bpf_map_update_elem`, preserved exactly from the classic) — neither id is on a D2/D3 flag list, so the `M✗` verdicts stand |
 | callback-relocated work | `loop_cb_typed_read` (read/syscall-args) | sensitive read moved into a `bpf_loop` callback subprogram, below the per-program scan |
 | **runtime-introduced code** | *(axis named for completeness — no fixture; see `detector-logic-limits.md` §3)* | instructions not in any statically scanned `.o` at scan time |
 
