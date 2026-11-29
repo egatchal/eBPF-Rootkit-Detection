@@ -7,6 +7,12 @@
 #   ./isolated-vm/demo.sh --all       # smoke -> bpftool -> tracee -> loadtime on the BENIGN object,
 #                                     # then regenerate the benign section of
 #                                     # results/live-rootkit-testbed.md from the verdict files
+#   KERNEL_CMDLINE="lsm=apparmor,integrity,bpf" ./isolated-vm/demo.sh --deed-smoke
+#                                     # deed-driver smoke: boot with the kernel-config axis
+#                                     # applied (vm-inner.sh grub-provisioning boot), assert the
+#                                     # injected cmdline in /proc/cmdline, then run deed-driver on
+#                                     # manifests/smoke.manifest.json (trivial loadable tracepoint)
+#                                     # -> .cache/deed-smoke-out/out/smoke-verdict.txt
 # Builds the tooling image and caches the Ubuntu 24.04 cloud image on first use.
 # Requires Docker with /dev/kvm available (Docker Desktop+WSL2 nested virt, or Linux).
 set -euo pipefail
@@ -19,6 +25,49 @@ smoke() {
   local out="$here/.cache/smoke-out"
   rm -rf "$out"; mkdir -p "$out"
   "$here/run-vm.sh" "$here/guest/smoke.sh" "$out"
+}
+
+# deed-driver + kernel-config-axis smoke boot. The cmdline is NOT hardcoded here:
+# the runner sets it (see usage above) and stages it into the data ISO as
+# `expected-cmdline`, so the in-guest assert is data-driven.
+deed_smoke() {
+  local out="$here/.cache/deed-smoke-out"
+  local data="$here/.cache/deed-data"
+  local src="$root/variants/_demos/smoke_load.bpf.c"
+  local obj="${src%.c}.o"
+  [ -n "${KERNEL_CMDLINE:-}" ] || {
+    echo "!! --deed-smoke needs KERNEL_CMDLINE set (the kernel-config axis under test), e.g.:" >&2
+    echo "   KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' $0 --deed-smoke" >&2
+    exit 64
+  }
+  # Image: needs the deed-build stage AND the smoke manifest (rebuild when stale).
+  if ! docker image inspect isolated-vm >/dev/null 2>&1; then
+    echo ">> building isolated-vm image..." >&2
+    docker build -t isolated-vm "$here"
+  elif ! docker run --rm isolated-vm test -f /opt/deed/manifests/smoke.manifest.json; then
+    echo ">> isolated-vm image stale (no /opt/deed/manifests/smoke.manifest.json): rebuilding..." >&2
+    docker build -t isolated-vm "$here"
+  fi
+  # Fixture object: built in Docker (never on the host); *.o is gitignored.
+  if [ ! -f "$obj" ]; then
+    echo ">> building $(basename "$obj") in Docker (clang -target bpf)..." >&2
+    d="$(cd "$(dirname "$src")" && pwd -W 2>/dev/null || pwd)"
+    docker run --rm -v "$d:/src" -w /src ubuntu:24.04 bash -c \
+      "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq clang libbpf-dev linux-libc-dev >/dev/null && clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/usr/include/x86_64-linux-gnu -c $(basename "$src") -o $(basename "$obj")"
+  fi
+  rm -rf "$out" "$data"; mkdir -p "$out" "$data"
+  cp "$obj" "$data/"
+  printf '%s' "$KERNEL_CMDLINE" > "$data/expected-cmdline"
+  echo ">> deed smoke boot (kernel-config axis: KERNEL_CMDLINE='$KERNEL_CMDLINE')" >&2
+  KERNEL_CMDLINE="$KERNEL_CMDLINE" DATA_DIR="$data" WITH_DEED=1 \
+    "$here/run-vm.sh" "$here/guest/deed-smoke.sh" "$out"
+  echo "---- smoke-verdict.txt ----"
+  cat "$out/out/smoke-verdict.txt"
+  grep -q '^AXIS_CMDLINE: present' "$out/out/smoke-verdict.txt" \
+    || { echo "!! kernel-config axis NOT applied (see CMDLINE/AXIS lines in the verdict)" >&2; exit 1; }
+  grep -q '^DEED_VERIFIED: yes' "$out/out/smoke-verdict.txt" \
+    || { echo "!! deed-driver did not verify (see smoke-verdict.txt)" >&2; exit 1; }
+  echo "DEED_SMOKE_OK"
 }
 
 # Replace the region between the BENIGN-VALIDATION markers in the record with fresh verdicts.
@@ -56,6 +105,7 @@ gen_doc() {
 
 case "${1:---smoke}" in
   --smoke) smoke ;;
+  --deed-smoke) deed_smoke ;;
   --bpftool)
     shift
     "$here/detect-bpftool.sh" "$@"
@@ -75,5 +125,5 @@ case "${1:---smoke}" in
     "$here/detect-loadtime.sh"
     gen_doc
     ;;
-  *) echo "usage: $0 [--smoke|--bpftool [--obj <path>]|--tracee [--obj <path>]|--loadtime [--obj <path>]|--all]" >&2; exit 64 ;;
+  *) echo "usage: $0 [--smoke|--deed-smoke (needs KERNEL_CMDLINE)|--bpftool [--obj <path>]|--tracee [--obj <path>]|--loadtime [--obj <path>]|--all]" >&2; exit 64 ;;
 esac

@@ -38,6 +38,9 @@ fi
 if [ -n "${DATA_DIR:-}" ]; then payload_args+=(-v "$(hostpath "$DATA_DIR"):/data:ro"); fi
 if [ "${WITH_TRACEE:-}" = 1 ]; then payload_args+=(-e WITH_TRACEE=1); fi
 if [ "${WITH_LOADTIME:-}" = 1 ]; then payload_args+=(-e WITH_LOADTIME=1); fi
+if [ "${WITH_DEED:-}" = 1 ]; then payload_args+=(-e WITH_DEED=1); fi
+# Kernel-config axis: extra kernel cmdline for the guest (e.g. lsm=apparmor,integrity,bpf).
+if [ -n "${KERNEL_CMDLINE:-}" ]; then payload_args+=(-e KERNEL_CMDLINE="$KERNEL_CMDLINE"); fi
 
 if ! docker image inspect isolated-vm >/dev/null 2>&1; then
   echo ">> building isolated-vm image..." >&2

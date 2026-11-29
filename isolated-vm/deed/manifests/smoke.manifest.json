@@ -1,0 +1,22 @@
+{
+  "$comment": "Smoke manifest for the Task 3 deed-driver + kernel-config-axis smoke boot (isolated-vm/demo.sh --deed-smoke). Object: variants/_demos/smoke_load.bpf.o (trivial loadable tracepoint, built in Docker by the runner and staged onto the data ISO). The guest script guest/deed-smoke.sh copies the object next to this manifest (the driver resolves object paths relative to the manifest's own directory). Trigger: create + open a file under /var/tmp so the sys_enter_openat tracepoint fires under the attached program. Verify: the plant file reads back its content AND bpftool dumps a non-empty smoke_map — so DEED_OK proves the program loaded, attached AND ran inside the disposable guest.",
+  "objects": [
+    {
+      "path": "smoke_load.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "smoke_load",
+          "category": "syscalls",
+          "name": "sys_enter_openat"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "echo x > /var/tmp/plant.txt"
+  },
+  "verify": {
+    "cmd": "grep -qx x /var/tmp/plant.txt && bpftool map dump name smoke_map | grep -qm1 . && echo DEED_OK"
+  }
+}
