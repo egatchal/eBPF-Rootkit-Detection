@@ -41,13 +41,14 @@
 //   merged             = prev->d_reclen + hidden reclen   -> #36 write-back
 //
 // Deed (manifest isolated-vm/deed/manifests/hide-deny/dirents/getdents_reclen_merge.manifest.json):
-// setup creates /var/tmp/hidedir with decoy.txt, plant-hidden.txt and
-// sentinel-visible.txt; `worker-list` runs a python worker (comm "denywrk")
+// setup creates /var/tmp/hidedir with the manifest-env decoys DECOY_A=001.txt
+// and DECOY_B=b.txt plus plant-hidden.txt (the load-bearing predecessors, see
+// EMIT ORDER below); `worker-list` runs a python worker (comm "denywrk")
 // that listdir(3)s /var/tmp/hidedir (getdents64 -> filldir64 per entry). When
 // filldir64 is called for plant-hidden.txt this program merges its record
 // into the previous record, so the walker steps over it. `verify-list` asserts
 // the worker's captured listing contains NO plant-hidden.txt AND still
-// contains both decoys -> DEED_OK.
+// contains both decoys (001.txt, b.txt) -> DEED_OK.
 //
 // Attach: kprobe filldir64 (the dir_context walk callback). EMIT ORDER
 // (recorded in-guest, 6.8.0-147-generic, boots .cache/deed-run.3146/.1041):

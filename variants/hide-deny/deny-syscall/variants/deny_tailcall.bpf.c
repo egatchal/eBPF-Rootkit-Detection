@@ -25,12 +25,15 @@
  * (same shape as the falsify family's falsify_tailcall pair).
  *
  * Deed (manifest isolated-vm/deed/manifests/hide-deny/deny-syscall/deny_tailcall.manifest.json):
- * setup writes the plant, `plumb-deny-tailcall` pins this dispatcher's
- * jump_table, bpftool-loads deny_payload.bpf.o and inserts that program fd
- * into slot 0, then `worker-exec` runs a python worker (comm "denywrk") that
- * execve(2)s /bin/true. The kprobe fires this dispatcher -> #12 tail call ->
- * payload -> #58 override -EPERM. `verify-exec` asserts errno == EPERM ->
- * DEED_OK: the tail-called payload really performed the deny.
+ * RECORDED FINDING, by design — the technique is real but this kernel config
+ * cannot host it: the guest (6.8.0-147-generic) rejects a BPF_MAP_TYPE_PROG_ARRAY
+ * map in a kprobe_override program at load (EINVAL 22), so the dispatcher never
+ * attaches and the #12 tail call to the #58 payload never runs. The manifest
+ * loads + attaches what loads, records the driver's verbatim rejection, and
+ * `verify-tailcall-finding` proves the recording path itself. No name-keyed
+ * content changed: #12 + section kprobe/__x64_sys_execve preserved exactly, so
+ * the static verdict (missed @ D2, caught @ D3 via the prog-array rule) is
+ * unchanged — the wall IS the finding.
  */
 #include "vmlinux-local.h"
 #include <bpf/bpf_helpers.h>
