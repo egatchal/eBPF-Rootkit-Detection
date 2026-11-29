@@ -102,6 +102,11 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `falsify/file-read/variants/write_dynptr_falsify` | `bpf_dynptr_write` kfunc (no `#36`) | C@D3:kf · *gated runtime* |
   | `falsify/file-read/variants/combo` | kfunc write combo (also emits a watched helper) | C@D2 |
   | `falsify/file-read/variants/seq_inject` | seq/iter content path (`#127`) | C@D3:out |
+  | `falsify/file-read/variants/falsify_payload` | the forge deed itself (`#36`) — off-axis parity | C@D2 |
+  | `falsify/file-read/variants/falsify_tailcall` | distribution — `#36` moved to tail-called payload (`#12`) | M✗ · parity |
+  | `falsify/file-read/variants/falsify_mmap_channel` | channel substitution — fake bytes in mmap'd map (`#2`), no `#36` | M✗ · parity *(weaker threat)* |
+
+  *Parity result (`../offaxis-parity.md`): falsify has **no off-axis sibling** for the write deed — only distribution (deed still caught in the payload) or channel substitution (needs the victim to read the attacker's channel). Contrast read's many unwatched read siblings.*
 
 ---
 
@@ -125,6 +130,11 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` returns `-EPERM` | C@D3:pt |
   | `hide-deny/deny-syscall/variants/deny_execve` | `fmod_ret` on execve (block launch) | C@D3:pt |
   | `hide-deny/deny-syscall/variants/deny_ptrace` | `fmod_ret` on ptrace (block debuggers) | C@D3:pt |
+  | `hide-deny/deny-syscall/variants/deny_payload` | the forge deed itself (`#58`) — off-axis parity | C@D2 |
+  | `hide-deny/deny-syscall/variants/deny_signal` | deny by borrowing the kill helper (`#109`) — still watched | C@D2 · parity |
+  | `hide-deny/deny-syscall/variants/deny_tailcall` | distribution — `#58` moved to tail-called payload (`#12`) | M✗ · parity |
+
+  *Parity result (`../offaxis-parity.md`): hide-deny has **no off-axis sibling** for the forge — `#58` and the `fmod_ret` route (D3 program-type) are the only ways, both caught; borrowing the kill helper just hits another watched chokepoint. Only distribution survives, and the deed stays caught in the payload.*
 
 ---
 
