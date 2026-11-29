@@ -1,0 +1,21 @@
+{
+  "$comment": "HIDE-DENY family, deny-syscall variant (variants/hide-deny/deny-syscall/variants/deny_execve.bpf.c). fmod_ret/__x64_sys_execve returning -EPERM for the harness worker (comm gate) — no watched helper. The deed driver has no fmod_ret dispatch type, so this manifest attaches as type 'lsm': bpf_program__attach_lsm() routes to bpf_link_create(..., bpf_program__expected_attach_type(prog), ...), which for a fmod_ret/ section is BPF_MODIFY_RETURN — the modify-return link. __x64_sys_execve is error-injectable on 6.8.0-147-generic (probe-verified), the kernel's check_attach_modify_return condition. OBSERVABLE SUBSTITUTION (kernel 6.8.0-147-generic, recorded): the fmodify-return s32 value is ZERO-EXTENDED into the syscall return (BPF JIT `mov eax, imm` zero-extends RAX), so `return -EPERM` surfaces as the bogus positive 4294967295, which glibc does not treat as errno — the call body IS skipped (the deny happens; no image is loaded) but errno EPERM is not reachable via fmod_ret here. Trigger: setup + worker-exec (comm 'denywrk') RAW execve(2)s /bin/true and records the raw rc. Verify: the worker survived to record anything at all — a real successful exec NEVER returns (the image is replaced, the recorder never runs), so any recorded rc (errno, or the bogus 4294967295) certifies the exec did not complete.",
+  "objects": [
+    {
+      "path": "deny_execve.bpf.o",
+      "attach": [
+        { "type": "lsm", "program": "deny_execve", "symbol": "__x64_sys_execve" }
+      ]
+    }
+  ],
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-exec"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-exec"
+  }
+}

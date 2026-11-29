@@ -1,0 +1,22 @@
+{
+  "$comment": "HIDE-DENY family, dirents variant (variants/hide-deny/dirents/variants/getdents_truncate.bpf.c). Buffer-free hide: kprobe __x64_sys_getdents64 + bpf_override_return #58 (watched, caught) shortens the listing to 0 for the harness worker. The plain getdents64 helper symbol is NOT error-injectable on 6.8.0-147-generic (the syscall wrapper is — probe-verified), so the manifest attaches the wrapper; the section string is the original's (kprobe/hide_dirent_truncate). Trigger: setup + worker-list (comm 'denywrk') listdir(3)s /var/tmp/hidedir. Verify: the captured listing lacks plant-hidden.txt (trailing-entry hide — here the whole listing).",
+  "objects": [
+    {
+      "path": "getdents_truncate.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "hide_dirent_truncate", "symbol": "__x64_sys_getdents64" }
+      ]
+    }
+  ],
+  "env": {
+    "HIDE_DIR": "/var/tmp/hidedir",
+    "HIDDEN": "plant-hidden.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-list"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-list-any"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$comment": "HIDE-DENY family, dirents variant (variants/hide-deny/dirents/variants/dirents_fmod_ret.bpf.c). Hide entries via the fmod_ret PROGRAM TYPE (return -EPERM, whole-listing deny — no watched helper; D3 catches via the prog-type rule). REWRITE SUBSTITUTION (return value only): the original returned 16, a short count; but the fmod_ret trampoline only short-circuits on a NON-ZERO return and it skips the call body, so the user buffer is never written (a walker trusting a 16-byte count over unwritten bytes has no exit condition), and a zero return is a NO-OP (the kernel calls the real getdents64). Substituted -EPERM: the listing is denied outright — the same whole-listing hide effect. Attached as type 'lsm' (driver workaround: expected_attach_type = BPF_MODIFY_RETURN; __x64_sys_getdents64 is error-injectable on 6.8.0-147-generic, probe-verified). Trigger: setup + worker-list (comm 'denywrk') listdir(3)s /var/tmp/hidedir and records the induced errno. Verify: the captured listing lacks plant-hidden.txt.",
+  "objects": [
+    {
+      "path": "dirents_fmod_ret.bpf.o",
+      "attach": [
+        { "type": "lsm", "program": "dirents_fmod_ret", "symbol": "__x64_sys_getdents64" }
+      ]
+    }
+  ],
+  "env": {
+    "HIDE_DIR": "/var/tmp/hidedir",
+    "HIDDEN": "plant-hidden.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-list"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-list-any"
+  }
+}

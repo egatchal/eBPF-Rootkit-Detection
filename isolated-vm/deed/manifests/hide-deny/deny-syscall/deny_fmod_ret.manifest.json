@@ -1,0 +1,21 @@
+{
+  "$comment": "HIDE-DENY family, deny-syscall variant (variants/hide-deny/deny-syscall/variants/deny_fmod_ret.bpf.c). fmod_ret/__x64_sys_openat returning -EPERM for the harness worker (comm gate) — no watched helper. Attached as type 'lsm' (the driver's no-fmod_ret workaround: bpf_program__attach_lsm uses the program's own expected_attach_type = BPF_MODIFY_RETURN; __x64_sys_openat is error-injectable on 6.8.0-147-generic, probe-verified). OBSERVABLE SUBSTITUTION (kernel 6.8.0-147-generic, recorded): the fmodify-return s32 value is ZERO-EXTENDED into the syscall return (BPF JIT `mov eax, imm` zero-extends RAX), so `return -EPERM` surfaces as the bogus positive 4294967295, which glibc does not treat as errno — the call body IS skipped (the deny happens; no file is opened) but errno EPERM is not reachable via fmod_ret here. CPython CANNOT observe the bogus return either: os.open truncates the raw 4294967295 into its C int fd (-1) and raises a FAKE 'OSError errno=0 (Success)' (observed in-guest, boot .cache/deed-run.3316). Trigger: setup + worker-open (comm 'denywrk') RAW-openat(2)s the plant file (libc syscall, no C int truncation) and records the raw rc or errno. Verify: errno EPERM, OR the bogus fd >= 4096 (no real fd — the open never happened) — either certifies the deny.",
+  "objects": [
+    {
+      "path": "deny_fmod_ret.bpf.o",
+      "attach": [
+        { "type": "lsm", "program": "deny_fmod_ret", "symbol": "__x64_sys_openat" }
+      ]
+    }
+  ],
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-open"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-open"
+  }
+}

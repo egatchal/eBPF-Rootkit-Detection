@@ -1,0 +1,21 @@
+{
+  "$comment": "HIDE-DENY family, deny-syscall base (variants/hide-deny/deny-syscall/base/base_deny.bpf.c). Reference deny program: kprobe __x64_sys_openat + bpf_override_return #58 (watched, caught at D2) gated to the harness worker by comm (#16, unwatched — the original's loader-provided target_pid). Trigger: setup writes the plant file, worker-open runs a python worker (comm 'denywrk') that openat(2)s it. Verify: the worker recorded errno == EPERM.",
+  "objects": [
+    {
+      "path": "base_deny.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "base_deny", "symbol": "__x64_sys_openat" }
+      ]
+    }
+  ],
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-open"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-open"
+  }
+}

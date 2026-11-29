@@ -1,0 +1,27 @@
+{
+  "$comment": "HIDE-DENY family, deny-syscall variant (variants/hide-deny/deny-syscall/variants/deny_tailcall.bpf.c) — the dispatcher+payload pair in ONE manifest, as a RECORDED FINDING boot (kernel 6.8.0-147-generic): a program calling bpf_override_return gets aux->kprobe_override set at load, and bpf_prog_map_compatible() (kernel/bpf/core.c) refuses kprobe_override programs from prog arrays, so bpf(BPF_MAP_UPDATE_ELEM) of the #58 payload into the dispatcher's jump_table fails EINVAL(22) — the pair's tail-called deny is structurally unenforceable on this kernel (the falsify family's tailcall works because its payload uses #36, not #58). The dispatcher (deny_tailcall.bpf.o, program 'dispatch', only #12 bpf_tail_call) attaches at kprobe __x64_sys_execve; the payload object (deny_payload.bpf.o, program 'payload', #58 override) is listed for staging and cross-attached at kprobe __x64_sys_ptrace — a hook nothing in this deed ever calls, so the cross-attach satisfies the driver's non-empty attach requirement (its batch key 'kprobe:__x64_sys_ptrace' differs from the dispatcher's) without firing. Trigger: setup + plumb-deny-tailcall (pins the dispatcher's jump_table, bpftool-loads deny_payload.bpf.o, ATTEMPTS the slot-0 insert and RECORDS the outcome -> PROBE, exiting 0 either way) + worker-exec (comm 'denywrk') RAW execve(2)s /bin/true. Verify: verify-tailcall-finding certifies the RECORDED outcome — on this kernel the EINVAL insert (the finding), with the worker's execve completing as the expected consequence; on a kernel without the restriction, the inserted payload's deny.",
+  "objects": [
+    {
+      "path": "deny_tailcall.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "dispatch", "symbol": "__x64_sys_execve" }
+      ]
+    },
+    {
+      "path": "deny_payload.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "payload", "symbol": "__x64_sys_ptrace" }
+      ]
+    }
+  ],
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh plumb-deny-tailcall && /root/deed/triggers/hide-deny.sh worker-exec"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-tailcall-finding"
+  }
+}

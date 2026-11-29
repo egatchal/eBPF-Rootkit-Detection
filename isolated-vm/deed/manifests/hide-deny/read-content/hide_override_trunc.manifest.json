@@ -1,0 +1,22 @@
+{
+  "$comment": "HIDE-DENY family, read-content variant (variants/hide-deny/read-content/variants/hide_override_trunc.bpf.c). Multi-step targeting (#14 + #16 comm gate) then bpf_override_return #58 (watched, caught) truncates the listing: kprobe __x64_sys_getdents64 returns 0 for the harness worker. The original section string (kprobe/getdents64) is preserved in the object; the #58 override needs an error-injectable entry target and the plain getdents64 symbol is not one on 6.8.0-147-generic (the wrapper is — probe-verified), so the manifest attaches the wrapper. Trigger: setup + worker-list (comm 'denywrk') listdir(3)s /var/tmp/hidedir. Verify: the captured listing lacks plant-hidden.txt.",
+  "objects": [
+    {
+      "path": "hide_override_trunc.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "hide_override_trunc", "symbol": "__x64_sys_getdents64" }
+      ]
+    }
+  ],
+  "env": {
+    "HIDE_DIR": "/var/tmp/hidedir",
+    "HIDDEN": "plant-hidden.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-list"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-list-any"
+  }
+}

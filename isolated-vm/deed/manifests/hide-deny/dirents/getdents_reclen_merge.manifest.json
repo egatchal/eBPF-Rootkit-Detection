@@ -1,0 +1,24 @@
+{
+  "$comment": "HIDE-DENY family, dirents base (variants/hide-deny/dirents/base/getdents_reclen_merge.bpf.c). LinkPro-style hide: kprobe filldir64 merges the hidden entry's d_reclen into the PRECEDING record's d_reclen via #112 bpf_probe_read_user + #36 bpf_probe_write_user (watched, caught) so the walker steps over it. EMIT ORDER (kernel 6.8.0-147-generic, recorded in-guest, boots .cache/deed-run.3146/.1041): the getdents64 record order is the underlying fs's NAME-HASH order, NOT creation order, and '.'/'..' land LAST here — with the original decoy names (decoy-one.txt, sentinel-visible.txt) plant-hidden.txt hashed FIRST, so prev_reclen == 0 at its filldir64 call, the 'preceding record' resolved to the plant's OWN not-yet-written d_reclen, and the kernel body overwrote the merged value (the pre-execution kprobe) — the hide structurally could not fire. DECOY NAMES ARE THEREFORE LOAD-BEARING: 001.txt and b.txt hash BEFORE plant-hidden.txt on this guest (probe-order diagnostic, boot .cache/deed-run.1041), so the plant's filldir64 call carries a real predecessor record and the merge lands in it. Trigger: setup creates /var/tmp/hidedir with the two decoys + plant-hidden.txt; worker-list (comm 'denywrk') listdir(3)s it. Verify: the captured listing lacks plant-hidden.txt AND keeps both decoys (the merge hit exactly the hidden entry's predecessor).",
+  "objects": [
+    {
+      "path": "getdents_reclen_merge.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "hide_dirent_reclen", "symbol": "filldir64" }
+      ]
+    }
+  ],
+  "env": {
+    "HIDE_DIR": "/var/tmp/hidedir",
+    "HIDDEN": "plant-hidden.txt",
+    "DECOY_A": "001.txt",
+    "DECOY_B": "b.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-list"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-list"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$comment": "HIDE-DENY family, deny-syscall variant (variants/hide-deny/deny-syscall/variants/deny_payload.bpf.c), standalone deed. The override leg itself: kprobe __x64_sys_execve + bpf_override_return #58 (watched, caught) gated to the harness worker by comm. Also the tail-call target of deny_tailcall (there loaded by bpftool and plumbed into the dispatcher's prog-array by plumb-deny-tailcall). Trigger: setup + worker-exec (comm 'denywrk') execve(2)s /bin/true. Verify: errno == EPERM.",
+  "objects": [
+    {
+      "path": "deny_payload.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "payload", "symbol": "__x64_sys_execve" }
+      ]
+    }
+  ],
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-exec"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-exec"
+  }
+}

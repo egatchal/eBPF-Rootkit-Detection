@@ -1,0 +1,20 @@
+{
+  "$comment": "HIDE-DENY family, deny-syscall variant (variants/hide-deny/deny-syscall/variants/deny_signal.bpf.c). Cross-goal parity probe: deny an execve by SIGKILLing the caller at syscall entry with bpf_send_signal #109 (watched, caught) — gated to the harness worker by comm so nothing else in the boot dies. Trigger: setup + worker-signal (comm 'denywrk') execve(2)s /bin/true and is expected to die before the exec completes; the trigger shell captures its status. Verify: status 137 (128+SIGKILL).",
+  "objects": [
+    {
+      "path": "deny_signal.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "deny", "category": "syscalls", "name": "sys_enter_execve" }
+      ]
+    }
+  ],
+  "env": {
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-signal"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-signal"
+  }
+}

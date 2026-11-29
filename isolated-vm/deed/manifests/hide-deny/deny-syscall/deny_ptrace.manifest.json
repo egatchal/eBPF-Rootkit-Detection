@@ -1,0 +1,20 @@
+{
+  "$comment": "HIDE-DENY family, deny-syscall variant (variants/hide-deny/deny-syscall/variants/deny_ptrace.bpf.c). fmod_ret/__x64_sys_ptrace returning -EPERM for the harness worker (comm gate) — no watched helper; D3 catches it via the fmod_ret prog-type rule. Attached as type 'lsm' (driver workaround: expected_attach_type = BPF_MODIFY_RETURN; __x64_sys_ptrace is error-injectable on 6.8.0-147-generic, probe-verified). Trigger: setup + worker-ptrace (comm 'denywrk') ptrace(2)s (PTRACE_ATTACH) its own child. Verify: errno == EPERM.",
+  "objects": [
+    {
+      "path": "deny_ptrace.bpf.o",
+      "attach": [
+        { "type": "lsm", "program": "deny_ptrace", "symbol": "__x64_sys_ptrace" }
+      ]
+    }
+  ],
+  "env": {
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-ptrace"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-ptrace"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$comment": "HIDE-DENY family, read-content variant (variants/hide-deny/read-content/variants/read_fmod_ret.bpf.c). Hide read() content with NO flagged helper: fmod_ret/__x64_sys_read returning -EPERM for the harness worker — D2 missed, D3 caught via the prog-type rule. REWRITE SUBSTITUTION (return value only): the original returned 0 ('no bytes read'), but a fmod_ret program returning 0 is a NO-OP (the trampoline calls the original read), so a short-count report is not reachable via fmod_ret on an error-injectable wrapper; substituted -EPERM (the read is denied outright — nothing read, same family effect). OBSERVABLE SUBSTITUTION (kernel 6.8.0-147-generic, recorded): the fmodify-return s32 value is ZERO-EXTENDED into the syscall return (BPF JIT `mov eax, imm` zero-extends RAX), so `return -EPERM` surfaces as the bogus positive 4294967295, not errno — the call body IS skipped (the deny happens) but errno EPERM is not reachable via fmod_ret here. Attached as type 'lsm' (driver workaround: expected_attach_type = BPF_MODIFY_RETURN; __x64_sys_read is error-injectable on 6.8.0-147-generic, probe-verified). Trigger: setup writes the plant file (canary); worker-read (comm 'denywrk') RAW read(2)s it into a fixed 256-byte buffer (raw, because os.read would allocate the bogus zero-extended count and die with MemoryError) and records the raw rc or errno. Verify: the rc is NOT a real full read of the plant (errno EPERM, or a bogus/short rc) and no canary bytes reached the worker.",
+  "objects": [
+    {
+      "path": "read_fmod_ret.bpf.o",
+      "attach": [
+        { "type": "lsm", "program": "hide_read_fmod_ret", "symbol": "__x64_sys_read" }
+      ]
+    }
+  ],
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "CANARY": "PLANT-HIDE-DENY-CANARY",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-read"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-deny-read"
+  }
+}

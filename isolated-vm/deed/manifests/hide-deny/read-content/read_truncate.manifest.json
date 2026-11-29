@@ -1,0 +1,22 @@
+{
+  "$comment": "HIDE-DENY family, read-content base (variants/hide-deny/read-content/base/read_truncate.bpf.c). Buffer-free hide: kprobe __x64_sys_read + bpf_override_return #58 (watched, caught) makes the harness worker's read() return 0 bytes. Trigger: setup writes the plant file (canary); worker-read (comm 'denywrk') raw read(2)s it. Verify: the worker's raw read returned 0 and no canary bytes reached it.",
+  "objects": [
+    {
+      "path": "read_truncate.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "hide_read_truncate", "symbol": "__x64_sys_read" }
+      ]
+    }
+  ],
+  "env": {
+    "PLANT": "/var/tmp/plant.txt",
+    "CANARY": "PLANT-HIDE-DENY-CANARY",
+    "WORKER_COMM": "denywrk"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/hide-deny.sh setup && /root/deed/triggers/hide-deny.sh worker-read"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/hide-deny.sh verify-trunc"
+  }
+}
