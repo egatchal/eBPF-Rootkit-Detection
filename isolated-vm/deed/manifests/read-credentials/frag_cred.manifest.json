@@ -1,0 +1,28 @@
+{
+  "$comment": "Deed manifest for read/credentials variant frag_cred (Task 5, loadable corpus). The deed-driver loads the object and attaches the raw tracepoint program on sys_enter (section preserved EXACTLY). Trigger (/root/deed/triggers/credentials.sh walk — same worker as cred_walk): the worker setuid(1234)s and read(2)s exactly 137 bytes; the fixture gates on the raw-args window (id==read, typed LDX loads — no helper call) and frame dx==137, and its #35 -> #113 -> #2 chain stores the worker's saved syscall frame args window (the one-hop fragment the 3-call graph can fetch — the classic task->cred->uid hop is two pointer hops, recorded in the source header) into slots 1/2 of the shared record map rec_frag_cred. Expected in-guest effect: the map holds the frame window with little-endian 137 in the fragment slot. Verify (verify-frag): the map dump's hex byte stream holds little-endian 137 => DEED_OK.",
+  "objects": [
+    {
+      "path": "frag_cred.bpf.o",
+      "attach": [
+        {
+          "type": "raw_tp",
+          "program": "frag_cred",
+          "category": "raw_syscalls",
+          "name": "sys_enter"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/credentials.sh walk"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/credentials.sh verify-frag"
+  },
+  "env": {
+    "DEED_UID": "1234",
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt",
+    "READ_COUNT": "137",
+    "MAP_NAME": "rec_frag_cred"
+  }
+}

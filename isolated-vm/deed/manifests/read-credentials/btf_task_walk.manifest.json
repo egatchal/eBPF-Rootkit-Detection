@@ -1,0 +1,28 @@
+{
+  "$comment": "Deed manifest for read/credentials variant btf_task_walk (Task 5, loadable corpus). The deed-driver loads the object and attaches the raw tracepoint program on sys_enter (section preserved EXACTLY). Trigger (/root/deed/triggers/credentials.sh btf): the worker renames its comm to credworker (the fixture's gate — a byte compare over task->comm via the BTF-typed #158 task), setuid(1234)s, and read(2)s 137 bytes of the plant file; the #158 -> typed cred walk -> #113 (cred->uid/gid window) -> #115 (comm string) chain stashes uid/gid + comm. Expected in-guest effect: the .data stash holds uid 1234 and the worker comm. Verify (verify-btf): the stash holds little-endian 1234 (d2 04) and the credworker bytes => DEED_OK.",
+  "objects": [
+    {
+      "path": "btf_task_walk.bpf.o",
+      "attach": [
+        {
+          "type": "raw_tp",
+          "program": "btf_task_walk",
+          "category": "raw_syscalls",
+          "name": "sys_enter"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/credentials.sh btf"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/credentials.sh verify-btf"
+  },
+  "env": {
+    "DEED_UID": "1234",
+    "WORKER_COMM": "credworker",
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt",
+    "READ_COUNT": "137"
+  }
+}
