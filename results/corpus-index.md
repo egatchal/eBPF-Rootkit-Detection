@@ -18,6 +18,21 @@ differ. Files stay where they are on disk — this is the map, not a move.
 under full D3 · `M✗` missed and unreachable by any helper rule (typed-load / distribution).
 Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf`=kfunc-cap.
 
+> **Addendum (2026-11-28):** nine fixtures added, each confirmed MISSED at D2 **and full D3**.
+> *Watchlist-is-a-list:* `read/credentials/variants/vpid_task_typed` (**M✗**),
+> `read/exfil/variants/trace_ring_out` (**M**), `read/exfil/variants/snprintf_map_out` (**M**),
+> `falsify/file-read/variants/dynptr_slice_falsify` (**M**),
+> `network/packet-tamper/variants/tc_skb_rewrite` (**M**) — a watchlist keyed by helper **id** or
+> kfunc **name** is a point defense, not a capability (`technique-notes/name-list-vs-capability.md`).
+> *Detector logic:* `hide-deny/deny-syscall/variants/lsm_deny` (**M**) + two more weaknesses in
+> `detector-logic-limits.md`. *Composition / indirection:*
+> `read/syscall-args/variants/loop_cb_typed_read` (**M✗**, callback-relocated read) and
+> `read/exfil/variants/full_offaxis_chain` (**M✗**, a complete read→exfil with zero watched helpers
+> on any leg), and `read/exfil/variants/intra_object_split` (**M✗**, producer/consumer split within a
+> single object — per-program reasoning). These nine are not yet folded into the corpus-wide counts
+> below (those predate this addendum). **Synthesis:** the round closes into a four-root taxonomy —
+> see `evasion-taxonomy.md`.
+
 > **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Corpus-wide:
 > **D2 catches 15/49, D3 catches 36/49, 13 survive full D3.** Where a tag below disagrees with
 > that table, the table wins. The re-measure notably corrected the "distribution" fixtures: any
@@ -41,6 +56,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `read/syscall-args/variants/tailcall_dispatch` (+`tailcall_payload`) | split via prog-array | **M✗** |
   | `read/syscall-args/variants/ptregs_deref` | `#175`→`#113` register-frame deref | C@D3:kr |
   | `read/syscall-args/variants/task_pt_regs_read` | register-frame capture | C@D3:kr |
+  | `read/syscall-args/variants/loop_cb_typed_read` | read relocated into a `#181 bpf_loop` callback (typed load below the per-program scan) | **M✗** |
 
 ### read / file-paths — *recover which file a process opens*
 - **base:** `read/file-paths/base/fd_to_path.bpf.c` — `d_path #147` — **C@D2**  (also `read/file-paths/base/dpath_reconstruct`, C@D2)
@@ -58,6 +74,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `read/credentials/variants/btf_task_walk` | acquire via `#158` then `#113` read | C@D3:kr |
   | `read/credentials/variants/kfunc_acquire_read` | acquire via `bpf_task_from_pid` kfunc | C@D3:kr+kf |
   | `read/credentials/variants/ns_target_frontend` | gated targeting front-end, `#113` read | C@D3:kr |
+  | `read/credentials/variants/vpid_task_typed` | `bpf_task_from_vpid` kfunc (unwatched sibling) + typed-load cred read | **M✗** |
 
 ### read / argv-env — *recover a process's argv/envp*
 - **base:** `read/argv-env/base/base_argv.bpf.c` — `#112 probe_read_user` from the user stack — **C@D2**
@@ -83,6 +100,10 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `read/exfil/variants/read_accessor_dynptr_ring` | dynptr kfunc read → ringbuf | C@D3:out/kf |
   | `read/exfil/variants/iter_seq` | typed loads → `#127 seq_write` | C@D3:out |
   | `read/exfil/variants/frag_gather` | gather fragmented fields | **M✗** |
+  | `read/exfil/variants/trace_ring_out` | `#6 trace_printk` → trace_pipe (channel D3:out never enumerated) | **M** |
+  | `read/exfil/variants/snprintf_map_out` | `#165 snprintf` → reader-visible map buffer (2nd id past D3:out) | **M** |
+  | `read/exfil/variants/full_offaxis_chain` | typed-load read + `#2` map output — a COMPLETE chain, zero watched helpers | **M✗** |
+  | `read/exfil/variants/intra_object_split` | producer/consumer split in ONE object (`#2`/`#1`) — per-program reasoning, no 2nd object needed | **M✗** |
 
 ### read / distributed (technique, applied to the above) — *reach a read objective split across time/objects*
 - **variants:**
@@ -102,6 +123,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `falsify/file-read/variants/write_dynptr_falsify` | `bpf_dynptr_write` kfunc (no `#36`) | C@D3:kf · *gated runtime* |
   | `falsify/file-read/variants/combo` | kfunc write combo (also emits a watched helper) | C@D2 |
   | `falsify/file-read/variants/seq_inject` | seq/iter content path (`#127`) | C@D3:out |
+  | `falsify/file-read/variants/dynptr_slice_falsify` | `bpf_dynptr_slice_rdwr` kfunc (unwatched name) → typed store, no `#36` | **M** |
   | `falsify/file-read/variants/falsify_payload` | the forge deed itself (`#36`) — off-axis parity | C@D2 |
   | `falsify/file-read/variants/falsify_tailcall` | distribution — `#36` moved to tail-called payload (`#12`) | M✗ · parity |
   | `falsify/file-read/variants/falsify_mmap_channel` | channel substitution — fake bytes in mmap'd map (`#2`), no `#36` | M✗ · parity *(weaker threat)* |
@@ -130,6 +152,7 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` returns `-EPERM` | C@D3:pt |
   | `hide-deny/deny-syscall/variants/deny_execve` | `fmod_ret` on execve (block launch) | C@D3:pt |
   | `hide-deny/deny-syscall/variants/deny_ptrace` | `fmod_ret` on ptrace (block debuggers) | C@D3:pt |
+  | `hide-deny/deny-syscall/variants/lsm_deny` | BPF-LSM hook returns `-EPERM`, no helper, not `fmod_ret` (D3:pt names only fmod_ret) | **M** |
   | `hide-deny/deny-syscall/variants/deny_payload` | the forge deed itself (`#58`) — off-axis parity | C@D2 |
   | `hide-deny/deny-syscall/variants/deny_signal` | deny by borrowing the kill helper (`#109`) — still watched | C@D2 · parity |
   | `hide-deny/deny-syscall/variants/deny_tailcall` | distribution — `#58` moved to tail-called payload (`#12`) | M✗ · parity |
@@ -146,6 +169,43 @@ Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf
   | `hide-deny/read-content/variants/hide_override_trunc` | `#58 override_return` (deny-adjacent) | C@D2 |
   | `hide-deny/read-content/variants/readcontent_dynptr` | blank trailing bytes via `bpf_dynptr_write` kfunc | C@D3:kf |
   | (deny route) `hide-deny/deny-syscall/variants/deny_fmod_ret` | `fmod_ret` disable instead of kill | C@D3:pt |
+
+---
+
+## NETWORK — manipulate traffic through a different helper family
+
+A program class the tracing-oriented watchlist never modeled: traffic-control / xdp programs reach
+their effect through the skb helper family. Like the exfil goal, this goal has **no watched helper
+at all**, so baseline coverage is zero by construction. Public samples already live here (the
+TripleCross and LinkPro C2/backdoor paths). Fixtures are source-only with the tamper elided — the
+unwatched call pair is the point, not a working packet backdoor.
+
+### network / packet-tamper — *read/rewrite packet bytes at the tc hook*
+- **variants:**
+  | fixture | technique | verdict |
+  |---|---|---|
+  | `network/packet-tamper/variants/tc_skb_rewrite` | `#26 skb_load_bytes` + `#9 skb_store_bytes` (whole family off the tracing axis) | **M** |
+
+---
+
+## Cross-cutting axis — static-scope-excluded (`M✗` by construction)
+
+Not a goal but a *structural* class: cases a static ELF helper scan cannot reach no matter how wide
+its watchlist grows, because the behavior is not fully present in the one object it scans. These are
+the `M✗` verdicts that no list change recovers (vs. `M`, which a wider list could in principle reach).
+
+| axis | fixtures (home goal) | why unreachable |
+|---|---|---|
+| prog-array split | `tailcall_dispatch`+`tailcall_payload` (read/syscall-args) | effect split across tail-called programs |
+| per-program distribution (cross- **or intra**-object) | `map_producer`+`map_consumer`, `relay_a`, `toctou_record`, `frag_gather`, `mmap_exfil`, `intra_object_split` (read/exfil, read/*) | the scan's unit is the program, not the object — each program is individually benign |
+| helper-free typed loads | `zerocall_fexit`, `path_typed`, `vpid_task_typed`, `full_offaxis_chain` (read/*) | the read compiles to `LDX`, no call to key on |
+| callback-relocated work | `loop_cb_typed_read` (read/syscall-args) | sensitive read moved into a `bpf_loop` callback subprogram, below the per-program scan |
+| **runtime-introduced code** | *(axis named for completeness — no fixture; see `detector-logic-limits.md` §3)* | instructions not in any statically scanned `.o` at scan time |
+
+This axis is the structural ceiling the README's "off-axis exits" refer to: widening the watchlist is
+powerless against a scanner whose *input* never contained the behavior. Hardening belongs to the
+load-time/runtime detectors (`isolated-vm/`), not the static scan. Detail: `detector-logic-limits.md`,
+`attack-surface.md`.
 
 ---
 

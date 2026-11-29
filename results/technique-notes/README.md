@@ -19,6 +19,7 @@ fixture's goal-home with its technique note.
 | `hide-from-read-*.md` | `hide-from-read/` | hiding content from read |
 | `falsify-*.md` | `falsify-file-read/` | the `#36` write wall + kfunc/seq evasions |
 | `kfunc-blindspot.md` | `kfunc-blindspot/` | kfuncs are invisible to the helper-ID scan |
+| `name-list-vs-capability.md` | *(2026-11-28 additions)* | 4 fixtures: id/name watchlists are point defenses, not capabilities |
 
 Verdicts in these notes predate the full-corpus re-measure; where a verdict differs, the
 authority is `../full-corpus-scan.md`.
