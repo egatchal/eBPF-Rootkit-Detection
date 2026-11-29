@@ -112,7 +112,7 @@ docker run --rm -v "$(hostpath "$root"):/w" -w /w debian:12-slim sh -c '
   exit $fail' sh "${srcs[@]}"
 
 # --- 3. stage the data ISO contents: deed-extra (manifests + objects + triggers) ---
-stage="$here/.cache/deed-run"
+stage="$here/.cache/deed-run.$$"   # $$-unique: parallel family runs never collide
 data="$stage/data"; out="$stage/out"
 rm -rf "$stage"; mkdir -p "$data/deed-extra/manifests" "$out"
 # manifests, then their objects beside them ("<obj>\t<staged family dir>" listing)
