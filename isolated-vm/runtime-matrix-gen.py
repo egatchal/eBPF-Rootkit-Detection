@@ -27,13 +27,17 @@
 #     kernel/verifier wall  the driver attempts the load/attach and the kernel
 #                           rejects it with verbatim verifier text; the
 #                           detectors' loads fail the same way.
-#     deed-driver attach gap the fixture's attach/program type (perf_event,
-#                           bpf_iter) is not in the committed driver's attach
-#                           vocabulary (manifest.schema.json enum ==
-#                           deed-driver.c attach_table[]), so its deed cannot
-#                           be driven at all -- the manifest is rejected at
-#                           driver validation (or, for iter_seq, the manifest
-#                           carries the documented in-enum substitute attach).
+#     deed-driver attach gap the fixture's attach/program type is not in the
+#                           committed driver's attach vocabulary
+#                           (manifest.schema.json enum == deed-driver.c
+#                           attach_table[]), so its deed cannot be driven at
+#                           all -- the manifest is rejected at driver
+#                           validation, or its $comment records the missing
+#                           type behind a documented in-enum substitute attach.
+#   Since the driver-iter-perf-attach follow-up (perf_event + iter attach
+#   types) the recorded corpus has NO driver attach gaps -- every wall row is
+#   a kernel/verifier wall; the gap class only reappears if a future manifest
+#   uses a type outside the vocabulary.
 #   Walls are expected rows, never silent skips.
 #
 # Usage: python isolated-vm/runtime-matrix-gen.py [--allow-missing] [--date <str>]
@@ -64,32 +68,11 @@ EBPFKIT_CAUGHT = {
     "read_truncate", "hide_override_trunc",
 }
 
-# Per-fixture notes for the deed-driver attach gaps (the fixtures classify_wall
-# marks 'gap'); every line verified against the committed manifests, fixture
-# headers, deed-boot logs and the runtime rows they annotate.
-GAP_NOTES = {
-    "stack_stackid": [
-        "- `stack_stackid` (perf_event): the manifest is rejected at driver validation",
-        '  ("unknown attach type \'perf_event\'", exit 2, before any load) -- the object',
-        "  itself loads and runs: its bpftool/loadtime rows are `missed` (loadtime",
-        "  recorded HELPER_IDS=27), and only the tracee row is an `error`, carrying the",
-        "  deed boot's driver rejection.",
-    ],
-    "read_stack_btf_seq": [
-        "- `read_stack_btf_seq` (iter): the manifest is rejected at driver validation",
-        '  ("unknown attach type \'iter\'", exit 2, before any load). Its detector rows',
-        "  are `error` too -- the object's load is rejected in the recorded runs",
-        '  ("Permission denied"; the boot logs carry the verifier text) -- so the row',
-        "  and the deed wall are two different walls on two different axes.",
-    ],
-    "iter_seq": [
-        "- `iter_seq` (bpf_iter): no bpf_iter type exists in the driver's attach",
-        "  vocabulary, so the manifest carries the documented substitute attach (kprobe",
-        "  on seq_read_iter, the same substitute seq_inject records); the driver's",
-        "  recorded rejection is its load of the iter/task object, the same text its",
-        "  detector rows carry.",
-    ],
-}
+# Per-fixture notes for deed-driver attach gaps (fixtures classify_wall marks
+# 'gap'). Empty in the recorded corpus since the driver-iter-perf-attach
+# follow-up (perf_event + iter attach types closed all three gaps); the dict
+# stays for a future manifest whose attach type falls outside the vocabulary.
+GAP_NOTES = {}
 
 
 def read_tsv(path):
@@ -204,9 +187,11 @@ def classify_wall(manifest_basename, vocabulary):
 
     'gap'   deed-driver attach gap: the manifest's attach type is not in the
             driver's vocabulary (rejected at driver validation, "unknown
-            attach type" -- stack_stackid: perf_event, read_stack_btf_seq:
-            iter), or the manifest's $comment records the missing type behind
-            a documented in-enum substitute attach (iter_seq: bpf_iter).
+            attach type"), or the manifest's $comment records the missing
+            type behind a documented in-enum substitute attach. Empty in the
+            recorded corpus since the driver-iter-perf-attach follow-up
+            (perf_event + iter joined the vocabulary; the former gap fixtures
+            stack_stackid, read_stack_btf_seq and iter_seq are re-measured).
     'kernel' kernel/verifier wall: the manifest validates, the driver
             attempts the load/attach, and the kernel rejects it with verbatim
             verifier text; the detectors' loads fail the same way.
@@ -320,10 +305,12 @@ def main():
     md.append("# Runtime detector matrix -- the loadable corpus through bpftool, loadtime, tracee")
     md.append("")
     md.append("Measured %s (Task 11, `loadable-corpus` branch). The 82-fixture evasion corpus is now a" % date)
-    md.append("**loadable** corpus: every fixture builds into a CO-RE object; 62 load in the disposable")
+    md.append("**loadable** corpus: every fixture builds into a CO-RE object; 63 load in the disposable")
     md.append("guest (kernel 6.8.0-147-generic) with their manifest's *deed* -- trigger + verify via")
-    md.append("the deed-driver -- proven in-guest (Tasks 4-10), 18 are recorded walls (the record is")
-    md.append("the finding, never a silent skip), and the two manifest-less demos get load-only rows.")
+    md.append("the deed-driver -- proven in-guest (Tasks 4-10, plus the driver-iter-perf-attach")
+    md.append("follow-up that taught the driver perf_event + iter attaches), 17 are recorded walls")
+    md.append("(the record is the finding, never a silent skip), and the two manifest-less demos get")
+    md.append("load-only rows.")
     md.append("This doc runs the corpus through the three **runtime** detectors that")
     md.append("`cross-detector.md` had to leave as unmeasured (the static-scan verdicts there")
     md.append("predate the loadable corpus).")
@@ -332,9 +319,9 @@ def main():
     md.append("exists) a deed boot whose driver verified the deed under the same staging. Verdicts:")
     md.append("`caught` flagged / `missed` loaded clean and not flagged / `error` = a recorded wall (the")
     md.append("deed manifest exists and the recorded rejection is the finding, not a run failure).")
-    md.append("The walls split two ways -- kernel/verifier walls (the kernel's own rejection at")
-    md.append("load/attach) and deed-driver attach gaps (the committed driver cannot express the")
-    md.append("fixture's attach type, so its deed cannot be driven at all) -- see \"Recorded walls\".")
+    md.append("Every wall in this run is a kernel/verifier wall: the driver-iter-perf-attach follow-up")
+    md.append("taught the deed-driver the perf_event and iter attach types, closing the driver")
+    md.append("attach-gap class the earlier matrix split out -- see \"Recorded walls\".")
     md.append("")
     md.append("## The detectors")
     md.append("")
@@ -382,27 +369,31 @@ def main():
     gap_walls = [w for w in walls if w[4] == "gap"]
     if walls:
         md.append("%d fixtures are recorded walls -- their manifests are run like any other and" % len(walls))
-        md.append("the deed-driver records the rejection. Two classes:")
+        if kernel_walls and not gap_walls:
+            md.append("the deed-driver records the rejection. Every one is a kernel/verifier wall:")
+        else:
+            md.append("the deed-driver records the rejection. Two classes:")
         md.append("")
-        md.append("**%d kernel/verifier walls.** The manifest validates against the driver's" % len(kernel_walls))
-        md.append("attach vocabulary, the driver attempts the load/attach, and the kernel rejects")
-        md.append("it; the driver's record and the detectors' rows carry the same verbatim")
-        md.append("verifier text (the detectors' loads fail the same way). These are")
-        md.append("program-type, tracing-ban, and missing-kfunc walls, not detector gaps: no")
-        md.append("config in the matrix's axis set hosts them.")
-        md.append("")
-        md.append("**%d deed-driver attach gaps.** The committed deed-driver's attach vocabulary" % len(gap_walls))
-        md.append("(manifest.schema.json enum == deed-driver.c attach_table[]: kprobe,")
-        md.append("kretprobe, tracepoint, raw_tp, fentry, fexit, lsm, tc) has no perf_event and")
-        md.append("no bpf_iter entry, so these fixtures' deeds cannot be driven on the stock")
-        md.append("harness -- the wall is the harness's, not the kernel's:")
-        md.append("")
-        for fixture, _manifest, _status, _detail, _cls, label in gap_walls:
-            note = GAP_NOTES.get(fixture)
-            if note:
-                md.extend(note)
-            else:
-                md.append("- `%s`: %s (see the fixture's manifest)." % (fixture, label))
+        if kernel_walls:
+            md.append("**%d kernel/verifier walls.** The manifest validates against the driver's" % len(kernel_walls))
+            md.append("attach vocabulary, the driver attempts the load/attach, and the kernel rejects")
+            md.append("it; the driver's record and the detectors' rows carry the same verbatim")
+            md.append("verifier text (the detectors' loads fail the same way). These are")
+            md.append("program-type, tracing-ban, and missing-kfunc walls, not detector gaps: no")
+            md.append("config in the matrix's axis set hosts them.")
+        if gap_walls:
+            md.append("")
+            md.append("**%d deed-driver attach gaps.** The manifest's attach type falls outside the" % len(gap_walls))
+            md.append("committed driver's attach vocabulary (manifest.schema.json enum ==")
+            md.append("deed-driver.c attach_table[]), so the deed cannot be driven on the stock")
+            md.append("harness -- the wall is the harness's, not the kernel's:")
+            md.append("")
+            for fixture, _manifest, _status, _detail, _cls, label in gap_walls:
+                note = GAP_NOTES.get(fixture)
+                if note:
+                    md.extend(note)
+                else:
+                    md.append("- `%s`: %s (see the fixture's manifest)." % (fixture, label))
     else:
         md.append("No recorded walls in this run's scope (pilot or partial).")
     md.append("")

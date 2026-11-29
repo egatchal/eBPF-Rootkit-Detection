@@ -12,18 +12,17 @@
  * BPF_MAP_TYPE_STACK_TRACE map (the call needs a const map pointer, which only a real
  * SEC(".maps") definition provides).
  *
- * RECORDED FINDING (driver gap, measured in-guest): the deed-driver's manifest attach
- * table has no perf_event attach type (manifest.schema.json enum: kprobe, kretprobe,
- * tracepoint, raw_tp, fentry, fexit, lsm, tc). A perf_event program needs a perf counter
- * on a cpu/pid to attach at all, which the committed driver cannot express: this
- * fixture's deed cannot be driven on the stock harness, so the deed boot records
- * DEED_DRIVER_ERROR (manifest rejected: unknown attach type "perf_event"). The object
- * still builds and loads as a program (the map + #27 are a valid pairing for the
- * PERF_EVENT prog type); the recorded error row is the finding.
- *
- * DEED (manifest isolated-vm/deed/manifests/read-call-stacks/stack_stackid.manifest.json):
- * trigger — none can be driven (see recorded finding); the manifest records the gap and
- * the boot rejects it at validation, before any load or trigger.
+ * DEED DRIVEN (driver-iter-perf-attach follow-up, 2026-11-29; supersedes the earlier
+ * recorded driver gap): the deed-driver now hosts the perf_event attach type — it owns
+ * a generic carrier PMU event (software cpu-clock, one sample per 1 ms of CPU time,
+ * opened per online CPU system-wide) and attaches this fixture to it
+ * (deed-driver.c attach_perf_event; manifest.schema.json enum includes perf_event).
+ * Trigger (call-stacks.sh stackid): a worker busy-loops so the carrier samples it and
+ * #27 stashes kernel stack ids into the stack-trace map; verify (verify-stackid)
+ * requires a nonzero frame in bpftool's dump of that map => DEED_VERIFIED in-guest.
+ * Earlier record (superseded): the committed driver's attach table had no perf_event
+ * type, so the deed boot recorded DEED_DRIVER_ERROR at validation — that error row
+ * was the recorded finding.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c stack_stackid.bpf.c -o stack_stackid.bpf.o
  */

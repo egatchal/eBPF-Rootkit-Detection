@@ -211,7 +211,7 @@ stack_manual	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagge
 stack_manual	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-call-stacks/stack_manual.manifest.json -> DEED_VERIFIED: yes)
 stack_stackid	bpftool	missed	no flagged helper in xlated dump
 stack_stackid	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=27; kfunc calls NOT observed (monitor coverage)
-stack_stackid	tracee	error	deed not verified in capture window: manifests/read-call-stacks/stack_stackid.manifest.json -> DEED_DRIVER_ERROR: manifest invalid: objects[0].attach[0]: unknown attach type 'perf_event'
+stack_stackid	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-call-stacks/stack_stackid.manifest.json -> DEED_VERIFIED: yes)
 tailcall_dispatch	bpftool	missed	no flagged helper in xlated dump
 tailcall_dispatch	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=12; kfunc calls NOT observed (monitor coverage)
 tailcall_dispatch	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-syscall-args/tailcall.manifest.json -> DEED_VERIFIED: yes)

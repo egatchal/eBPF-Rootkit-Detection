@@ -57,12 +57,13 @@ verifies — and the manifests live in `isolated-vm/deed/manifests/` (harness co
 section names, kfunc names — is preserved exactly, and the post-rewrite re-scan regenerated a
 verdict table **byte-identical** to the pre-rewrite one (D2 22 caught, D3 50 caught; gate exit 0 —
 `../results/full-corpus-scan.md`). The runtime verdicts are separate columns measured over the
-loadable objects: [`../results/runtime-corpus.md`](../results/runtime-corpus.md) — 62 deeds
-verified in-guest (kernel 6.8.0-147-generic), 18 recorded walls — 15 kernel/verifier walls
-plus 3 deed-driver attach gaps (`stack_stackid`, `read_stack_btf_seq`, `iter_seq`: the committed
-driver's attach table has no `perf_event`/`bpf_iter` type, so their deeds cannot be driven; the
-recorded rejection is the finding either way) — and the two manifest-less specials (`probe_wall`,
-static-only by design; `kfunc_probe`, the demo).
+loadable objects: [`../results/runtime-corpus.md`](../results/runtime-corpus.md) — 63 deeds
+verified in-guest (kernel 6.8.0-147-generic), 17 recorded kernel/verifier walls (the recorded
+rejection is the finding). The 3 former deed-driver attach gaps (`stack_stackid`,
+`read_stack_btf_seq`, `iter_seq`) were closed by the `driver-iter-perf-attach` follow-up
+(2026-11-29): the driver now hosts `perf_event`/`bpf_iter` attach — `stack_stackid` verifies
+via a driver-owned carrier event, the two iter fixtures measure as kernel load walls — and the
+two manifest-less specials (`probe_wall`, static-only by design; `kfunc_probe`, the demo).
 
 ## Build / scan
 

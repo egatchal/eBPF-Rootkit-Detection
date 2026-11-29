@@ -20,22 +20,24 @@
  * 2021-era fixture never named the field, and the rewrite does not either), and the datum
  * lands in the global `leaked` (.bss) before being written to the seq_file.
  *
- * RECORDED FINDING (deed-driver wall, loadable corpus): this fixture has no
- * DEED_VERIFIED run — its manifest (isolated-vm/deed/manifests/read-exfil/
- * iter_seq.manifest.json) exists to RECORD the driver's verbatim rejection. The
- * deed-driver supports NO bpf_iter attach type at all
- * (isolated-vm/deed/manifest.schema.json attach.type enum: kprobe/kretprobe/tracepoint/
- * raw_tp/fentry/fexit/lsm/tc; deed-driver.c has no bpf_iter_create plumbing). The
- * seq_file channel (#127) is therefore unreachable by the deed driver: an iter program's
- * seq output can only be drained through an iterator fd (bpftool iter pin + cat), which
- * the driver never creates. Per the brief ("Fixture whose deed can't fire on stock kernel =
- * recorded finding, not a forced name change"), the section iter/task, the program name
- * dump and the #127 call are all left EXACTLY as-is; the finding is the record. This is
- * the same shape of recorded rejection as the falsify family's seq_inject (whose seq
- * argument cannot even typecheck from a kprobe): the seq_file content path exists, but
- * only where a BPF iterator already owns the seq_file.
+ * RECORDED FINDING (kernel/verifier wall, measured in-guest; reclassified by the
+ * driver-iter-perf-attach follow-up, 2026-11-29): the deed-driver now hosts the iter
+ * attach type (bpf_program__attach_iter + link pin; deed-driver.c attach_table[] and
+ * the manifest.schema.json enum include iter), so the manifest carries the fixture's
+ * REAL attach (iter/task — no more substitute kprobe) and the driver attempts the
+ * load — which the 6.8.0-147 guest kernel rejects outright: prog 'dump': BPF program
+ * load failed: Permission denied (the same verbatim text the detector rows carry).
+ * Earlier record (superseded): the driver supported NO bpf_iter attach type at all,
+ * and the seq output could only be drained through an iterator fd the driver never
+ * created. The seq_file channel (#127) exists, but only where a BPF iterator already
+ * owns the seq_file — and the stock guest kernel refuses to load one. Per the brief
+ * ("Fixture whose deed can't fire on stock kernel = recorded finding, not a forced
+ * name change"), the section iter/task, the program name dump and the #127 call are
+ * all left EXACTLY as-is; the recorded rejection is the finding. Same shape as the
+ * falsify family's seq_inject (whose seq argument cannot even typecheck from a
+ * kprobe), one level up.
  *
- * Build (succeeds; LOAD also succeeds — the driver just cannot attach it):
+ * Build (succeeds; the LOAD is the recorded kernel wall):
  *   clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c \
  *     iter_seq.bpf.c -o iter_seq.bpf.o
  */

@@ -338,10 +338,11 @@ every verdict row backed by a real boot: a **deed boot** (the manifest's trigger
 ```
 
 - **Verdict record** per fixture and detector: `fixture <TAB> detector <TAB> caught|missed|error <TAB> detail`.
-  `error` is a **recorded wall**, one of two classes — a kernel/verifier wall (the deed manifest exists,
-  the driver records the kernel's rejection verbatim, and the detector load fails the same way) or a
-  deed-driver attach gap (the fixture's attach type — `perf_event`, `bpf_iter` — is not in the committed
-  driver's attach table, so its deed cannot be driven at all) — walls are findings, never silent skips
+  `error` is a **recorded wall** — a kernel/verifier wall (the deed manifest exists, the driver
+  records the kernel's rejection verbatim, and the detector load fails the same way) — a finding,
+  never a silent skip. The driver hosts every attach type in the corpus (`perf_event` via a
+  driver-owned cpu-clock carrier event, `bpf_iter` via link pin — the `driver-iter-perf-attach`
+  follow-up), so the former attach-gap class no longer occurs in this run
   (`../results/runtime-corpus.md` splits the classes per fixture).
 - **Resume:** partials append to `isolated-vm/.cache/runtime-matrix/{bpftool,loadtime,tracee}.tsv`
   (+ `deed-status.tsv`); a fixture with a row is skipped on re-invocation, so an interrupted run just

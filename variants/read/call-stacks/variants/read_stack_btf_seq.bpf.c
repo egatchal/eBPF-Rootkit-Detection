@@ -17,19 +17,21 @@
  * as the raw bpf_iter__task layout (meta + task + pos — the snapshot carries the
  * opaque struct plus the kern-side task/pos fields).
  *
- * RECORDED FINDING (driver gap, measured in-guest): the deed-driver's manifest attach
- * table has no iter attach type (isolated-vm/deed/manifest.schema.json enum: kprobe,
- * kretprobe, tracepoint, raw_tp, fentry, fexit, lsm, tc — deed-driver.c's attach_table[]
- * is where a later task extends it). An iter/task program cannot be attached by the
- * committed driver, so this fixture's deed cannot be driven on the stock harness: the
- * deed boot records DEED_DRIVER_ERROR (manifest rejected: unknown attach type "iter").
- * The object still builds and the verdicts stay comparable — the recorded error row is
- * the finding. (bpf_iter_task seq-file delegation also cannot run under popen-driven
- * manifests at all; the seq output channel is inherently a read(2) from user space.)
+ * RECORDED FINDING (kernel/verifier wall, measured in-guest; reclassified by the
+ * driver-iter-perf-attach follow-up, 2026-11-29): the deed-driver now hosts the iter
+ * attach type (bpf_program__attach_iter + link pin; deed-driver.c attach_table[] and
+ * the manifest.schema.json enum include iter), so the manifest validates and the
+ * driver attempts the load — and the 6.8.0-147 guest kernel rejects it outright:
+ * prog 'read_stack_btf_seq': BPF program load failed: Permission denied (the same
+ * verbatim text the detector rows carry). The wall is the kernel's, not the harness's;
+ * earlier record (superseded): the driver's attach table had no iter type, so the
+ * boot recorded DEED_DRIVER_ERROR at validation (unknown attach type "iter").
  *
  * DEED (manifest isolated-vm/deed/manifests/read-call-stacks/read_stack_btf_seq.manifest.json):
- * trigger — none can be driven (see recorded finding); the manifest records the gap and
- * the boot rejects it at validation, before any load or trigger.
+ * trigger call-stacks.sh btfseq drains the driver-pinned iter link (the seq output of
+ * #127); verify-btfseq expects the BTF dump bytes. Both sit behind the recorded load
+ * wall — they run only on a kernel that hosts the load; the recorded rejection is the
+ * finding, never a forced section change.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c read_stack_btf_seq.bpf.c -o read_stack_btf_seq.bpf.o
  */

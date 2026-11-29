@@ -23,11 +23,13 @@ the in-guest deed verdict, per fixture) are measured separately in
 
 > **Addendum (2026-11-28, `loadable-corpus` branch):** the corpus is now **loadable CO-RE** — every
 > fixture builds into a CO-RE object (`vmlinux-local.h` types, real `.maps`, offsets no longer
-> elided); 62 load in the disposable guest (kernel 6.8.0-147-generic) with their deed trigger +
-> verify proven in-guest, 18 are **recorded walls** — 15 kernel/verifier walls (the kernel's
-> rejection is the finding) plus 3 deed-driver attach gaps (`stack_stackid`, `read_stack_btf_seq`,
-> `iter_seq`: the committed deed-driver's attach table has no `perf_event`/`bpf_iter` type, so
-> their deeds cannot be driven — the gap is the finding; never a silent skip) — and the two
+> elided); 63 load in the disposable guest (kernel 6.8.0-147-generic) with their deed trigger +
+> verify proven in-guest, 17 are **recorded kernel/verifier walls** (the kernel's rejection is
+> the finding; never a silent skip). The 3 former deed-driver attach gaps were closed by the
+> `driver-iter-perf-attach` follow-up (2026-11-29): the deed-driver now hosts `perf_event` and
+> `bpf_iter` attach types — `stack_stackid`'s deed verifies through a driver-owned cpu-clock
+> carrier event, while `read_stack_btf_seq` and `iter_seq` measure as kernel load walls (the
+> guest kernel rejects their load outright, recorded verbatim) — and the two
 > manifest-less specials (`probe_wall`, static-only by design; `kfunc_probe`, the demo) get
 > load-only rows. The three **runtime** detectors (bpftool
 > two-axis, tracee behavioral, loadtime helper-ID monitor) have measured verdicts over all 82
