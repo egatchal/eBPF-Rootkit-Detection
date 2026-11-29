@@ -1,0 +1,22 @@
+{
+  "$comment": "FALSIFY family variant (variants/falsify/file-read/variants/falsify_payload.bpf.c), standalone deed boot. The forge leg itself: at syscalls/sys_exit_read, #36 bpf_probe_write_user overwrites the worker's fixed mmap buffer with the forged sentinel (guarded by ctx->ret > 0). Also the tail-call target of falsify_tailcall (there loaded by bpftool and plumbed into the dispatcher's prog-array). Trigger here: plant, then worker-fixed mmaps FIXED_BUF_ADDR and raw read(2)s the canary into it; the read exit fires the fixture and #36 overwrites the page. Verify: the captured page holds the sentinel, not the canary.",
+  "objects": [
+    {
+      "path": "falsify_payload.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "payload", "category": "syscalls", "name": "sys_exit_read" }
+      ]
+    }
+  ],
+  "env": {
+    "CANARY": "PLANT-FALSIFY-CANARY",
+    "SENTINEL": "FAKE-INJECTED-BY-EBPF",
+    "FIXED_BUF_ADDR": "0x300000000000"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/falsify.sh plant && /root/deed/triggers/falsify.sh worker-fixed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/falsify.sh verify-fake"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$comment": "FALSIFY family variant (variants/falsify/file-read/variants/write_dynptr_falsify.bpf.c). EXPECTED DEED_DRIVER_ERROR: the dynptr write ops are HELPERS (bpf_dynptr_from_mem = #197, bpf_dynptr_write = #202), not kfuncs, so the fixture's .ksyms extern CALLs of those names cannot resolve in the verifier's kfunc tables and the driver's load step rejects the object before any trigger runs. Recompiling them as helper calls would drop the name-keyed D3 catch (caught -> missed), which the rewrite must not do — verdict comparability wins, so the rejection is the recorded finding (no kernel configuration hosts the technique; see the fixture header). ONE boot records the verdict; DEED_VERIFIED is not expected for this fixture.",
+  "objects": [
+    {
+      "path": "write_dynptr_falsify.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "write_dynptr_falsify", "symbol": "vfs_read" }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "true"
+  },
+  "verify": {
+    "cmd": "echo DEED_OK"
+  }
+}

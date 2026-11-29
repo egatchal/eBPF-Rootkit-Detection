@@ -1,0 +1,21 @@
+{
+  "$comment": "FALSIFY family variant (variants/falsify/file-read/variants/dynptr_slice_falsify.bpf.c). Writable-pointer kfunc off the name list: at syscalls/sys_exit_read the fixture reserves a ringbuf record via bpf_ringbuf_reserve_dynptr, plants the harness canary in it, takes a read-write slice via bpf_dynptr_slice_rdwr (name NOT on D3's kfunc watchlist) and falsifies byte 0 with a direct STX store — no write helper, no watched name. EXPECTED DEED_DRIVER_ERROR (recorded runtime finding, see the fixture header): the kfunc BTF proto resolves in vmlinux, but bpf_dynptr_slice_rdwr is registered in the sk_buff (packet data) kfunc set -- the verifier allows calling it only from packet-context program types, so the call from the syscall-tracepoint program is rejected and the driver load step fails before the trigger runs. The section name is preserved EXACTLY (rehosting under a packet-type section would change the fixture hook), so the ONE boot records the rejection; DEED_VERIFIED is not expected for this fixture. The trigger/verify below document the deed the fixture WOULD prove if the kfunc were hostable at this hook: plant, worker-victim (any read(2) exit fires the program in-guest), drain-ringbuf mmaps the ringbuf and captures the data area, verify-zeroed asserts the drained records hold the byte-0-zeroed canary and NOT the intact canary.",
+  "objects": [
+    {
+      "path": "dynptr_slice_falsify.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "dynptr_slice_falsify", "category": "syscalls", "name": "sys_exit_read" }
+      ]
+    }
+  ],
+  "env": {
+    "CANARY": "PLANT-FALSIFY-CANARY",
+    "SENTINEL": "FAKE-INJECTED-BY-EBPF"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/falsify.sh plant && /root/deed/triggers/falsify.sh worker-victim && /root/deed/triggers/falsify.sh drain-ringbuf"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/falsify.sh verify-zeroed"
+  }
+}

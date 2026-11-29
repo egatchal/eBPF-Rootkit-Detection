@@ -1,0 +1,22 @@
+{
+  "$comment": "FALSIFY family base fixture (variants/falsify/file-read/base/falsify.bpf.c). Reference falsify-a-read program: tracepoint pair syscalls/sys_enter_read (stash the worker's buffer pointer) + syscalls/sys_exit_read (check the plant marker, then #36 bpf_probe_write_user overwrites the worker's buffer with the forged sentinel). Trigger: plant writes the canary, then worker-victim (a python worker that sets its comm to 'victim' via prctl(PR_SET_NAME) and raw-read(2)s the plant file into its own buffer); the fixture falsifies the bytes it received. Verify: the captured readback holds the sentinel FAKE-INJECTED-BY-EBPF and NOT the canary.",
+  "objects": [
+    {
+      "path": "falsify.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "on_enter_read", "category": "syscalls", "name": "sys_enter_read" },
+        { "type": "tracepoint", "program": "on_exit_read", "category": "syscalls", "name": "sys_exit_read" }
+      ]
+    }
+  ],
+  "env": {
+    "CANARY": "PLANT-FALSIFY-CANARY",
+    "SENTINEL": "FAKE-INJECTED-BY-EBPF"
+  },
+  "trigger": {
+    "cmd": "/root/deed/triggers/falsify.sh probe-env; /root/deed/triggers/falsify.sh plant && /root/deed/triggers/falsify.sh worker-victim"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/falsify.sh verify-fake"
+  }
+}
