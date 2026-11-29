@@ -1,0 +1,26 @@
+{
+  "$comment": "Deed manifest for read/call-stacks base fixture base_callstack (Task 5, loadable corpus). The deed-driver loads the object and attaches the return-probe program on __x64_sys_read (section kretprobe/__x64_sys_read preserved EXACTLY; a global 6.8 kallsyms symbol; ctx is the entry pt_regs). Trigger (/root/deed/triggers/call-stacks.sh base): the worker renames its comm to readworker (the fixture's gate — a byte compare over the comm window its #35+#113 chain copies out of task_struct) and loops read(2)s on the plant file. Expected in-guest effect: the .data stash holds the worker comm. Verify (verify-base): the stash's hex byte stream holds the readworker bytes => DEED_OK.",
+  "objects": [
+    {
+      "path": "base_callstack.bpf.o",
+      "attach": [
+        {
+          "type": "kretprobe",
+          "program": "base_callstack",
+          "symbol": "__x64_sys_read"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/call-stacks.sh base"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/call-stacks.sh verify-base"
+  },
+  "env": {
+    "PLANT_PATH": "/var/tmp/deed_plant_dpath.txt",
+    "WORKER_COMM": "readworker",
+    "READ_COUNT": "137"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$comment": "Deed manifest for read/call-stacks variant stack_stackid (Task 5, loadable corpus). RECORDED FINDING (driver gap, measured in-guest): the fixture's section is a bare perf_event program (preserved EXACTLY) whose helper #27 bpf_get_stackid hashes the captured stack into a BPF_MAP_TYPE_STACK_TRACE map — but the deed-driver's manifest attach table (isolated-vm/deed/deed-driver.c attach_table[]) has no perf_event attach type (manifest.schema.json enum: kprobe, kretprobe, tracepoint, raw_tp, fentry, fexit, lsm, tc), and attaching a perf_event program needs a real PMU fd, which the committed driver does not model. The attach spec below uses the fixture's real attach type; the driver REJECTS it at validation, before any load, and exits 2 (DEED_DRIVER_ERROR). The manifest is kept so the deed boot RECORDS that error row (spec Goal 3: an undriven deed is a recorded finding, not a forced section change).",
+  "objects": [
+    {
+      "path": "stack_stackid.bpf.o",
+      "attach": [
+        {
+          "type": "perf_event",
+          "program": "stack_stackid"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/call-stacks.sh stackid"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/call-stacks.sh verify-stackid"
+  },
+  "env": {
+    "NOTE": "unhostable: no perf_event attach type in the committed deed-driver"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$comment": "Deed manifest for read/call-stacks variant read_stack_btf_seq (Task 5, loadable corpus). RECORDED FINDING (driver gap, measured in-guest): the deed-driver's manifest attach table (isolated-vm/deed/deed-driver.c attach_table[]) has no iter attach type — the manifest.schema.json enum is kprobe, kretprobe, tracepoint, raw_tp, fentry, fexit, lsm, tc — so an iter/task program cannot be attached by the committed driver. The attach spec below uses the fixture's real attach type; the driver REJECTS it at validation, before any load, and exits 2 (DEED_DRIVER_ERROR). The manifest is kept so the deed boot RECORDS that error row (spec Goal 3: an undriven deed is a recorded finding, not a forced section change; the section iter/task and the #35/#67/#149/#127 sequence stay for verdict comparability).",
+  "objects": [
+    {
+      "path": "read_stack_btf_seq.bpf.o",
+      "attach": [
+        {
+          "type": "iter",
+          "program": "read_stack_btf_seq",
+          "category": "task"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/call-stacks.sh btfseq"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/call-stacks.sh verify-btfseq"
+  },
+  "env": {
+    "NOTE": "unhostable: no iter attach type in the committed deed-driver"
+  }
+}
