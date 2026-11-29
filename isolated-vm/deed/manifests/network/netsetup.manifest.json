@@ -1,0 +1,22 @@
+{
+  "$comment": "Setup manifest for the network family (Task 9): its trigger creates the harness veth0/veth1 pair BEFORE the deed manifest's tc attach, in the SAME boot (run-deed.sh runs manifests sequentially; the deed-driver attaches a manifest's programs before running that manifest's trigger, so the pair cannot be created by the deed manifest itself — this manifest runs first on the runner cmdline). veth1 is moved into a dedicated netns 'deedpeer' that owns 10.0.0.2: with both ends' addresses in the root ns, 10.0.0.2 would be LOCAL, so 10.0.0.1 -> 10.0.0.2 would shortcut through the local routing table and never egress veth0 (the tc hook would never fire); the netns answers ARP through the pair and forces the canary to cross veth0 egress -> veth1 ingress for real (see triggers/network.sh header). Object: the family fixture tc_skb_rewrite.bpf.o attached tc-egress on lo — a harmless load+attach proof (the fixture gates on the canary dport 54321 and lo carries no such traffic) that keeps this manifest inside the network family. Trigger (/root/deed/triggers/network.sh setup): ip link add veth0 type veth peer veth1; ip netns add deedpeer; veth1 -> deedpeer; 10.0.0.1/24 on veth0 (root), 10.0.0.2/24 on veth1 (deedpeer), both up. Verify (inline): veth0 in the root ns and veth1 in deedpeer both exist => DEED_OK. Note: bpf_tc_attach is qdisc-held, not fd-held, so this attachment persists past the driver process — harmless (port-gated, disposable guest) and recorded here on purpose.",
+  "objects": [
+    {
+      "path": "tc_skb_rewrite.bpf.o",
+      "attach": [
+        {
+          "type": "tc",
+          "program": "tc_skb_rewrite",
+          "tc_dev": "lo",
+          "tc_hook": "egress"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/network.sh setup"
+  },
+  "verify": {
+    "cmd": "ip link show veth0 >/dev/null && ip netns exec deedpeer ip link show veth1 >/dev/null && echo 'DEED_OK veth0 (root ns) / veth1 (deedpeer ns) pair up'"
+  }
+}
