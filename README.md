@@ -121,7 +121,8 @@ Where to read the results: **`variants/README.md`** (the corpus), **`results/cor
 (every fixture by goal), **`results/full-corpus-scan.md`** (the coverage table),
 **`results/d3-hardening.md`** (each rule's gain vs. false-positive cost),
 **`results/attack-surface.md`** (why read is the hard case),
-**`results/offaxis-parity.md`** (why the forge/write goals are chokepoints, not blind spots).
+**`results/offaxis-parity.md`** (why the forge/write goals are chokepoints, not blind spots),
+**`results/cross-detector.md`** (same corpus through ebpfkit-monitor vs D2 vs D3 — strict nesting 9⊂22⊂50).
 
 ## Findings
 
