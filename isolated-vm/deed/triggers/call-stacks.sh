@@ -10,10 +10,11 @@
 #            its #67 bpf_get_stack captures the worker's kernel stack at syscall entry.
 #   manual   worker renames its comm to "schedworker" (stack_manual's gate) and busy-loops,
 #            so sched_switch fires with next_comm = "schedworker".
-#   btfseq|stackid  UNREACHABLE: the deed-driver's attach table has no iter/perf_event
-#            attach type (manifest.schema.json enum: kprobe, kretprobe, tracepoint, raw_tp,
-#            fentry, fexit, lsm, tc), so their manifests are rejected at validation and the
-#            driver exits 2 (DEED_DRIVER_ERROR) before any load or trigger runs.
+#   stackid  stack_stackid (perf_event): the driver's cpu-clock carrier event samples
+#            whatever runs; the worker busy-loops ~2 s to give it CPU time to sample, so
+#            #27 bpf_get_stackid stashes kernel stack ids into the stack-trace map.
+#   btfseq   read_stack_btf_seq (iter/task): the driver pinned the iter link; drain the
+#            seq output (bpf_seq_write #127 emits the BTF dump per task) like a file.
 #   verify-<mode>  dumps the fixture's maps with bpftool and matches the expected
 #            canary/ground-truth patterns => DEED_OK.
 set -u
@@ -119,11 +120,22 @@ while time.time() - t0 < 1.5:                        # busy-loop: sched_switch f
 PY
   exit $?
   ;;
-btfseq|stackid)
-  # manifests rejected at validation (no iter / perf_event attach type in the driver);
-  # never reached. Kept for completeness of the family's trigger surface.
-  echo "!! unreachable: driver rejects this manifest before load (recorded finding)" >&2
-  exit 1
+stackid)
+  # stack_stackid (perf_event): the driver's carrier event fires the fixture once per
+  # 1 ms of CPU time; busy-loop so the sampler has stacks to stash (#27 -> stackmap).
+  python3 - <<'PY'
+import time
+t0 = time.time()
+while time.time() - t0 < 2.0:   # ~2000 carrier samples; map holds up to 16 stacks
+    pass
+PY
+  exit $?
+  ;;
+btfseq)
+  # read_stack_btf_seq (iter/task): the driver pinned the iter link at a fixed path;
+  # reading it walks the task iterator and drains the seq output (#127 per task).
+  cat /sys/fs/bpf/deed-iter-read_stack_btf_seq >"$diag/call-stacks-btfseq.txt" || exit 1
+  exit 0
   ;;
 verify-base)
   hex=$(maphex base_callstack)
@@ -183,9 +195,38 @@ verify-manual)
   esac
   echo "DEED schedworker bytes not in stack_manual stash"; exit 1
   ;;
-verify-btfseq|verify-stackid)
-  # never reached: driver exits 2 at validation before trigger/verify
-  echo "DEED unreachable (manifest rejected in-guest; see verdict)"; exit 1
+verify-stackid)
+  # stack_stackid: the fixture's BPF_MAP_TYPE_STACK_TRACE map (name "stackmap") must
+  # hold a stashed kernel stack. Dumped by NAME (bpftool resolves it; the tracee
+  # co-residency never floods this dump). The in-guest bpftool (7.4) dumps stack-trace
+  # maps as raw key:/value: HEX-BYTE blocks, not [0x...] frame lines, so the check
+  # walks the value blocks for a nonzero byte (kernel frames are 0xffffffff8...).
+  { bpftool map show; bpftool prog show; } >"$diag/call-stacks-stackid-diag.txt" 2>&1
+  out="$(bpftool map dump name stackmap 2>&1)"; echo "$out" >>"$diag/call-stacks-stackid-diag.txt"
+  nval=$(printf '%s\n' "$out" | grep -c '^value:')
+  if [ "$nval" -gt 0 ] && printf '%s\n' "$out" | awk '
+        /^value:/ { inv = 1; next }
+        /^key:/   { inv = 0; next }
+        inv && /[1-9a-f]/ { nz = 1; exit }
+        END { exit nz ? 0 : 1 }
+      '; then
+    echo "DEED_OK stackmap holds $nval captured kernel stack(s) (nonzero frames in the stack-trace dump)"; exit 0
+  fi
+  echo "DEED stackmap dump has no stashed stack (entries: $nval)"; exit 1
+  ;;
+verify-btfseq)
+  # read_stack_btf_seq: the seq output drained by the btfseq trigger must carry what
+  # #127 emitted (256 bytes per task: bpf_snprintf_btf text + NUL padding).
+  f="$diag/call-stacks-btfseq.txt"
+  [ -s "$f" ] || { echo "DEED no seq output captured at $f"; exit 1; }
+  sz=$(wc -c <"$f")
+  if [ "$sz" -lt 256 ]; then
+    echo "DEED seq output too small ($sz bytes; expected >=256 per iterated task)"; exit 1
+  fi
+  if ! od -An -tx1 "$f" | grep -Eq ' [0-9a-f]?[1-9a-f]'; then
+    echo "DEED seq output is all zero bytes (no BTF dump emitted)"; exit 1
+  fi
+  echo "DEED_OK seq output holds the BTF-typed dump ($sz bytes, nonzero content present)"; exit 0
   ;;
 esac
 echo "!! call-stacks.sh: unknown mode '$mode'" >&2

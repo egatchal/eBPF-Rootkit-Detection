@@ -55,6 +55,10 @@
 #   deed-snprintf / verify-snprintf
 #   deed-trace-ring / verify-trace-ring
 #   deed-full-offaxis / verify-full-offaxis
+#   deed-iter-seq / verify-iter-seq    iter_seq: drain the pinned iter/task link
+#                                     (the driver pins /sys/fs/bpf/deed-iter-dump); the
+#                                     typed-loaded task datum (#127 bpf_seq_write) must
+#                                     reach the reader
 #   deed-map-pair / verify-map-pair        family: map_producer + map_consumer co-loaded
 #   deed-frag-trio / verify-frag-trio     family: frag_args + frag_gather co-loaded
 #                                          (frag_cred excluded: batch-rule wall — see
@@ -978,9 +982,35 @@ print("DEED_OK")
 PY
   ;;
 
+deed-iter-seq)
+  # iter_seq (iter/task): the driver pinned the iter link at a fixed path; reading it
+  # walks the task iterator, each task emitting the typed-loaded datum via #127.
+  mkdir -p "$D"
+  cat /sys/fs/bpf/deed-iter-dump >"$D/iter-seq.txt" || exit 1
+  exit 0
+  ;;
+
+verify-iter-seq)
+  # iter_seq: the drained seq output must carry kernel-pointer-shaped 8-byte little-
+  # endian values — the typed-loaded task datum (ctx[8], the task_struct pointer)
+  # reached user space through the seq_file channel.
+  f="$D/iter-seq.txt"
+  [ -s "$f" ] || { echo "DEED no seq output captured at $f"; exit 1; }
+  python3 - "$f" <<'PY'
+import struct, sys
+b = open(sys.argv[1], "rb").read()
+for i in range(len(b) - 7):
+    if struct.unpack_from("<Q", b, i)[0] > 0xFFFF000000000000:
+        print("DEED_OK seq output holds the typed-loaded task datum (kernel-pointer value at byte %d)" % i)
+        sys.exit(0)
+print("DEED no kernel-pointer value in the seq output (%d bytes)" % len(b))
+sys.exit(1)
+PY
+  ;;
+
 *)
   echo "usage: read-exfil.sh {probe-env|deed-<fixture>|verify-<fixture>|deed-map-pair|verify-map-pair|deed-frag-trio|verify-frag-trio}" >&2
-  echo "  fixtures: map-producer map-consumer frag-gather intra-split mmap-exfil out-queuepush out-ringbuf accessor-ring snprintf trace-ring full-offaxis" >&2
+  echo "  fixtures: map-producer map-consumer frag-gather intra-split mmap-exfil out-queuepush out-ringbuf accessor-ring snprintf trace-ring full-offaxis iter-seq" >&2
   exit 64
   ;;
 esac

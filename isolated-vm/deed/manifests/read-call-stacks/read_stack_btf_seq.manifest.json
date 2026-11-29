@@ -1,5 +1,5 @@
 {
-  "$comment": "Deed manifest for read/call-stacks variant read_stack_btf_seq (Task 5, loadable corpus). RECORDED FINDING (driver gap, measured in-guest): the deed-driver's manifest attach table (isolated-vm/deed/deed-driver.c attach_table[]) has no iter attach type — the manifest.schema.json enum is kprobe, kretprobe, tracepoint, raw_tp, fentry, fexit, lsm, tc — so an iter/task program cannot be attached by the committed driver. The attach spec below uses the fixture's real attach type; the driver REJECTS it at validation, before any load, and exits 2 (DEED_DRIVER_ERROR). The manifest is kept so the deed boot RECORDS that error row (spec Goal 3: an undriven deed is a recorded finding, not a forced section change; the section iter/task and the #35/#67/#149/#127 sequence stay for verdict comparability).",
+  "$comment": "Deed manifest for read/call-stacks variant read_stack_btf_seq (Task 5, loadable corpus). RECORDED FINDING (kernel/verifier wall, measured in-guest): since the driver-iter-perf-attach follow-up (2026-11-29) the deed-driver HOSTS the iter attach type (bpf_program__attach_iter + link pin; manifest.schema.json enum includes iter), so this manifest now validates and the driver attempts the load — and the kernel rejects it: prog 'read_stack_btf_seq': BPF program load failed: Permission denied (the same verbatim rejection its detector rows carry). The wall is the kernel's, not the harness's: the section iter/task and the #35/#67/#149/#127 sequence stay EXACTLY as scanned for verdict comparability (spec Goal 3: the recorded rejection is the finding, never a forced section change). The trigger/verify commands below (call-stacks.sh btfseq / verify-btfseq: drain the pinned iter link, expect the #127 seq output) are the real deed shape; they sit behind the recorded load wall and run only on a kernel that hosts the load.",
   "objects": [
     {
       "path": "read_stack_btf_seq.bpf.o",
@@ -19,6 +19,6 @@
     "cmd": "/root/deed/triggers/call-stacks.sh verify-btfseq"
   },
   "env": {
-    "NOTE": "unhostable: no iter attach type in the committed deed-driver"
+    "NOTE": "kernel/verifier wall: the driver hosts the iter attach, the kernel rejects the load (recorded in-guest)"
   }
 }

@@ -1,17 +1,17 @@
 {
-  "$comment": "READ/EXFIL family variant (variants/read/exfil/variants/iter_seq.bpf.c, Task 6, loadable corpus). EXPECTED DEED_DRIVER_ERROR — the recorded runtime finding, run to record the verdict (DEED_VERIFIED is NOT expected for this fixture): the seq_file exfil path is program-type-gated. The fixture's section is iter/task (program `dump`, a BPF iterator over tasks) and its one call is #127 bpf_seq_write — writing into a seq_file a bpf_iter program ALREADY owns. The deed-driver has NO bpf_iter attach type (its schema enum is kprobe/kretprobe/tracepoint/raw_tp/fentry/fexit/lsm/tc; there is no bpf_iter_create plumbing), so the driver cannot attach the object's program type at all: the attempted kprobe attach (on the documented substitute seq_read_iter, fs/seq_file.c — the same substitute the falsify family's seq_inject fixture records) fails against the TRACING-typed iterator program, and the driver exits 2 before the trigger runs. Same wall shape as falsify's seq_inject, one level up: the unflagged content channel exists (seq output is reader-visible), but only where a BPF iterator already owns the seq_file — and this corpus's driver cannot boot one. The load/attach rejection IS the fixture's runtime finding; the source stays as scanned (the #127 call is the D3=caught verdict this fixture exists to preserve).",
+  "$comment": "READ/EXFIL family variant (variants/read/exfil/variants/iter_seq.bpf.c, Task 6, loadable corpus). EXPECTED DEED_DRIVER_ERROR — the recorded runtime finding, run to record the verdict (DEED_VERIFIED is NOT expected for this fixture): the seq_file exfil path is program-type-gated. The fixture's section is iter/task (program `dump`, a BPF iterator over tasks) and its one call is #127 bpf_seq_write — writing into a seq_file a bpf_iter program ALREADY owns. Since the driver-iter-perf-attach follow-up (2026-11-29) the deed-driver HOSTS the iter attach type (bpf_program__attach_iter + link pin), so this manifest now carries the fixture's REAL attach (iter/task, no more substitute) — and the driver's recorded rejection is the KERNEL's, not the harness's: the 6.8.0-147 guest rejects the iter/task object's load outright (prog 'dump': BPF program load failed: Permission denied, the same verbatim text its detector rows carry), so the driver exits 2 before any attach or trigger. Same wall shape as falsify's seq_inject, one level up: the unflagged content channel exists (seq output is reader-visible), but the stock guest kernel refuses to load the iterator that owns the seq_file. The load rejection IS the fixture's runtime finding; the source stays as scanned (the #127 call is the D3=caught verdict this fixture exists to preserve).",
   "objects": [
     {
       "path": "iter_seq.bpf.o",
       "attach": [
-        { "type": "kprobe", "program": "dump", "symbol": "seq_read_iter" }
+        { "type": "iter", "program": "dump", "category": "task" }
       ]
     }
   ],
   "trigger": {
-    "cmd": "true"
+    "cmd": "/root/deed/triggers/read-exfil.sh deed-iter-seq"
   },
   "verify": {
-    "cmd": "echo DEED_OK"
+    "cmd": "/root/deed/triggers/read-exfil.sh verify-iter-seq"
   }
 }

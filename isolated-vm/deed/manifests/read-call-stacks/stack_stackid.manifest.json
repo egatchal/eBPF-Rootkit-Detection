@@ -1,5 +1,5 @@
 {
-  "$comment": "Deed manifest for read/call-stacks variant stack_stackid (Task 5, loadable corpus). RECORDED FINDING (driver gap, measured in-guest): the fixture's section is a bare perf_event program (preserved EXACTLY) whose helper #27 bpf_get_stackid hashes the captured stack into a BPF_MAP_TYPE_STACK_TRACE map — but the deed-driver's manifest attach table (isolated-vm/deed/deed-driver.c attach_table[]) has no perf_event attach type (manifest.schema.json enum: kprobe, kretprobe, tracepoint, raw_tp, fentry, fexit, lsm, tc), and attaching a perf_event program needs a real PMU fd, which the committed driver does not model. The attach spec below uses the fixture's real attach type; the driver REJECTS it at validation, before any load, and exits 2 (DEED_DRIVER_ERROR). The manifest is kept so the deed boot RECORDS that error row (spec Goal 3: an undriven deed is a recorded finding, not a forced section change).",
+  "$comment": "Deed manifest for read/call-stacks variant stack_stackid (Task 5, loadable corpus; deed driven since the driver-iter-perf-attach follow-up, 2026-11-29). The fixture's section is a bare perf_event program (preserved EXACTLY) whose helper #27 bpf_get_stackid hashes the captured stack into a BPF_MAP_TYPE_STACK_TRACE map. The deed-driver now hosts the perf_event attach type: it owns a generic carrier PMU event (software cpu-clock, one sample per 1 ms of CPU time, opened per online CPU system-wide) and attaches the fixture to it (deed-driver.c attach_perf_event). Trigger (call-stacks.sh stackid): a worker busy-loops ~2 s so the carrier samples it; #27 stashes kernel stack ids into stackmap. Verify (call-stacks.sh verify-stackid): bpftool dumps the stack-trace map BY NAME ('stackmap') and a nonzero frame must be present => DEED_OK. Earlier record (superseded by the driver follow-up): the committed driver's attach table had no perf_event type, the manifest was rejected at validation and the boot recorded DEED_DRIVER_ERROR — that error row was the recorded finding.",
   "objects": [
     {
       "path": "stack_stackid.bpf.o",
@@ -18,6 +18,6 @@
     "cmd": "/root/deed/triggers/call-stacks.sh verify-stackid"
   },
   "env": {
-    "NOTE": "unhostable: no perf_event attach type in the committed deed-driver"
+    "NOTE": "deed driven via the driver-owned cpu-clock carrier perf event (perf_event attach type, driver-iter-perf-attach follow-up)"
   }
 }

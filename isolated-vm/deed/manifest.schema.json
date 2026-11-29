@@ -31,7 +31,7 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "enum": ["kprobe", "kretprobe", "tracepoint", "raw_tp", "fentry", "fexit", "lsm", "tc"]
+                  "enum": ["kprobe", "kretprobe", "tracepoint", "raw_tp", "fentry", "fexit", "lsm", "tc", "perf_event", "iter"]
                 },
                 "program": {
                   "type": "string",
@@ -46,7 +46,7 @@
                 "category": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "tracepoint/raw_tp: tracepoint category, e.g. 'syscalls'. Required for these types."
+                  "description": "tracepoint/raw_tp: tracepoint category, e.g. 'syscalls'. iter: the section's iter/<category> target, e.g. 'task'. Required for these types."
                 },
                 "name": {
                   "type": "string",

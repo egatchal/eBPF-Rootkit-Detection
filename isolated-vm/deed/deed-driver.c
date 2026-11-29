@@ -29,6 +29,12 @@
  *   fentry/fexit      bpf_program__attach_trace(prog)   (target from the section)
  *   lsm               bpf_program__attach_lsm(prog)     (hook from the section)
  *   tc                libbpf tc API (bpf/tc.h): clsact qdisc + bpf_tc_attach
+ *   perf_event        driver-owned carrier PMU event (software cpu-clock, one
+ *                     sample per 1 ms of CPU time) opened per online CPU, system-wide,
+ *                     attached via bpf_program__attach_perf_event + IOC_ENABLE
+ *   iter              bpf_program__attach_iter (target from the section iter/<category>),
+ *                     the link pinned to /sys/fs/bpf/deed-iter-<program> so the
+ *                     trigger/verify can read the seq output like a file
  * The attach dispatch is a table (attach_table[]); later tasks extend it there.
  *
  * Batch rule (spec: never two programs at the same hook in one boot): manifest
@@ -54,6 +60,9 @@
 #include <time.h>
 #include <unistd.h>
 #include <net/if.h>
+#include <linux/perf_event.h>
+#include <sys/ioctl.h>
+#include <sys/syscall.h>
 #include <bpf/libbpf.h>
 #include <bpf/bpf.h>
 
@@ -580,7 +589,7 @@ static int buf_contains(const char *hay, size_t n, const char *needle)
 
 enum attach_type {
 	AT_KPROBE, AT_KRETPROBE, AT_TRACEPOINT, AT_RAW_TP,
-	AT_FENTRY, AT_FEXIT, AT_LSM, AT_TC
+	AT_FENTRY, AT_FEXIT, AT_LSM, AT_TC, AT_PERF_EVENT, AT_ITER
 };
 
 struct attach_spec {
@@ -620,6 +629,8 @@ static struct bpf_link *attach_raw_tp(struct bpf_program *prog, const struct att
 static struct bpf_link *attach_trace_target(struct bpf_program *prog, const struct attach_spec *s);
 static struct bpf_link *attach_lsm(struct bpf_program *prog, const struct attach_spec *s);
 static struct bpf_link *attach_tc(struct bpf_program *prog, const struct attach_spec *s);
+static struct bpf_link *attach_perf_event(struct bpf_program *prog, const struct attach_spec *s);
+static struct bpf_link *attach_iter(struct bpf_program *prog, const struct attach_spec *s);
 
 struct attach_ops {
 	const char *type_name;   /* manifest "type" value */
@@ -636,6 +647,8 @@ static const struct attach_ops attach_table[] = {
 	{ "fexit",      AT_FEXIT,      attach_trace_target },
 	{ "lsm",        AT_LSM,        attach_lsm },
 	{ "tc",         AT_TC,         attach_tc },
+	{ "perf_event", AT_PERF_EVENT, attach_perf_event },
+	{ "iter",       AT_ITER,       attach_iter },
 };
 
 #define ATTACH_TABLE_N (sizeof attach_table / sizeof attach_table[0])
@@ -705,6 +718,15 @@ static void hook_key(const struct attach_spec *s, char *buf, size_t n)
 	case AT_LSM:
 		snprintf(buf, n, "%s:%s", s->type_name,
 		         s->symbol ? s->symbol : s->program);
+		break;
+	case AT_PERF_EVENT:
+		/* one carrier event set per program: two perf_event attaches of the
+		 * same program in one boot are the same sampling hook */
+		snprintf(buf, n, "%s:%s", s->type_name, s->program);
+		break;
+	case AT_ITER:
+		snprintf(buf, n, "%s:%s", s->type_name,
+		         s->category ? s->category : s->program);
 		break;
 	default:
 		snprintf(buf, n, "%s:%s", s->type_name, s->symbol ? s->symbol : "");
@@ -859,6 +881,13 @@ static int load_manifest_model(struct jval *root, struct manifest *m_out)
 				if (s->tc_hook && strcmp(s->tc_hook, "ingress") && strcmp(s->tc_hook, "egress"))
 					return fail("manifest invalid: %s: tc_hook must be 'ingress' or 'egress'", awhat);
 				break;
+			case AT_PERF_EVENT:
+				break; /* carrier event is driver-owned; no extra manifest keys */
+			case AT_ITER:
+				if (!s->category)
+					return fail("manifest invalid: %s: iter requires 'category' "
+					            "(the section's iter/<category> target)", awhat);
+				break;
 			}
 		}
 	}
@@ -983,6 +1012,114 @@ static struct bpf_link *attach_tc(struct bpf_program *prog, const struct attach_
 		return NULL;
 	}
 	return (struct bpf_link *)1; /* sentinel: attached; nothing to poll */
+}
+
+/* Links beyond the first of one attach spec (perf_event opens one carrier event
+ * per online CPU). main() holds only the returned link; these are held here until
+ * exit the same way — the guest is disposable, no teardown. */
+static struct bpf_link *g_extra_links[256];
+static int g_nextra;
+
+static void keep_link(struct bpf_link *ln)
+{
+	if (g_nextra < (int)(sizeof g_extra_links / sizeof g_extra_links[0]))
+		g_extra_links[g_nextra++] = ln;
+	/* past capacity: the fd stays open past exit anyway; nothing to do */
+}
+
+static struct bpf_link *attach_perf_event(struct bpf_program *prog,
+                                           const struct attach_spec *s)
+{
+	/* The driver owns a generic CARRIER event: software cpu-clock, one sample
+	 * per 1 ms of CPU time, opened per online CPU system-wide (pid -1). The
+	 * fixture (SEC("perf_event")) runs on every sample — bpf_get_stackid and
+	 * friends see the pt_regs of whatever was on that CPU. */
+	struct perf_event_attr attr;
+	const char *sec = bpf_program__section_name(prog);
+	struct bpf_link *first = NULL;
+	long ncpu;
+	int cpu;
+
+	if (strcmp(sec, "perf_event")) {
+		fail("attach: program '%s' section '%s' is not a perf_event program "
+		     "(expected section 'perf_event')", s->program, sec);
+		return NULL;
+	}
+	memset(&attr, 0, sizeof attr);
+	attr.size = sizeof attr;
+	attr.type = PERF_TYPE_SOFTWARE;
+	attr.config = PERF_COUNT_SW_CPU_CLOCK;
+	attr.sample_period = 1000000;   /* ns of CPU time per sample = 1 ms */
+	attr.disabled = 1;               /* enabled explicitly after SET_BPF/link */
+	attr.inherit = 0;
+
+	ncpu = sysconf(_SC_NPROCESSORS_ONLN);
+	if (ncpu < 1)
+		ncpu = 1;
+	if (ncpu > (long)(sizeof g_extra_links / sizeof g_extra_links[0]))
+		ncpu = sizeof g_extra_links / sizeof g_extra_links[0];
+
+	for (cpu = 0; cpu < (int)ncpu; cpu++) {
+		int pfd = (int)syscall(SYS_perf_event_open, &attr, -1, cpu, -1, 0);
+		struct bpf_link *ln;
+		if (pfd < 0) {
+			fail("attach: perf_event_open(cpu-clock, cpu %d): %s",
+			     cpu, strerror(errno));
+			return NULL;
+		}
+		ln = bpf_program__attach_perf_event(prog, pfd);
+		if (!ln) {
+			fail("attach: bpf_program__attach_perf_event(program '%s', cpu %d): %s",
+			     s->program, cpu, strerror(errno));
+			close(pfd);
+			return NULL;
+		}
+		/* the 6.8 link path attaches without enabling; enable the carrier
+		 * (a no-op if the link already started it) */
+		if (ioctl(pfd, PERF_EVENT_IOC_ENABLE, 0)) {
+			fail("attach: PERF_EVENT_IOC_ENABLE(cpu %d): %s",
+			     cpu, strerror(errno));
+			return NULL;
+		}
+		if (!first)
+			first = ln;
+		else
+			keep_link(ln);
+	}
+	return first;
+}
+
+static struct bpf_link *attach_iter(struct bpf_program *prog,
+                                    const struct attach_spec *s)
+{
+	/* iter/<category>: attach via BPF_TRACE_ITER and pin the link to bpffs
+	 * (mounted by the guest runner) — the pinned link IS the seq file the
+	 * manifest's trigger/verify commands read the iterator output from. */
+	char want[160], pin[192];
+	struct bpf_link *ln;
+	const char *sec = bpf_program__section_name(prog);
+
+	snprintf(want, sizeof want, "iter/%s", s->category);
+	if (strcmp(sec, want)) {
+		fail("attach: program '%s' section '%s' does not match manifest iter "
+		     "category '%s' (expected section '%s')",
+		     s->program, sec, s->category, want);
+		return NULL;
+	}
+	ln = bpf_program__attach_iter(prog, NULL);
+	if (!ln) {
+		fail("attach: bpf_program__attach_iter(program '%s', %s): %s",
+		     s->program, want, strerror(errno));
+		return NULL;
+	}
+	snprintf(pin, sizeof pin, "/sys/fs/bpf/deed-iter-%s", s->program);
+	unlink(pin); /* a stale pin from an earlier attempt/boot leg; disposable */
+	if (bpf_link__pin(ln, pin)) {
+		fail("attach: pin iter link of '%s' at %s failed (is bpffs mounted?): %s",
+		     s->program, pin, strerror(errno));
+		return NULL;
+	}
+	return ln;
 }
 
 /* ------------------------------------------------------------------ */
