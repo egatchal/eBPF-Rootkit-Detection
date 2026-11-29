@@ -21,6 +21,16 @@ export MSYS_NO_PATHCONV=1
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 
+# Windows form of a path for native tools (docker) that MSYS_NO_PATHCONV=1 keeps
+# from converting for us: "$here" stays /c/Users/... and docker fails on it.
+# Same helper as run-vm.sh.
+hostpath() {
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) (cd "$1" && pwd -W) ;;
+    *)                   (cd "$1" && pwd)    ;;
+  esac
+}
+
 smoke() {
   local out="$here/.cache/smoke-out"
   rm -rf "$out"; mkdir -p "$out"
@@ -35,18 +45,21 @@ deed_smoke() {
   local data="$here/.cache/deed-data"
   local src="$root/variants/_demos/smoke_load.bpf.c"
   local obj="${src%.c}.o"
+  local rc
   [ -n "${KERNEL_CMDLINE:-}" ] || {
     echo "!! --deed-smoke needs KERNEL_CMDLINE set (the kernel-config axis under test), e.g.:" >&2
     echo "   KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' $0 --deed-smoke" >&2
     exit 64
   }
   # Image: needs the deed-build stage AND the smoke manifest (rebuild when stale).
+  # hostpath: docker needs the Windows form of the build context (MSYS_NO_PATHCONV=1
+  # keeps $here in POSIX /c/... form, which the docker daemon cannot use as context).
   if ! docker image inspect isolated-vm >/dev/null 2>&1; then
     echo ">> building isolated-vm image..." >&2
-    docker build -t isolated-vm "$here"
+    docker build -t isolated-vm "$(hostpath "$here")"
   elif ! docker run --rm isolated-vm test -f /opt/deed/manifests/smoke.manifest.json; then
     echo ">> isolated-vm image stale (no /opt/deed/manifests/smoke.manifest.json): rebuilding..." >&2
-    docker build -t isolated-vm "$here"
+    docker build -t isolated-vm "$(hostpath "$here")"
   fi
   # Fixture object: built in Docker (never on the host); *.o is gitignored.
   if [ ! -f "$obj" ]; then
@@ -59,15 +72,24 @@ deed_smoke() {
   cp "$obj" "$data/"
   printf '%s' "$KERNEL_CMDLINE" > "$data/expected-cmdline"
   echo ">> deed smoke boot (kernel-config axis: KERNEL_CMDLINE='$KERNEL_CMDLINE')" >&2
+  # set -e discipline: capture the guest rc (||, not a bare failing command) so the
+  # diagnostics below still print when the boot or the verdict check fails.
+  rc=0
   KERNEL_CMDLINE="$KERNEL_CMDLINE" DATA_DIR="$data" WITH_DEED=1 \
-    "$here/run-vm.sh" "$here/guest/deed-smoke.sh" "$out"
-  echo "---- smoke-verdict.txt ----"
-  cat "$out/out/smoke-verdict.txt"
-  grep -q '^AXIS_CMDLINE: present' "$out/out/smoke-verdict.txt" \
-    || { echo "!! kernel-config axis NOT applied (see CMDLINE/AXIS lines in the verdict)" >&2; exit 1; }
-  grep -q '^DEED_VERIFIED: yes' "$out/out/smoke-verdict.txt" \
-    || { echo "!! deed-driver did not verify (see smoke-verdict.txt)" >&2; exit 1; }
-  echo "DEED_SMOKE_OK"
+    "$here/run-vm.sh" "$here/guest/deed-smoke.sh" "$out" || rc=$?
+  if [ -s "$out/out/smoke-verdict.txt" ]; then
+    echo "---- smoke-verdict.txt ----"
+    cat "$out/out/smoke-verdict.txt"
+  else
+    echo "!! no smoke-verdict.txt returned from the guest (run-vm.sh rc=$rc; see $out/guest.log)" >&2
+    rc=1
+  fi
+  grep -q '^AXIS_CMDLINE: present' "$out/out/smoke-verdict.txt" 2>/dev/null \
+    || { echo "!! kernel-config axis NOT applied (see CMDLINE/AXIS lines in the verdict)" >&2; rc=1; }
+  grep -q '^DEED_VERIFIED: yes' "$out/out/smoke-verdict.txt" 2>/dev/null \
+    || { echo "!! deed-driver did not verify (see smoke-verdict.txt)" >&2; rc=1; }
+  if [ "$rc" -eq 0 ]; then echo "DEED_SMOKE_OK"; fi
+  return "$rc"
 }
 
 # Replace the region between the BENIGN-VALIDATION markers in the record with fresh verdicts.

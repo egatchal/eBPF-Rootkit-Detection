@@ -49,6 +49,11 @@ cp -r /mnt/data/deed/. /root/deed/ && chmod +x /root/deed/deed-driver \
 [ -f /mnt/data/smoke_load.bpf.o ] || fail "smoke_load.bpf.o missing from data disk (runner must build + stage it)"
 cp /mnt/data/smoke_load.bpf.o /root/deed/manifests/ || fail "staging smoke_load.bpf.o beside the manifest failed"
 [ -f /sys/kernel/btf/vmlinux ] || fail "no kernel BTF"
+# bpffs is not strictly needed by THIS manifest (the driver keeps its links as fds,
+# nothing is pinned; bpftool finds maps by name without pinning) — mounted anyway,
+# exactly like every other deed/detector guest script in this harness
+# (tests/deed-driver-guest.sh, detect-loadtime.sh): later family manifests may pin
+# programs/maps at /sys/fs/bpf, and a missing bpffs would then fail mid-run.
 mountpoint -q /sys/fs/bpf || mount -t bpf bpf /sys/fs/bpf
 
 /root/deed/deed-driver /root/deed/manifests/smoke.manifest.json \
