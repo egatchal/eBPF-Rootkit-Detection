@@ -16,6 +16,20 @@ RUN set -e; \
     gcc -O2 -static -o loadtime-monitor loadtime.c -lbpf -lelf -lz -lzstd; \
     mkdir -p /out && cp loadtime-monitor loadtime.bpf.o /out/
 
+# ---- builder: generic deed-driver (manifest-driven load + attach + trigger +
+# ---- verify harness for the loadable corpus). Static driver + the driver's own
+# ---- self-test object. Same toolchain/flags as loadtime-build.
+FROM ubuntu:24.04 AS deed-build
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      clang llvm gcc libc6-dev libbpf-dev libelf-dev zlib1g-dev libzstd-dev linux-libc-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY deed/ /src/deed/
+WORKDIR /src/deed
+RUN set -e; \
+    clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/usr/include/x86_64-linux-gnu -c tests/deed_test.bpf.c -o tests/deed_test.bpf.o; \
+    gcc -O2 -static -o deed-driver deed-driver.c -lbpf -lelf -lz -lzstd; \
+    mkdir -p /out && cp -r deed-driver tests manifests /out/
+
 # Tooling image for the isolated-vm testbed: QEMU + seed-ISO tooling.
 # The guest kernel/rootfs is the stock Ubuntu 24.04 cloud image (fetched and
 # cached by run-vm.sh), so nothing kernel-related is built here.
@@ -37,3 +51,6 @@ RUN curl -fsSL -o /tmp/tracee.tgz \
     && rm /tmp/tracee.tgz
 # Load-time helper-ID monitor (built above); injected into the guest via the data ISO by detect-loadtime.sh.
 COPY --from=loadtime-build /out /opt/loadtime
+# Generic deed-driver + its self-test object/manifests (built above); injected into
+# the guest via the data ISO by the deed tests (isolated-vm/deed/tests/).
+COPY --from=deed-build /out /opt/deed

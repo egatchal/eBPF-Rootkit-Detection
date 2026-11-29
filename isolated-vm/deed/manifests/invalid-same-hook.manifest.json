@@ -1,0 +1,31 @@
+{
+  "$comment": "Deliberately INVALID manifest for the driver batch-rule test: two objects attach at the SAME (type, symbol) hook (kprobe on __x64_sys_openat) in one manifest. The driver must refuse it BEFORE loading anything (validation precedes any load, so this test needs no kernel): exit 2 + the 'duplicate attach hook' message.",
+  "objects": [
+    {
+      "path": "tests/deed_test.bpf.o",
+      "attach": [
+        {
+          "type": "kprobe",
+          "program": "on_openat_a",
+          "symbol": "__x64_sys_openat"
+        }
+      ]
+    },
+    {
+      "path": "tests/deed_test.bpf.o",
+      "attach": [
+        {
+          "type": "kprobe",
+          "program": "on_openat_b",
+          "symbol": "__x64_sys_openat"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "true"
+  },
+  "verify": {
+    "cmd": "echo DEED_OK"
+  }
+}

@@ -1,0 +1,3 @@
+# Keep the QEMU/cloud-image cache out of the docker build context (base.img is
+# ~600MB after the first guest boot; it would slow every image rebuild).
+.cache/

@@ -1,0 +1,19 @@
+{
+  "$comment": "Task 2 driver self-test manifest: the happy path. Loads tests/deed_test.bpf.o (paths resolve against THIS manifest's directory), attaches a generic kprobe on __x64_sys_openat (a real kernel symbol; kallsyms-resolvable, unlike any userspace driver function) and the syscalls/sys_enter_openat tracepoint, runs the trigger (a shell command through the driver's popen -> /bin/sh -c: the execve's openat fires both programs), then verifies both map keys landed via bpftool. The verify command's stdout must contain the line DEED_OK.",
+  "objects": [
+    {
+      "path": "deed_test.bpf.o",
+      "attach": [
+        { "type": "kprobe", "program": "on_openat", "symbol": "__x64_sys_openat" },
+        { "type": "tracepoint", "program": "on_tp", "category": "syscalls", "name": "sys_enter_openat" }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "true"
+  },
+  "verify": {
+    "cmd": "c=$(bpftool map dump name deed_counts 2>/dev/null | grep -c '\"key\"'); [ \"${c:-0}\" -ge 2 ] && echo DEED_OK"
+  },
+  "env": {}
+}

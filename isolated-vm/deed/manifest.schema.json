@@ -1,0 +1,104 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ebpf-rootkit-detection.local/schemas/deed-manifest-1.schema.json",
+  "title": "deed-manifest",
+  "description": "Manifest for the generic deed-driver (isolated-vm/deed/deed-driver.c). The driver loads each object, attaches each program per its attach spec, runs the trigger command, then the verify command. Paths in the manifest are resolved relative to the manifest's own directory. The batch rule (two programs with the same (type, symbol-or-category) attach in one manifest) is enforced by the driver at validation time (exit 2), not by this schema.",
+  "type": "object",
+  "required": ["objects", "trigger", "verify"],
+  "additionalProperties": false,
+  "properties": {
+    "$comment": { "type": "string" },
+    "objects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["path", "attach"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path to the .bpf.o object, relative to the manifest file's directory."
+          },
+          "attach": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["type", "program"],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["kprobe", "kretprobe", "tracepoint", "raw_tp", "fentry", "fexit", "lsm", "tc"]
+                },
+                "program": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "BPF program name (ELF symbol) in the object."
+                },
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "kprobe/kretprobe/fentry/fexit: kernel function to attach to. Required for these types."
+                },
+                "category": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "tracepoint/raw_tp: tracepoint category, e.g. 'syscalls'. Required for these types."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "tracepoint/raw_tp: tracepoint name, e.g. 'sys_enter_openat'. Required for these types."
+                },
+                "tc_dev": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "tc: interface name for the clsact attachment, e.g. 'veth0'."
+                },
+                "tc_hook": {
+                  "type": "string",
+                  "enum": ["ingress", "egress"],
+                  "description": "tc: clsact direction. Default egress."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "required": ["cmd"],
+      "additionalProperties": false,
+      "properties": {
+        "$comment": { "type": "string" },
+        "cmd": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shell command run (as the driver runs, root in-guest) after all objects are attached."
+        }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "required": ["cmd"],
+      "additionalProperties": false,
+      "properties": {
+        "$comment": { "type": "string" },
+        "cmd": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shell command whose stdout must contain the line DEED_OK. Its cwd is the manifest's directory."
+        }
+      }
+    },
+    "env": {
+      "type": "object",
+      "description": "Extra environment variables set for trigger and verify commands (in addition to the driver's inherited environment).",
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    }
+  }
+}

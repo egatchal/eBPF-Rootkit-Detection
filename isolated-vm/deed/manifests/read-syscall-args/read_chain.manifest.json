@@ -1,0 +1,20 @@
+{
+  "$comment": "Placeholder manifest for the read/syscall-args base fixture. The object path and trigger/verify commands are filled in by Task 4 (family rewrite); this placeholder exists now so the manifest SCHEMA (isolated-vm/deed/manifest.schema.json) is committed with the driver and the schema shape is pinned by the driver's validation tests. Schema-valid but not loadable against a fixture object yet.",
+  "objects": [
+    {
+      "path": "read_chain.bpf.o",
+      "attach": [
+        {
+          "type": "kretprobe",
+          "symbol": "do_sys_openat2"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "echo 'placeholder: Task 4 replaces with the real trigger'"
+  },
+  "verify": {
+    "cmd": "echo 'placeholder: Task 4 replaces with the real verify'; echo DEED_OK"
+  }
+}
