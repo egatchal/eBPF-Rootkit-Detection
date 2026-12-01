@@ -23,6 +23,14 @@ How these plug in:
   helper) and `bpfdos` (`bpf_send_signal` DoS). `ebpfkit-monitor` errors on all 7 (can't parse
   modern libbpf BTF maps). See `rootkits/bad-bpf/README.md` and `results/bad-bpf-baseline.md`. Live
   load is the gated operator step.
+- **TripleCross** (h3xduck) — static baseline **done** (2026-11-30). Fetched + clang-compiled
+  `src/ebpf/kit.bpf.o` (12 programs) in a throwaway container; **nothing run**, XDP C2 never
+  triggered. Result: **6/12 flagged at D2** — the syscall-hook read/write-user behaviors
+  (read-falsify, dir-hide, timer backdoor, uprobe injection) all caught; the **XDP network backdoor
+  is missed** (no watched helper — `xdp_adjust_tail`/`csum_diff`/ringbuf), a naturally-occurring
+  off-helper-axis exit alongside bad-bpf's `fmod_ret`/`send_signal`. `ebpfkit-monitor` can't parse
+  it (modern CO-RE BTF maps). Live load/trigger deferred to the gated VM step. See
+  `results/triplecross-baseline.md`.
 
 ## Best next targets — modern, CO-RE, should load on the 6.8 guest
 
@@ -55,7 +63,7 @@ evasion variants slip past. More samples broaden the **baseline** coverage acros
 
 ## Recommended order
 1. ~~**bad-bpf**~~ — ✅ static baseline done (2026-11-25); next step is the gated live load in the VM.
-2. **TripleCross** — the real second rootkit baseline (CO-RE; should load live).
+2. ~~**TripleCross**~~ — ✅ static baseline done (2026-11-30); XDP backdoor missed (off-axis); next step is the gated live load in the VM.
 3. **pamspy** — adds the read/exfil axis.
 4. **LinkPro** — real-world realism when obtainable.
 

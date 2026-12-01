@@ -9,10 +9,15 @@ runtime detectors, and recorded the outcome per technique.
 
 - **Corpus:** 82 loadable CO-RE fixtures, each one technique, proven to run in a disposable VM
   (63 verified end-to-end in-guest; 17 are recorded kernel/verifier walls; 2 are demos).
-- **Static helper-scan:** catches 22/82 at baseline (D2), 50/82 hardened (D3) — **32 survive** every
-  static rule.
-- **Runtime detectors:** `bpftool` catches 8, `loadtime` 9, `tracee` 2 — and every runtime catch is
-  already caught by the hardened static scan (the runtime catches *nest inside* static).
+- **Static helper-scan (pre-load, all 82 on disk):** catches 22/82 at baseline (D2), 50/82 hardened
+  (D3) — **32 survive** every static rule (of which 2 are demos and 5 are verifier walls).
+- **Fair cross-detector basis — the 63 loadable fixtures** (the verifier runs before the load-time/
+  runtime detectors, so compare all detectors only on what loads; 19 walls excluded): ebpfkit **9**,
+  D2 **19**, D3 **38**, loadtime **9**, bpftool **8** — **25 of 63 (40%) survive every detector**.
+  By root: substitution 12, fragmentation 8, semantic-gap 2, mixed 3; the 13 off-axis ones are
+  caught by nothing. See [`cross-detector.md`](cross-detector.md).
+- **Runtime detectors nest inside static:** every `bpftool` (8) and `loadtime` (9) catch is already
+  in D2's 19 — the runtime view of the helper axis is strictly weaker.
 - **Finding in one line:** detectors that watch a program's *mechanism* (which helpers it uses) miss
   the techniques built around their watchlist, and the one detector that watches *effect* (tracee)
   misses most of ours for a different reason — our techniques change little state it enumerates.

@@ -1,0 +1,11 @@
+<section id="approach" data-transition="fade">
+<p class="eyebrow">Approach</p>
+<h2>Same effect, a helper the detector doesn&rsquo;t watch</h2>
+<p class="lede">We find the flagged helper a rootkit relies on, and rewrite it to reach the same kernel effect using only <b>unwatched</b> helpers &mdash; a mimicry attack.</p>
+<div class="cols2">
+<div class="card miss-b"><h3>The obvious way</h3><p class="code">bpf_probe_read_kernel(buf, n, src)</p><p class="verdict miss">Caught &mdash; #113 is watched</p></div>
+<div class="card ok-b"><h3>The bypass</h3><p class="code">long v = ctx-&gt;ret;</p><p class="verdict ok">Missed &mdash; a typed load, no helper</p></div>
+</div>
+<p class="note">82 single-technique programs, grouped by attacker goal: <b>read, tamper, hide, kill.</b></p>
+<aside>The contribution is the measurement and the taxonomy, not the scanner, which re-implements the published helper-watchlist approach. Both snippets recover the same syscall data; the left uses a watched kernel-read helper, the right a plain typed load that compiles to no helper call at all.</aside>
+</section>

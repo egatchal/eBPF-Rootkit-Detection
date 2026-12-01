@@ -1,0 +1,11 @@
+<section id="context" data-transition="fade">
+<p class="eyebrow">Related work</p>
+<h2>How kernel rootkits are detected today</h2>
+<div class="cols3">
+<div class="card tx1 fragment" data-fragment-index="1"><p class="txtag">Signature-based</p><h3>Helper-ID scanning</h3><p>Flag programs that call known-bad helpers.</p><p class="ex">ebpfkit, bpftool, loadtime.</p><p class="blind">Blind to effects reached with an unwatched helper.</p></div>
+<div class="card cteal fragment" data-fragment-index="2"><p class="txtag">Behavioral</p><h3>Cross-view</h3><p>Enumerate system state two ways and flag the difference.</p><p class="ex">Integrity and anti-rootkit checks.</p><p class="blind">Blind to attacks that change no enumerable state.</p></div>
+<div class="card tx3 fragment" data-fragment-index="3"><p class="txtag">Static analysis</p><h3>Safety analysis</h3><p>Prove memory safety, never malice.</p><p class="ex">Kernel verifier, PREVAIL.</p><p class="blind">Blind to malice. It only checks safety.</p></div>
+</div>
+<p class="gapbox fragment" data-fragment-index="4">No one measures how much of the malicious-behavior space a verifier-compliant program can reach while <b>avoiding all three</b>. That is our question.</p>
+<aside>The rootkit-detection taxonomy (Nadim et al., 2023) names signature-based and cross-view as distinct categories; signature detection is known evadable by substitution (Wagner and Soto, mimicry attacks). Safety analysis (PREVAIL, Gershuni et al., PLDI 2019) proves memory safety, not intent. Reveal the three families, then the gap. We measure evasion coverage against the helper-ID family, the one that dominates practice.</aside>
+</section>

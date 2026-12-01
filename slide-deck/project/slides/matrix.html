@@ -1,0 +1,16 @@
+<section id="matrix" data-transition="fade">
+<p class="eyebrow">Results &middot; answers RQ2</p>
+<h2>What the signature scanner catches</h2>
+<table class="dt">
+<tr><th>Attack technique</th><th>Primitive</th><th class="ctr">Signature scan</th></tr>
+<tr><td class="det-c">Overwrite user memory</td><td class="mono">probe_write_user &middot; #36</td><td class="hit">caught</td></tr>
+<tr><td class="det-c">Forge a syscall return</td><td class="mono">override_return &middot; #58</td><td class="hit">caught</td></tr>
+<tr><td class="det-c">Read via a watched helper</td><td class="mono">probe_read_user &middot; #112</td><td class="hit">caught</td></tr>
+<tr><td class="det-c">Read via a sibling helper</td><td class="mono">probe_read_kernel_str &middot; #116</td><td class="nohit">missed</td></tr>
+<tr><td class="det-c">Read via a typed load</td><td class="mono">no helper call</td><td class="nohit">missed</td></tr>
+<tr><td class="det-c">Split across programs</td><td class="mono">tail-call / map pair</td><td class="nohit">missed</td></tr>
+<tr><td class="det-c">Introduce code at load time</td><td class="mono">loader differential</td><td class="nohit">missed</td></tr>
+</table>
+<p class="note">Signature scanning catches the techniques that <b>call a watched helper on disk</b>. The same effects reached off the helper axis pass straight through.</p>
+<aside>Which attack techniques the static signature scanner catches, at its strongest (hardened). It flags the loud, watched-helper techniques; every off-axis route (sibling helper, typed load, fragmentation, loader differential) is missed. The loader differential is the exception that is caught later: it is missed on disk but flagged at load-time and runtime, because the patched helper becomes visible once the program loads (measured: bpftool and loadtime both catch loadtime_inject).</aside>
+</section>

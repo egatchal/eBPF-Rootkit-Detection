@@ -46,6 +46,53 @@ deed-driver attach-gap class — bpftool
 56 missed + 18 error, loadtime 54 + 19, tracee 61 + 19. Two of the 32 static survivors do not
 survive tracee (finding 4 below).
 
+> **The table above mixes denominators — do not read it as a head-to-head.** The two static
+> rows verdict all 82 objects on disk (pre-load, before the verifier runs). The runtime rows
+> can only verdict what *loads* — the verifier runs **first** and walls 19 fixtures, so those
+> never reach bpftool/loadtime. Giving the static scanner credit for 82 while the runtime
+> detectors see ~63 is apples-to-oranges.
+
+## Fair comparison — the common loadable set (63)
+
+To compare detectors on one denominator, restrict to the **63 fixtures that pass the verifier
+and so reach every stage** (19 kernel/verifier walls excluded; see `runtime-corpus.md`). This is
+the only honest basis for any *cross-detector* claim.
+
+| Detector | Stage | Caught | of 63 |
+|---|---|:--:|:--:|
+| **ebpfkit-monitor** | static, pre-load | **9** | 14% |
+| **static-scan D2** | static, pre-load | **19** | 30% |
+| **static-scan D3** | static, pre-load | **38** | 60% |
+| **loadtime** | load-time | **9** | 14% |
+| **bpftool** | post-load | **8** | 13% |
+| *(survive every detector)* | — | **25** | 40% |
+
+Against the all-82 static table, D2 drops 22→19 and D3 drops 50→38: those extra catches were
+verifier walls that never run (`copy_from_user`, `fd_to_path`, `toctou_reader` for D2, and the
+`#116`/typed-load/kfunc walls for D3). The runtime rows (8, 9) are unchanged — they were already
+load-only. **25 of 63 loadable evasions slip every helper-ID detector at every stage** — and this
+reconciles both ways: 32 all-82 survivors − 2 non-attack demos − 5 verifier walls = 25, and
+63 loadable − 38 D3-caught = 25.
+
+**The 25 survivors by taxonomy root** (each assigned its primary root from the "why each survives"
+table in [`full-corpus-scan.md`](full-corpus-scan.md) and the roots in
+[`evasion-taxonomy.md`](evasion-taxonomy.md)):
+
+| Root | Count | Fixtures |
+|---|:--:|---|
+| **R1 substitution** (unwatched sibling/output/kfunc/prog-type — widen-able) | **12** | `read_g4` `path_g4` `argv_g4` `stack_stackid` `stack_getstack_map` `out_queuepush` `mmap_exfil` `trace_ring_out` `snprintf_map_out` `lsm_deny` `tc_skb_rewrite` `falsify_mmap_channel` |
+| **R3 fragmentation** (work split across programs) | **8** | `map_producer` `map_consumer` `frag_gather` `relay_a` `toctou_record` `tailcall_dispatch` `falsify_tailcall` `deny_tailcall` |
+| **R2 semantic-gap** (typed load, no call) | **2** | `path_typed` `zerocall_fexit` |
+| **Mixed** (spans two roots) | **3** | `loop_cb_typed_read` (R2+R3) · `intra_object_split` (R2+R3) · `full_offaxis_chain` (R2+frag) |
+
+Because fragmentation, semantic-gap and the mixed fixtures are all off the helper axis, **no
+detector catches any of those 13** — they are flat-missed by ebpfkit-monitor, D2, D3, loadtime and
+bpftool alike. Only the R1 substitution bucket shrinks as the list widens: missed 41 (ebpfkit) → 31
+(D2) → 12 (D3). So the per-detector missed split on the 63-set is `substitution = 50 − caught`, with
+`fragmentation = 8`, `semantic-gap = 2` and `mixed = 3` constant across every column. (The 3 mixed
+fixtures are genuinely multi-root; the single-root table above counts each by primary root, so this
+split supersedes it for the chart.)
+
 ebpfkit-monitor catches: `falsify` `falsify_payload` `base_deny` `deny_payload`
 `getdents_reclen_merge` `getdents_truncate` `read_overwrite` `read_truncate` `hide_override_trunc`
 — every fixture that presents `#36` or `#58` to its parser, **except `combo`**: that fixture emits
@@ -57,6 +104,11 @@ semantic defeat: D2/D3 catch it statically and bpftool/loadtime both catch it at
 ## The finding — strict nesting
 
 ```
+on the common loadable set (63):
+ebpfkit-monitor (9)  ⊂  static-scan D2 (19)  ⊂  static-scan D3 (38)  ⊂  [63 loadable]
+runtime: bpftool (8), loadtime (9) ⊂ D2 (19)
+
+pre-load static view, all 82 on disk (for the static blind-spot claim only):
 ebpfkit-monitor (9)  ⊂  static-scan D2 (22)  ⊂  static-scan D3 (50)  ⊂  [all 82]
 ```
 

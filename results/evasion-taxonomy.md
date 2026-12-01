@@ -32,8 +32,13 @@ unreachable by any watchlist change. **R1 is the on-axis arms race; R2–R4 are 
 | `read/syscall-args/variants/loop_cb_typed_read` | read | **R3** (callback-relocated) + R2 | **M✗** |
 | `read/exfil/variants/intra_object_split` | read→exfil | **R3** (per-program split, one object) + R2 | **M✗** |
 
-R4 is named for completeness and documented in `detector-logic-limits.md` §3; no fixture was built
-for it (runtime-introduced code is a delivery mechanism, out of scope for the static corpus).
+R4 now has a fixture: `read/loader-differential/loadtime_inject` — a benign disk object (`#4`
+probe_read, scans CLEAN at D2+D3) whose `#4` call is rewritten to the flagged `#112
+bpf_probe_read_user` by a userspace loader after the scanner has read the file. The flagged read is
+never in the scanned object, so no watchlist change reaches it (**M✗**). The live patched load is a
+gated guest-only step; the differential is shown statically. This fixture deliberately extends the
+corpus's static/source-only scope to the one root that is *about* load-time code (see
+`detector-logic-limits.md` §3).
 
 These sit on top of the pre-existing survivors, which populate the same roots: R1 (`read_k116`,
 `argv_g4`, `stack_stackid`…), R2 (`zerocall_fexit`, `path_typed`), R3 (`map_producer`/`map_consumer`,

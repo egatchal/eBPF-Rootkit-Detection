@@ -54,8 +54,9 @@ helpers to the same behaviors (Datadog: `override_return` → hiding files/proce
   many interchangeable helper routes, plus off-axis exits — see `../results/attack-surface.md`), so
   we take the under-studied read side seriously rather than re-measuring the well-covered one.
 
-Sources for this section are in **Sources** below (LF threat model, Datadog, CyLab, Sysdig, CSA);
-the CyLab paper is future-dated in search results and should be verified before citation.
+Sources for this section are in **Sources** below (LF threat model, Datadog, CyLab, Sysdig, CSA).
+The CyLab reference was verified (2026-11-30): it is a 2026 Université Libre de Bruxelles **master's
+thesis** (Mansouri), not a peer-reviewed paper — cite it as a thesis and do not lean on it for a core claim.
 
 ---
 
@@ -119,7 +120,7 @@ operations as a statistic — not to detect a given file as malicious.)
   measurable.
 - **Stage 2 (later):** load-time (`bpftool` cross-check) and behavioral (Tracee) — measurable
   only on the subset of fixtures that actually **load/run**. The `variants/` fixtures are
-  source-only with offsets elided, so for them these columns are `⊘ cannot-inspect` by
+  source-only with offsets elided (the one deliberate exception is `read/loader-differential`, the R4 load-time-introduction fixture), so for them these columns are `⊘ cannot-inspect` by
   construction — itself a finding (static-source programs are invisible to load-time/behavioral
   tools). The 5 benign cases *were* loaded+run and already have real data here.
 - **Stage 3 (optional):** signature (YARA, with public rules marked as imported) and, if desired,
@@ -139,7 +140,7 @@ scoped additions, not prerequisites.
 - ControlPlane / LF eBPF Security Threat Model — <https://www.linuxfoundation.org/hubfs/eBPF/ControlPlane%20—%20eBPF%20Security%20Threat%20Model.pdf>
 - Datadog, *Detection primitives for eBPF rootkits* — <https://securitylabs.datadoghq.com/articles/detection-primitives-for-ebpf-rootkits/>
 - Datadog, *eBPF rootkit installation attack* (helper→behavior detection rule) — <https://docs.datadoghq.com/security/default_rules/def-000-5zt/>
-- CyLab, *Analyzing eBPF Rootkits through the MITRE ATT&CK Framework* (2026 — **verify, future-dated**) — <https://cylab.be/publications/90/download/2026-analyzing-ebpf-rootkits-through-the-mitre-attck-framework.pdf>
+- Mansouri, Z., *Analyzing eBPF Rootkits through the MITRE ATT&CK Framework* — 2026 Université Libre de Bruxelles **master's thesis** (CyLab), verified 2026-11-30 — <https://cylab.be/publications/90/2026-analyzing-ebpf-rootkits-through-the-mitre-attck-framework>
 - Sysdig, *eBPF offensive capabilities* — <https://sysdig.com/blog/ebpf-offensive-capabilities/>
 - Cloud Security Alliance, *eBPF Offensive Capabilities* — <https://cloudsecurityalliance.org/articles/ebpf-offensive-capabilities-get-ready-for-next-gen-malware>
 - Elastic, *Suspicious Usage of bpf_probe_write_user Helper* — <https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/linux/persistence_bpf_probe_write_user>
@@ -153,7 +154,8 @@ scoped additions, not prerequisites.
 - bpf-rs (xlated-insn hashing) — <https://docs.rs/bpf-rs>
 - memf-linux (memory enumeration) — <https://docs.rs/memf-linux>
 
-> **Unverified — confirm before citing in the paper:** the systematic literature review
-> (*eBPF-Based Cybersecurity Mechanisms*, Springer/arXiv `2608.27511`) and its reference [56]
-> (zone-domain abstract interpretation) carried dates/identifiers that looked irregular in
-> search results. Track down the primary source for the zone-domain work before relying on it.
+> **Zone-domain source (resolved 2026-11-30):** the primary source for zone-domain abstract
+> interpretation of eBPF is **Gershuni et al., *Simple and Precise Static Analysis of Untrusted
+> Linux Kernel Extensions*, PLDI 2019** — the **PREVAIL** analyzer (Crab framework). Cite this,
+> not the *eBPF-Based Cybersecurity Mechanisms* SLR (arXiv `2608.27511`), which references it
+> secondhand. Primary: <https://seahorn.github.io/papers/ebpf-pldi19.pdf> · ACM DOI 10.1145/3314221.3314590

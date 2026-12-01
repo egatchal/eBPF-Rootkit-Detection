@@ -222,7 +222,7 @@ the `M✗` verdicts that no list change recovers (vs. `M`, which a wider list co
 | per-program distribution (cross- **or intra**-object) | `map_producer`+`map_consumer`, `relay_a`, `toctou_record`, `frag_gather`, `mmap_exfil`, `intra_object_split` (read/exfil, read/*) | the scan's unit is the program, not the object — each program is individually benign |
 | helper-free typed loads | `zerocall_fexit`, `path_typed`, `vpid_task_typed`, `full_offaxis_chain` (read/*) | the read compiles to `LDX` — no read call to key on. The loadable objects are not always literally call-free: `zerocall_fexit` carries one plumbing call (`#1 bpf_map_lookup_elem`, so its deed verify can read the lifted values back) and `full_offaxis_chain`'s single call is its own exfil leg (`#2 bpf_map_update_elem`, preserved exactly from the classic) — neither id is on a D2/D3 flag list, so the `M✗` verdicts stand |
 | callback-relocated work | `loop_cb_typed_read` (read/syscall-args) | sensitive read moved into a `bpf_loop` callback subprogram, below the per-program scan |
-| **runtime-introduced code** | *(axis named for completeness — no fixture; see `detector-logic-limits.md` §3)* | instructions not in any statically scanned `.o` at scan time |
+| **runtime-introduced code** | `loadtime_inject` (read/loader-differential) | the flagged `#112` read is patched in at load time by `patch_loader`; the scanned `.o` carries only benign `#4` — disk scans CLEAN (0 flagged, D2+D3), so no watchlist reaches it |
 
 This axis is the structural ceiling the README's "off-axis exits" refer to: widening the watchlist is
 powerless against a scanner whose *input* never contained the behavior. Hardening belongs to the

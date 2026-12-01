@@ -1,0 +1,10 @@
+<section id="triplecross" data-transition="fade">
+<p class="eyebrow">Results</p>
+<h2>Real rootkits hit the same gaps</h2>
+<div class="cols2">
+<div class="card miss-b fragment" data-fragment-index="1"><p class="txtag miss">Caught &mdash; on watched helpers</p><p>Static scan flags <b>7 of 8</b> genuine rootkit programs (TripleCross, bad-bpf) through <span class="mono">probe_write_user</span> / <span class="mono">probe_read_user</span>. Live, <b>exechijack</b> and <b>pidhide</b> are caught at load.</p></div>
+<div class="card ok-b fragment" data-fragment-index="2"><p class="txtag ok">Evade &mdash; off the helper axis</p><p>bad-bpf&rsquo;s <b>bpfdos</b> (<span class="mono">send_signal</span>) and <b>writeblocker</b> (<span class="mono">fmod_ret</span>) slip both bpftool and loadtime. TripleCross&rsquo;s XDP backdoor calls no watched helper at all.</p></div>
+</div>
+<p class="note fragment" data-fragment-index="3">And the shipped rootkit detector, <b>ebpfkit-monitor, catches 0 of 8</b> &mdash; it can&rsquo;t even parse a modern CO-RE rootkit. Genuine malware, the same blind spots our fixtures measure.</p>
+<aside>Measured on genuine open-source rootkits (TripleCross, bad-bpf) in the disposable 6.8 guest; see results/baseline-rootkits.md. Static scan catches 7/8 (only writeblocker evades, via fmod_ret); ebpfkit-monitor catches 0/8 because its 2021 parser fails on modern keyless ringbuf maps. Live, exechijack and pidhide are caught at load while bpfdos and writeblocker evade off the helper axis; TripleCross will not load via the generic loader (XDP section + getdents verifier wall), so its own syscall-hook catches are evidenced by the equivalent bad-bpf programs. Reveal caught, then evade, then the ebpfkit-monitor line.</aside>
+</section>

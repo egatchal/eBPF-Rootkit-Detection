@@ -26,7 +26,16 @@ name-list-vs-capability blind-spot fixtures (see `evasion-taxonomy.md`, `detecto
 | **D3** (all four rules) | **50** | 61% |
 | **missed under full D3** | **32** | 39% |
 
-The 32 that survive full D3 are the structural residue (off-helper-axis).
+The 32 that survive full D3 are the structural residue (off-helper-axis). These counts are the
+**static, pre-load** view over all 82 objects on disk — valid for the static-detector blind-spot
+claim, since a static scanner verdicts the object before the verifier runs.
+
+**Live cut (for any threat claim):** a survivor only matters if it actually runs. Of the 32,
+**2 are non-attack demos** (`probe_wall`, `kfunc_probe`) and **5 are verifier/kernel walls** that
+do not load on 6.8 (`read_k116`, `path_k116`, `argv_k116`, `dynptr_slice_falsify`, and
+`vpid_task_typed` — the last a missing-kfunc wall, kernel-version-dependent). So **25 of the 32 are
+live loadable evasions**. On the common loadable set of 63 fixtures, D2 catches 19 and D3 catches
+38, leaving these 25 — see the fair cross-detector table in [`cross-detector.md`](cross-detector.md).
 
 > **Composition.** 73 = the original 49 enumeration (D2 15, D3 36, 13 survive) + **4 caught bases**
 > (all C@D2: `base_cred` `base_argv` `base_callstack` `base_deny`) + a **route-variant expansion of

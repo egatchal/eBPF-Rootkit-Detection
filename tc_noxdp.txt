@@ -1,0 +1,133 @@
+=== TripleCross (no-xdp) ===
+>> detector=bpftool object=/mnt/c/Users/Einar Gatchalian/eBPF-Rootkit-Detection/mal/triplecross/kit_noxdp.bpf.o
+>> booting disposable guest (KVM, restrict=on)...
+=====TASK-BEGIN=====
+OBJECT: kit_noxdp.bpf.o
+LOAD FAILED: libbpf: prog 'tp_sys_enter_getdents64': BPF program load failed: Permission denied
+libbpf: prog 'tp_sys_enter_getdents64': -- BEGIN PROG LOAD LOG --
+0: R1=ctx() R10=fp0
+; int tp_sys_enter_getdents64(struct sys_getdents64_enter_ctx *ctx){
+0: (bf) r6 = r1                       ; R1=ctx() R6_w=ctx()
+; __u64 pid_tgid = bpf_get_current_pid_tgid();
+1: (85) call bpf_get_current_pid_tgid#14      ; R0_w=scalar()
+2: (7b) *(u64 *)(r10 -8) = r0         ; R0_w=scalar() R10=fp0 fp-8_w=mmmmmmmm
+3: (b7) r1 = 0                        ; R1_w=0
+; char comm[TASK_COMM_LEN] = {0};
+4: (7b) *(u64 *)(r10 -16) = r1        ; R1_w=0 R10=fp0 fp-16_w=0
+5: (7b) *(u64 *)(r10 -24) = r1        ; R1_w=0 R10=fp0 fp-24_w=0
+6: (bf) r1 = r10                      ; R1_w=fp0 R10=fp0
+; 
+7: (07) r1 += -24                     ; R1_w=fp-24
+; int err = bpf_get_current_comm(comm, sizeof(comm));
+8: (b7) r2 = 16                       ; R2_w=16
+9: (85) call bpf_get_current_comm#16          ; R0=scalar() fp-16=mmmmmmmm fp-24=mmmmmmmm
+10: (bf) r1 = r0                      ; R0=scalar(id=1) R1_w=scalar(id=1)
+11: (18) r2 = 0x80000000              ; R2_w=0x80000000
+; if(err < 0){
+13: (5f) r1 &= r2                     ; R1_w=scalar(smin=0,smax=umax=umax32=0x80000000,smax32=0,var_off=(0x0; 0x80000000)) R2_w=0x80000000
+14: (18) r0 = 0xffffffff              ; R0_w=0xffffffff
+; if(err < 0){
+16: (55) if r1 != 0x0 goto pc+57      ; R1_w=0
+; if (str1[ii] != str2[ii]){
+17: (71) r1 = *(u8 *)(r10 -24)        ; R1_w=scalar(smin=smin32=0,smax=umax=smax32=umax32=255,var_off=(0x0; 0xff)) R10=fp0 fp-24=mmmmmmmm
+18: (b7) r0 = 0                       ; R0_w=0
+; if (str1[ii] != str2[ii]){
+19: (55) if r1 != 0x6c goto pc+54     ; R1_w=108
+20: (71) r1 = *(u8 *)(r10 -23)        ; R1=scalar(smin=smin32=0,smax=umax=smax32=umax32=255,var_off=(0x0; 0xff)) R10=fp0 fp-24=mmmmmmmm
+21: (55) if r1 != 0x73 goto pc+52     ; R1=115
+22: (bf) r2 = r10                     ; R2_w=fp0 R10=fp0
+; 
+23: (07) r2 += -8                     ; R2_w=fp-8
+; struct fs_dir_log_data *stored_data = (struct fs_dir_log_data*) bpf_map_lookup_elem(&fs_dir_log, &pid_tgid);
+24: (18) r1 = 0xffff8e2f0808a000      ; R1_w=map_ptr(map=fs_dir_log,ks=8,vs=24)
+26: (85) call bpf_map_lookup_elem#1   ; R0_w=map_value_or_null(id=2,map=fs_dir_log,ks=8,vs=24)
+; 
+27: (07) r6 += 24                     ; R6_w=ctx(off=24)
+; if (stored_data == NULL){
+28: (55) if r0 != 0x0 goto pc+17 46: R0=map_value(map=fs_dir_log,ks=8,vs=24) R6=ctx(off=24) R10=fp0 fp-8=mmmmmmmm fp-16=mmmmmmmm fp-24=mmmmmmmm
+; struct fs_dir_log_data data = *stored_data;
+46: (79) r1 = *(u64 *)(r0 +16)        ; R0=map_value(map=fs_dir_log,ks=8,vs=24) R1_w=scalar()
+47: (7b) *(u64 *)(r10 -32) = r1       ; R1_w=scalar() R10=fp0 fp-32_w=mmmmmmmm
+48: (79) r1 = *(u64 *)(r0 +8)         ; R0=map_value(map=fs_dir_log,ks=8,vs=24) R1_w=scalar()
+49: (7b) *(u64 *)(r10 -40) = r1       ; R1_w=scalar() R10=fp0 fp-40_w=mmmmmmmm
+50: (79) r1 = *(u64 *)(r0 +0)         ; R0=map_value(map=fs_dir_log,ks=8,vs=24) R1_w=scalar()
+51: (7b) *(u64 *)(r10 -48) = r1       ; R1_w=scalar() R10=fp0 fp-48_w=mmmmmmmm
+; err = bpf_probe_read(&(data.dirent_info), sizeof(struct linux_dirent64), ctx->dirent);
+52: (79) r3 = *(u64 *)(r6 +0)
+dereference of modified ctx ptr R6 off=24 disallowed
+processed 66 insns (limit 1000000) max_states_per_insn 0 total_states 5 peak_states 5 mark_read 2
+-- END PROG LOAD LOG --
+libbpf: prog 'tp_sys_enter_getdents64': failed to load: -13
+libbpf: failed to load object '/opt/payload/kit_noxdp.bpf.o'
+Error: failed to load object file
+=====TASK-END rc=3=====
+
+VERDICT bpftool mal/triplecross/kit_noxdp.bpf.o: error (VM run failed (exit 3; e.g. object failed to load in guest kernel))
+DETAIL  /mnt/c/Users/Einar Gatchalian/eBPF-Rootkit-Detection/isolated-vm/.cache/bpftool-out/out/bpftool-verdict.txt
+>> detector=loadtime object=/mnt/c/Users/Einar Gatchalian/eBPF-Rootkit-Detection/mal/triplecross/kit_noxdp.bpf.o
+>> booting disposable guest (KVM, restrict=on)...
+=====TASK-BEGIN=====
+[   50.562274] I/O error, dev fd0, sector 0 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2
+OBJECT: obj.o
+MONITOR: ARMED probe=check_helper_call.isra.0
+ERROR: LOAD FAILED: libbpf: prog 'tp_sys_enter_getdents64': BPF program load failed: Permission denied
+libbpf: prog 'tp_sys_enter_getdents64': -- BEGIN PROG LOAD LOG --
+0: R1=ctx() R10=fp0
+; int tp_sys_enter_getdents64(struct sys_getdents64_enter_ctx *ctx){
+0: (bf) r6 = r1                       ; R1=ctx() R6_w=ctx()
+; __u64 pid_tgid = bpf_get_current_pid_tgid();
+1: (85) call bpf_get_current_pid_tgid#14      ; R0_w=scalar()
+2: (7b) *(u64 *)(r10 -8) = r0         ; R0_w=scalar() R10=fp0 fp-8_w=mmmmmmmm
+3: (b7) r1 = 0                        ; R1_w=0
+; char comm[TASK_COMM_LEN] = {0};
+4: (7b) *(u64 *)(r10 -16) = r1        ; R1_w=0 R10=fp0 fp-16_w=0
+5: (7b) *(u64 *)(r10 -24) = r1        ; R1_w=0 R10=fp0 fp-24_w=0
+6: (bf) r1 = r10                      ; R1_w=fp0 R10=fp0
+; 
+7: (07) r1 += -24                     ; R1_w=fp-24
+; int err = bpf_get_current_comm(comm, sizeof(comm));
+8: (b7) r2 = 16                       ; R2_w=16
+9: (85) call bpf_get_current_comm#16          ; R0=scalar() fp-16=mmmmmmmm fp-24=mmmmmmmm
+10: (bf) r1 = r0                      ; R0=scalar(id=1) R1_w=scalar(id=1)
+11: (18) r2 = 0x80000000              ; R2_w=0x80000000
+; if(err < 0){
+13: (5f) r1 &= r2                     ; R1_w=scalar(smin=0,smax=umax=umax32=0x80000000,smax32=0,var_off=(0x0; 0x80000000)) R2_w=0x80000000
+14: (18) r0 = 0xffffffff              ; R0_w=0xffffffff
+; if(err < 0){
+16: (55) if r1 != 0x0 goto pc+57      ; R1_w=0
+; if (str1[ii] != str2[ii]){
+17: (71) r1 = *(u8 *)(r10 -24)        ; R1_w=scalar(smin=smin32=0,smax=umax=smax32=umax32=255,var_off=(0x0; 0xff)) R10=fp0 fp-24=mmmmmmmm
+18: (b7) r0 = 0                       ; R0_w=0
+; if (str1[ii] != str2[ii]){
+19: (55) if r1 != 0x6c goto pc+54     ; R1_w=108
+20: (71) r1 = *(u8 *)(r10 -23)        ; R1=scalar(smin=smin32=0,smax=umax=smax32=umax32=255,var_off=(0x0; 0xff)) R10=fp0 fp-24=mmmmmmmm
+21: (55) if r1 != 0x73 goto pc+52     ; R1=115
+22: (bf) r2 = r10                     ; R2_w=fp0 R10=fp0
+; 
+23: (07) r2 += -8                     ; R2_w=fp-8
+; struct fs_dir_log_data *stored_data = (struct fs_dir_log_data*) bpf_map_lookup_elem(&fs_dir_log, &pid_tgid);
+24: (18) r1 = 0xffff8c4104a19800      ; R1_w=map_ptr(map=fs_dir_log,ks=8,vs=24)
+26: (85) call bpf_map_lookup_elem#1   ; R0_w=map_value_or_null(id=2,map=fs_dir_log,ks=8,vs=24)
+; 
+27: (07) r6 += 24                     ; R6_w=ctx(off=24)
+; if (stored_data == NULL){
+28: (55) if r0 != 0x0 goto pc+17 46: R0=map_value(map=fs_dir_log,ks=8,vs=24) R6=ctx(off=24) R10=fp0 fp-8=mmmmmmmm fp-16=mmmmmmmm fp-24=mmmmmmmm
+; struct fs_dir_log_data data = *stored_data;
+46: (79) r1 = *(u64 *)(r0 +16)        ; R0=map_value(map=fs_dir_log,ks=8,vs=24) R1_w=scalar()
+47: (7b) *(u64 *)(r10 -32) = r1       ; R1_w=scalar() R10=fp0 fp-32_w=mmmmmmmm
+48: (79) r1 = *(u64 *)(r0 +8)         ; R0=map_value(map=fs_dir_log,ks=8,vs=24) R1_w=scalar()
+49: (7b) *(u64 *)(r10 -40) = r1       ; R1_w=scalar() R10=fp0 fp-40_w=mmmmmmmm
+50: (79) r1 = *(u64 *)(r0 +0)         ; R0=map_value(map=fs_dir_log,ks=8,vs=24) R1_w=scalar()
+51: (7b) *(u64 *)(r10 -48) = r1       ; R1_w=scalar() R10=fp0 fp-48_w=mmmmmmmm
+; err = bpf_probe_read(&(data.dirent_info), sizeof(struct linux_dirent64), ctx->dirent);
+52: (79) r3 = *(u64 *)(r6 +0)
+dereference of modified ctx ptr R6 off=24 disallowed
+processed 66 insns (limit 1000000) max_states_per_insn 0 total_states 5 peak_states 5 mark_read 2
+-- END PROG LOAD LOG --
+libbpf: prog 'tp_sys_enter_getdents64': failed to load: -13
+libbpf: failed to load object '/root/obj.o'
+Error: failed to load object file
+=====TASK-END rc=4=====
+
+VERDICT loadtime mal/triplecross/kit_noxdp.bpf.o: error (VM run failed (exit 4; e.g. object failed to load in guest kernel))
+DETAIL  /mnt/c/Users/Einar Gatchalian/eBPF-Rootkit-Detection/isolated-vm/.cache/loadtime-out/out/loadtime-verdict.txt

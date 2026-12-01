@@ -1,0 +1,11 @@
+<section id="questions" data-transition="fade">
+<p class="eyebrow">Research questions</p>
+<h2>Three questions</h2>
+<div class="cols3">
+<div class="card tx1 fragment" data-fragment-index="1"><p class="txtag">RQ1 &middot; Capability</p><h3>Can it be done?</h3><p>Can rootkit primitives &mdash; C2, exfiltration, tampering &mdash; be built with only benign helpers, kfuncs, and fragmentation?</p></div>
+<div class="card tx2 fragment" data-fragment-index="2"><p class="txtag">RQ2 &middot; Evasion</p><h3>Do detectors catch it?</h3><p>Do static helper-based detectors flag them at pre-load, load-time, and post-load?</p></div>
+<div class="card tx3 fragment" data-fragment-index="3"><p class="txtag">RQ3 &middot; Cost</p><h3>Just tighten the rules?</h3><p>What false-positive cost on real workloads (Cilium, Katran, bpftrace) when the rules are widened?</p></div>
+</div>
+<p class="capstone fragment" data-fragment-index="4">Each result that follows is tagged with the question it answers.</p>
+<aside>The three guiding research questions. RQ1 (capability) is answered by the capability-to-helper map and the taxonomy; RQ2 (cross-tier evasion) by the per-detector coverage across pre-load, load-time, and post-load; RQ3 (precision-recall) by the false-positive curve on real workloads. Reveal RQ1, RQ2, RQ3, then the tagging note.</aside>
+</section>
