@@ -30,10 +30,14 @@ grep '\*UND\*' "$tmp/sym" | awk '{print $NF}' > "$tmp/und" || :
 #   D3_KFUNC     flag dangerous kfuncs by name (dynptr_write, dynptr_from_mem, task_from_pid)
 d3pt="${D3_PROGTYPE:-0}"; d3out="${D3_OUTPUT:-0}"; d3kr="${D3_KREAD:-0}"; d3kf="${D3_KFUNC:-0}"
 if [ "${D3:-0}" = 1 ]; then d3pt=1; d3out=1; d3kr=1; d3kf=1; fi
+# D4_NET — OPT-IN: flag datapath packet read/write helpers (skb/xdp). Measures the
+# true-positive gain on network-tamper fixtures and the false-positive cost on benign
+# tc/XDP tools when the watchlist is widened onto the network axis.
+d4net="${D4_NET:-0}"
 
 echo "== $obj"
 awk -v tsv="$TSV" -v undf="$tmp/und" -v cntf="$tmp/cnt" \
-    -v d3pt="$d3pt" -v d3out="$d3out" -v d3kr="$d3kr" -v d3kf="$d3kf" '
+    -v d3pt="$d3pt" -v d3out="$d3out" -v d3kr="$d3kr" -v d3kf="$d3kf" -v d4net="$d4net" '
 BEGIN {
   n0 = 0
   while ((r = (getline l < tsv)) > 0) { split(l, a, "\t"); nm[a[1]] = a[2]; n0++ }
@@ -60,6 +64,10 @@ BEGIN {
   for (k = 1; k <= nout; k++) OUT[OO[k]] = 1
   ndk = split("bpf_dynptr_write bpf_dynptr_from_mem bpf_task_from_pid", DK, " ")  # danger kfuncs
   for (k = 1; k <= ndk; k++) DKF[DK[k]] = 1
+  # D4_NET set: datapath packet read/write helpers (skb_store_bytes 9, l3/l4_csum 10/11,
+  # skb_load_bytes 26, xdp_adjust_tail 65, skb_load_bytes_relative 68)
+  nnet = split("9 10 11 26 65 68", NE, " ")
+  for (k = 1; k <= nnet; k++) NET[NE[k]] = 1
 }
 /^Disassembly of section/ { sec=$4; sub(/:$/,"",sec); fn=""; next }
 /^[0-9a-f]+ <.*>:$/ { l=$2; gsub(/[<>:]/,"",l); if (l !~ /^LBB/) fn=l; next }
@@ -89,6 +97,8 @@ $1 ~ /^[0-9a-f]+:$/ && $2 ~ /^[0-9a-f][0-9a-f]$/ {
       flag[key] = flag[key] " " nm[id] "[any-attach-kread]"
     else if (d3out == "1" && (id in OUT))
       flag[key] = flag[key] " " ((id in nm)?nm[id]:("#" id)) "[output-channel]"
+    else if (d4net == "1" && (id in NET))
+      flag[key] = flag[key] " " ((id in nm)?nm[id]:("#" id)) "[network-helper]"
   } else if (imm == "-1") { t = "extern call (reloc not seen)"; last = key SUBSEP c }
   else if (src == "1") t = "bpf-to-bpf call (local function)"
   else t = "kfunc call (BTF id " imm ", not a helper)"

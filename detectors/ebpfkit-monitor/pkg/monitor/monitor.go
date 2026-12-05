@@ -17,8 +17,12 @@ limitations under the License.
 package monitor
 
 import (
+	"bytes"
+	"debug/elf"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/ioutil"
 	"os"
 	"strings"
@@ -67,12 +71,117 @@ func (m *Monitor) parseAsset(asset string) error {
 	if err != nil {
 		return err
 	}
+	defer f.Close()
 
 	m.collectionSpec, err = ebpf.LoadCollectionSpecFromReader(f)
 	if err != nil {
-		return err
+		// The upstream loader eagerly parses maps, BTF, CO-RE relocations and
+		// .ksyms sections before any helper is inspected. A modern CO-RE object
+		// (keyless ringbuf maps, kfunc .ksyms declarations) makes that parse
+		// abort before detection ever runs, which the harness then records as a
+		// miss. Fall back to a lightweight instruction-only decode that reads
+		// just the executable program sections -- all the helper scan needs.
+		logrus.Warnf("eager spec load failed (%v); falling back to instruction-only decode", err)
+		if ferr := m.parseAssetFallback(asset); ferr != nil {
+			return errors.Wrapf(err, "fallback instruction decode also failed: %v", ferr)
+		}
 	}
 	return nil
+}
+
+// parseAssetFallback builds a minimal CollectionSpec by decoding the raw
+// instruction stream of each executable section directly, without touching
+// maps, BTF, CO-RE relocations or .ksyms. This is immune to the modern-ELF
+// constructs that abort the eager loader, and populates exactly the fields
+// processAssets() reads for helper detection (program section + instructions).
+// Map-to-program edges are not reconstructed (helper verdicts do not need them).
+func (m *Monitor) parseAssetFallback(asset string) error {
+	ef, err := elf.Open(asset)
+	if err != nil {
+		return err
+	}
+	defer ef.Close()
+
+	progs := map[string]*ebpf.ProgramSpec{}
+	for _, sec := range ef.Sections {
+		// A BPF program section is executable PROGBITS with a non-empty body.
+		if sec.Type != elf.SHT_PROGBITS || sec.Flags&elf.SHF_EXECINSTR == 0 || sec.Size == 0 {
+			continue
+		}
+		data, derr := sec.Data()
+		if derr != nil || len(data) == 0 {
+			continue
+		}
+		insns, ierr := decodeInstructions(data, ef.ByteOrder)
+		if ierr != nil {
+			logrus.Warnf("fallback decode: section %s stopped early: %v", sec.Name, ierr)
+		}
+		if len(insns) == 0 {
+			continue
+		}
+		progs[sec.Name] = &ebpf.ProgramSpec{
+			Name:         sec.Name,
+			SectionName:  sec.Name,
+			Type:         guessProgramType(sec.Name),
+			Instructions: insns,
+		}
+	}
+	if len(progs) == 0 {
+		return errors.New("no decodable BPF program sections found")
+	}
+	m.collectionSpec = &ebpf.CollectionSpec{
+		Maps:     map[string]*ebpf.MapSpec{},
+		Programs: progs,
+	}
+	return nil
+}
+
+// decodeInstructions walks a section body one eBPF instruction at a time. It
+// relies only on the instruction encoding, so unresolved map/CO-RE/kfunc
+// relocations (the things that abort the eager loader) do not matter: helper
+// calls carry their id in the immediate field and need no relocation.
+func decodeInstructions(data []byte, bo binary.ByteOrder) (asm.Instructions, error) {
+	var insns asm.Instructions
+	r := bytes.NewReader(data)
+	for {
+		var ins asm.Instruction
+		if _, err := ins.Unmarshal(r, bo); err != nil {
+			if err == io.EOF {
+				return insns, nil
+			}
+			return insns, err
+		}
+		insns = append(insns, ins)
+	}
+}
+
+// guessProgramType maps a section name to a best-effort program type for the
+// report header. The helper verdict does not depend on it; an unknown prefix
+// falls back to UnspecifiedProgram.
+func guessProgramType(section string) ebpf.ProgramType {
+	s := strings.ToLower(section)
+	switch {
+	case strings.HasPrefix(s, "kprobe/"), strings.HasPrefix(s, "kretprobe/"),
+		strings.HasPrefix(s, "uprobe/"), strings.HasPrefix(s, "uretprobe/"):
+		return ebpf.Kprobe
+	case strings.HasPrefix(s, "tracepoint/"), strings.HasPrefix(s, "tp/"):
+		return ebpf.TracePoint
+	case strings.HasPrefix(s, "raw_tracepoint/"), strings.HasPrefix(s, "raw_tp/"),
+		strings.HasPrefix(s, "tp_btf/"):
+		return ebpf.RawTracepoint
+	case strings.HasPrefix(s, "xdp"):
+		return ebpf.XDP
+	case strings.HasPrefix(s, "perf_event"):
+		return ebpf.PerfEvent
+	case strings.HasPrefix(s, "classifier"), strings.HasPrefix(s, "tc"):
+		return ebpf.SchedCLS
+	case strings.HasPrefix(s, "fentry/"), strings.HasPrefix(s, "fexit/"),
+		strings.HasPrefix(s, "fmod_ret/"), strings.HasPrefix(s, "lsm/"),
+		strings.HasPrefix(s, "iter/"):
+		return ebpf.Tracing
+	default:
+		return ebpf.UnspecifiedProgram
+	}
 }
 
 // NewMonitor returns a new Monitor instance
