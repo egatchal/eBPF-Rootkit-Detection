@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate every paper figure from data/.
 
-Single basis: the DEED-POSITIVE ATTACK-LEVEL corpus of 60 attacks (and 85 benign tools) --
+Single basis: the EXECUTION-VERIFIED ATTACK-LEVEL corpus of 62 attacks (and 85 benign tools) --
 every attack verified to perform its malicious goal in-guest, with multi-program fragmentation
 chains scored as ONE attack that evades only if every leg evades (results/deed-positive-corpus.md).
 EXTERNAL detectors only -- the one external tool, ebpfkit-monitor, run at four
@@ -66,7 +66,7 @@ def fig_capability():
         ax.text(d + e + 0.5, i, f"{e}/{d + e} evade", va="center", fontsize=8.5,
                 color=style.MUTED)
     ax.set_yticks(list(y)); ax.set_yticklabels(labels)
-    ax.set_xlabel("eBPF attacks (of 60)")
+    ax.set_xlabel("eBPF attacks (of 62)")
     ax.set_xlim(0, max(d + e for d, e in zip(det, eva)) + 11)
     ax.set_title("Which capabilities can evade a helper-based detector")
     style.despine(ax, left=False); ax.tick_params(axis="y", length=0)
@@ -114,7 +114,7 @@ def fig_tradeoff():
     fig, ax = plt.subplots(figsize=(7.2, 4.1))
     style.value_grid(ax, "y")
     b1 = ax.bar([i - w / 2 for i in x], cov, width=w, color=style.BLUE,
-                label="Evasion corpus detected (of 60)", zorder=3)
+                label="Evasion corpus detected (of 62)", zorder=3)
     b2 = ax.bar([i + w / 2 for i in x], fp, width=w, color=style.VERM,
                 label="Benign tools flagged (of 85, false positive)", zorder=3)
     for bars in (b1, b2):
@@ -152,8 +152,8 @@ def fig_floor():
         ax.text(i, s + f + 1.0, f"{s + f} missed", ha="center", va="bottom",
                 fontsize=9, color=style.INK)
     ax.set_xticks(list(x)); ax.set_xticklabels(labels)
-    ax.set_ylabel("Attacks still missed (of 60)")
-    ax.set_ylim(0, 60)
+    ax.set_ylabel("Attacks still missed (of 62)")
+    ax.set_ylim(0, 62)
     ax.set_title("No watchlist width reaches the structural floor")
     ax.legend(loc="upper right")
     style.despine(ax)
@@ -182,7 +182,7 @@ def fig_technique():
         ax.text(d + e + 0.5, i, f"{e}/{d + e} evade", va="center", fontsize=8.5,
                 color=style.MUTED)
     ax.set_yticks(list(y)); ax.set_yticklabels(labels)
-    ax.set_xlabel("eBPF attacks (of 60)")
+    ax.set_xlabel("eBPF attacks (of 62)")
     ax.set_xlim(0, max(d + e for d, e in zip(det, eva)) + 11)
     ax.set_title("Which evasion techniques a helper list can reach")
     style.despine(ax, left=False); ax.tick_params(axis="y", length=0)

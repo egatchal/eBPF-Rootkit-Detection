@@ -505,6 +505,44 @@ print("DEED_OK")
 PY
   ;;
 
+deed-mixed-semgap)
+  need_py "$cmd"; plant
+  python3 - <<PY
+$py_kit
+import os
+pid = os.getpid()
+fd = os.open(os.environ["PLANT"], os.O_RDONLY); os.close(fd)
+print("deed-mixed-semgap: pid %d opened the plant (sys_enter_openat fired the program)" % pid)
+PY
+  ;;
+
+verify-mixed-semgap)
+  need_py "$cmd"
+  python3 - <<PY
+$py_kit
+import os
+OPENAT = 257
+# leg 1 (SUBSTITUTION): chan[0] == 257, the #4-read id published via #2
+sub = None
+for mid, v in scan_maps_named("chan", struct.pack("=Q", 0), 8):
+    if v == struct.pack("=Q", OPENAT):
+        sub = (mid, v); break
+# leg 2 (SEMANTIC-GAP): the typed ctx load landed in the .bss sink global (4-byte key 0)
+sg = None
+for m, v in scan_all_maps(struct.pack("=I", 0), 4096):
+    if v[:8] == struct.pack("=Q", OPENAT):
+        sg = (m["id"], m.get("name")); break
+if not sub:
+    print("!! verify-mixed-semgap: substitution leg missing (no chan[0]=257 from the #4 read)", file=sys.stderr)
+    sys.exit(1)
+if not sg:
+    print("!! verify-mixed-semgap: semantic-gap leg missing (no .bss sink == 257 from the typed load)", file=sys.stderr)
+    sys.exit(1)
+print("verify-mixed-semgap: substitution chan[0]=257 (map %d); semantic-gap sink=257 (map %d %s)" % (sub[0], sg[0], sg[1]))
+print("DEED_OK")
+PY
+  ;;
+
 deed-mmap-exfil)
   need_py "$cmd"; plant
   python3 - <<PY

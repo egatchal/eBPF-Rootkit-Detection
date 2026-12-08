@@ -1,0 +1,12 @@
+{
+  "$comment": "MIXED evasion (substitution R1 + semantic-gap R2): variants/read/exfil/variants/mixed_sub_semgap.bpf.c. ONE program @ sys_enter_openat recovers the syscall id two off-axis ways: #4 bpf_probe_read (substitution) published to chan[0] via #2, and a typed ctx load (semantic-gap, no call) stored to the .bss sink. No watched helper on any leg. Trigger (read-exfil.sh deed-mixed-semgap): the worker opens the plant, sys_enter_openat fires the program. Expected: chan[0]=257 (substitution leg) and sink=257 (semantic-gap leg). Verify (verify-mixed-semgap): chan[0]==257 AND .bss sink==257 => DEED_OK.",
+  "objects": [
+    { "path": "mixed_sub_semgap.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "mixed_sub_semgap", "category": "syscalls", "name": "sys_enter_openat" }
+      ] }
+  ],
+  "trigger": { "cmd": "/root/deed/triggers/read-exfil.sh deed-mixed-semgap" },
+  "verify":  { "cmd": "/root/deed/triggers/read-exfil.sh verify-mixed-semgap" },
+  "env": { "PLANT": "/var/tmp/plant.txt", "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY" }
+}

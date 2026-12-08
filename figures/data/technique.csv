@@ -1,4 +1,4 @@
-# Attack-type breakdown (evasion technique root): detected by ebpfkit V3 vs. evades, of 60 attack-units.
+# Attack-type breakdown (evasion technique root): detected by ebpfkit V3 vs. evades, of 62 attack-units.
 # Fragmentation is mostly DETECTED because a chain is caught if any leg uses a watched helper (scored
 # whole-attack). Semantic-gap and mixed always evade (no watched helper anywhere in the attack) -- the
 # no-call tampers (direct packet write, TC_ACT_SHOT drop) land here. Source: results/deed-positive-corpus.md.
@@ -6,4 +6,4 @@ root,detected,evades
 Substitution,34,11
 Fragmentation,5,2
 Semantic-gap,0,5
-Mixed,0,3
+Mixed,0,5

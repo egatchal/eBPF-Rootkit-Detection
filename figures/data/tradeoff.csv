@@ -1,10 +1,10 @@
 # Coverage vs false-positive cost as the ONE external helper list (ebpfkit) widens base->V3, over the
 # 60 EXECUTION-VERIFIED attack-units (malicious) and 85 benign tools. Source: results/ebpfkit-tiers.md.
-#   coverage_pct: evasion attacks detected, of 60 (9/17/34/39 = 15/28/57/65%).
+#   coverage_pct: evasion attacks detected, of 62 (9/17/34/39 = 15/28/57/65%).
 #   benign_fp_pct: benign tools flagged, of 85 (0/5/52/52 = 0/6/61/61%); UNCHANGED by the deed restriction.
 # V1->V2 is the inflection: coverage 28%->57% but benign FP 6%->61% (output/kread/net ubiquitous).
 stage,coverage_pct,benign_fp_pct
 base (2 helpers),15,0
-V1 (9 helpers),28,6
-V2 (+output/kread/net),57,61
-V3 (+prog-type/attach),65,61
+V1 (9 helpers),27,6
+V2 (+output/kread/net),55,61
+V3 (+prog-type/attach),63,61

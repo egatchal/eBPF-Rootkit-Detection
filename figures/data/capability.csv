@@ -1,9 +1,9 @@
 # Per capability over the 60 EXECUTION-VERIFIED attack-units: detected by the widest EXTERNAL list
 # (ebpfkit V3) vs. evades. Source: results/ebpfkit-tiers.md. Network tamper spans tc + XDP datapaths
 # and the rewrite / checksum / geometry / censor(drop) / truncate goals; the no-helper and
-# unwatched-helper tampers evade. detected + evades = attacks for that capability (sum = 60; evades = 21).
+# unwatched-helper tampers evade. detected + evades = attacks for that capability (sum = 62; evades = 21).
 capability,detected,evades
-Read memory,16,15
+Read memory,16,17
 Network tamper,4,4
 Write user memory,3,1
 Forge a return,12,1

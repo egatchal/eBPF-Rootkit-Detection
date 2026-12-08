@@ -1,4 +1,4 @@
-# Evasion detection coverage per detector, over the EXECUTION-VERIFIED evasion set (60 attack-units:
+# Evasion detection coverage per detector, over the EXECUTION-VERIFIED evasion set (62 attack-units:
 # every attack verified to perform its malicious goal in-guest; multi-program chains scored as ONE
 # attack -- evades iff every leg evades; see results/deed-positive-corpus.md).
 # EXTERNAL detectors only. all three read the same signal -- which helpers a program calls -- differing
@@ -9,9 +9,9 @@
 # No in-repo static-helper-scan. ebpfkit V3 (39) is kfunc-blind.
 # family (colour key only): static = pre-load on-disk scan; runtime = in-kernel read (load-time / post-load).
 detector,family,caught,total
-ebpfkit base (2 helpers),static,9,60
-ebpfkit V1 (9 helpers),static,17,60
-ebpfkit V2 (+chan/net),static,34,60
-ebpfkit V3 (+prog-type),static,39,60
-load-time,runtime,8,60
-bpftool (post-load),runtime,7,60
+ebpfkit base (2 helpers),static,9,62
+ebpfkit V1 (9 helpers),static,17,62
+ebpfkit V2 (+chan/net),static,34,62
+ebpfkit V3 (+prog-type),static,39,62
+load-time,runtime,8,62
+bpftool (post-load),runtime,7,62

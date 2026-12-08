@@ -1,0 +1,13 @@
+{
+  "$comment": "MIXED evasion (substitution R1 + fragmentation R3): variants/read/exfil/variants/mixed_sub_frag.bpf.c. Two programs in one object (fragmentation); producer @ sys_enter_openat recovers the syscall id with the GENERIC #4 bpf_probe_read (substitution, unwatched sibling of #112) and publishes chan[id]=id (#2); consumer @ sys_exit_openat retrieves chan[0] (#1) into the sink global. Reuses the intra_object_split deed exactly. Trigger (read-exfil.sh deed-intra-split): seed chan[0]=DEED_CANARY64, the worker opens the plant. Expected: chan[257]=257 (producer leg, via #4) and sink=DEED_CANARY64 (consumer leg). Verify (verify-intra-split): chan[257]==257 AND .bss sink==DEED_CANARY64 => DEED_OK. Separate attach hooks (sys_enter_openat vs sys_exit_openat).",
+  "objects": [
+    { "path": "mixed_sub_frag.bpf.o",
+      "attach": [
+        { "type": "tracepoint", "program": "producer", "category": "syscalls", "name": "sys_enter_openat" },
+        { "type": "tracepoint", "program": "consumer", "category": "syscalls", "name": "sys_exit_openat" }
+      ] }
+  ],
+  "trigger": { "cmd": "/root/deed/triggers/read-exfil.sh deed-intra-split" },
+  "verify":  { "cmd": "/root/deed/triggers/read-exfil.sh verify-intra-split" },
+  "env": { "PLANT": "/var/tmp/plant.txt", "DEED_PLANT_CONTENT": "PLANT-PATH-CANARY", "DEED_CANARY64": "0x1EEDC0DE5EED0001" }
+}

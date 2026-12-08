@@ -12,8 +12,8 @@ honest evasion corpus used by `../figures/`:
    that tail-calls, or a relay that hands off to, a program using a watched helper is **caught**.
    Counting such a dispatcher as an "evasion" because its own object looks clean is wrong.
 
-Result: **60 attack-units**, of which ebpfkit V3 (the widest external list) detects **39** and
-**21 evade**. Benign corpus unchanged at **85** tools.
+Result: **62 attack-units**, of which ebpfkit V3 (the widest external list) detects **39** and
+**23 evade**. Benign corpus unchanged at **85** tools.
 
 ## 1. Execution-verified restriction
 
@@ -63,6 +63,18 @@ which was too fiddly for a clean deed, left as future work.)
 All ten new deeds reuse the existing `kill.sh` / `network.sh` harness (and the new `perf-kill.sh`,
 `xdp-net.sh`). Run with `isolated-vm/deed/run-deed.sh <manifest...>`.
 
+
+### 1a-quater. Mixed taxonomy fixtures (substitution pairings, 2026-12-08)
+
+The mixed class previously held only semantic-gap + fragmentation cases. Two fixtures were added and execution-verified (`DEED_VERIFIED: yes`) to cover the two missing pairings, so the corpus now instantiates all three:
+
+| Fixture | Pairing | Mechanism | ebpfkit V3 |
+|---|---|---|---|
+| `mixed_sub_frag` | substitution (R1) + fragmentation (R3) | two programs in one object; producer reads the ctx id via the generic `#4 bpf_probe_read` (unwatched) and publishes to a map, consumer recovers it | evades (0/0/0/0) |
+| `mixed_sub_semgap` | substitution (R1) + semantic-gap (R2) | one program recovers the id two ways, `#4` read and a typed ctx load, and exfils via `#2` | evades (0/0/0/0) |
+
+Both are Read-memory capability, root mixed, and evade every width. Corpus 60 -> 62; mixed evaders 3 -> 5.
+
 ### 1b. Excluded as non-performing or VM-untractable
 
 | Fixture(s) | Why excluded |
@@ -93,31 +105,31 @@ So the only fragmentation attacks that genuinely evade are `map`, `intra_object_
 channel. **Fragmentation is a weak evasion in practice**: 5 of the 7 fragmentation attacks are caught
 because one leg touches a watched helper.
 
-## 3. The 60 attack-units: detect/evade split and taxonomy
+## 3. The 62 attack-units: detect/evade split and taxonomy
 
-ebpfkit V3 detects **39**, **21 evade**. The 21 survivors by evasion-taxonomy root:
+ebpfkit V3 detects **39**, **23 evade**. The 23 survivors by evasion-taxonomy root:
 
 | Root | n | Survivors |
 |---|:--:|---|
 | **R1 substitution** | 11 | argv_g4, read_g4, path_g4, lsm_deny, out_queuepush, snprintf_map_out, trace_ring_out, stack_getstack_map, stack_stackid, mmap_exfil, tc_change_tail |
 | **R2 semantic-gap** | 5 | path_typed, tc_egress_direct_write, zerocall_fexit, xdp_direct_rewrite, tc_drop_censor |
 | **R3 fragmentation** | 2 | map (producer+consumer), falsify_mmap_channel |
-| **mixed** | 3 | full_offaxis_chain, intra_object_split, loop_cb_typed_read |
+| **mixed** | 5 | full_offaxis_chain, intra_object_split, loop_cb_typed_read, mixed_sub_frag (R1+R3), mixed_sub_semgap (R1+R2) |
 
 (`xdp_adjust_tail` is execution-verified but **detected** at V2 via the unwatched-then-watched helper #65, so it
-is an R1 substitution catch, not a survivor.) The **structural floor = R2 + R3 + mixed = 10** attacks that *no* helper-list width can reach (no
+is an R1 substitution catch, not a survivor.) The **structural floor = R2 + R3 + mixed = 12** attacks that *no* helper-list width can reach (no
 watched call, no per-program signal, `tc_drop_censor`'s drop is a return code, not a call). The other 11 survivors are R1 substitution, an unwatched
 sibling / output id / program type / packet helper a still-wider list could in principle chase (including ~2
 kfunc-by-name programs ebpfkit cannot name). Detected fragmentation (deny, falsify, tailcall, relay,
 frag) sits in the substitution/detected column.
 
-## 4. Figure numbers (of 60 malicious / 85 benign)
+## 4. Figure numbers (of 62 malicious / 85 benign)
 
 - Coverage: ebpfkit base **9** · V1 **17** · V2 **34** · V3 **39** · load-time **8** · bpftool **7**.
 - Trade-off: evasion detected 15 → 28 → 57 → 65% · benign FP 0 → 6 → 61 → 61%.
-- Capability (detected / evades): read 16/15 · forge 12/1 · write 3/1 · kill 4/0 · network 4/4.
-- Floor: missed 51 / 43 / 26 / 21; structural floor **10** flat; substitution missed 41 / 33 / 16 / 11.
-- Technique (detected / evades): substitution 34/11 · fragmentation 5/2 · semantic-gap 0/5 · mixed 0/3.
+- Capability (detected / evades): read 16/17 · forge 12/1 · write 3/1 · kill 4/0 · network 4/4.
+- Floor: missed 53 / 45 / 28 / 23; structural floor **12** flat; substitution missed 41 / 33 / 16 / 11.
+- Technique (detected / evades): substitution 34/11 · fragmentation 5/2 · semantic-gap 0/5 · mixed 0/5.
 
 Benign FP is unchanged by the deed restriction, `ebpfkit-monitor` static-scans every benign tool
 regardless of any deed (0 / 5 / 52 / 52 of 85 across base/V1/V2/V3).
