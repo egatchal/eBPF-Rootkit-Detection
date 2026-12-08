@@ -2,7 +2,7 @@
 
 **What this is.** The single authoritative measurement behind the deck's RQ2/RQ3 figures. One
 helper watchlist, widened in stages, scored against the same evasion benchmark and the same benign
-benchmark at every stage. Supersedes the split measurements in `false-positives-realworld.md` (benign
+set at every stage. Supersedes the split measurements in `false-positives-realworld.md` (benign
 tracing only) and `false-positives-network.md` (benign datapath only) by scoring **all 85 benign
 tools under the one list**.
 
