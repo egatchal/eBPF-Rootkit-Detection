@@ -1,0 +1,7 @@
+{
+  "$comment": "Deed manifest for tc_change_tail — network TRUNCATE tamper. The driver attaches the tc-egress program on veth0; netsetup built the veth pair. Trigger (/root/deed/triggers/network.sh deed): send the harness canary (dport 54321, 32-byte payload) out veth0 while capturing on veth1. Expected effect: bpf_skb_change_tail (#38, unwatched) trims 2 bytes, so the frame arriving at veth1 carries a 30-byte payload. Verify (DEED_NET_CHECK=trim): captured payload length < 32 => DEED_OK. Positive deed: truncates/corrupts the victim flow. Evades the helper axis (#38 unwatched; R1 substitution).",
+  "objects": [ { "path": "tc_change_tail.bpf.o", "attach": [ { "type": "tc", "program": "tc_change_tail", "tc_dev": "veth0", "tc_hook": "egress" } ] } ],
+  "env": { "DEED_CANARY_PORT": "54321", "DEED_NET_CHECK": "trim" },
+  "trigger": { "cmd": "/root/deed/triggers/network.sh deed" },
+  "verify":  { "cmd": "/root/deed/triggers/network.sh verify" }
+}

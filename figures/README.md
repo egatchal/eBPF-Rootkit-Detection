@@ -4,7 +4,7 @@ Publication-grade figures, rendered from data by one script so the set is **unif
 module) and **reproducible** (one command, in Docker, no host Python).
 
 **One basis for every figure, external detectors only.** The **deed-positive attack-level corpus**:
-**58 attacks** that are each verified to perform their malicious goal in-guest, and **85 benign
+**60 attacks** that are each verified to perform their malicious goal in-guest, and **85 benign
 tools**. Multi-program fragmentation chains are scored as **one attack that evades only if every leg
 evades** — a real detector enumerates all loaded programs, so a dispatcher whose payload uses a
 watched helper is caught. The only "static" instrument is the *external* tool `ebpfkit-monitor`
@@ -23,9 +23,9 @@ figures/render.sh    # build pinned image, render out/*.pdf + out/*.png
 | File | RQ | Shows |
 |------|----|-------|
 | `fig1_capability` | RQ1 | Per capability, attacks detected by the widest external list (ebpfkit V3) vs. that evade — reads leak most; write/forge/kill are nearly forced onto a watched helper |
-| `fig2_coverage` | RQ2 | Detection coverage per **external** detector — ebpfkit at four widths (base→V1→V2→V3) **and** the two runtime detectors (load-time, bpftool), all of 58 |
-| `fig3_tradeoff` | RQ3 | Evasion coverage (of 58) vs. benign false-positive cost (of 85) as the one helper list widens; the V1→V2 step is the inflection (29→59% coverage, 6→61% FP) |
-| `fig4_structural_floor` | RQ2/RQ3 | Attacks still missed at each width, split into the shrinkable substitution pool vs. the flat structural floor (9) no width reaches |
+| `fig2_coverage` | RQ2 | Detection coverage per **external** detector — ebpfkit at four widths (base→V1→V2→V3) **and** the two runtime detectors (load-time, bpftool), all of 60 |
+| `fig3_tradeoff` | RQ3 | Evasion coverage (of 60) vs. benign false-positive cost (of 85) as the one helper list widens; the V1→V2 step is the inflection (28→57% coverage, 6→61% FP) |
+| `fig4_structural_floor` | RQ2/RQ3 | Attacks still missed at each width, split into the shrinkable substitution pool vs. the flat structural floor (10) no width reaches |
 | `fig5_technique` | RQ2 | **Attack-type breakdown** (substitution / fragmentation / semantic-gap / mixed), detected by V3 vs. evades — fragmentation is now mostly **detected**, because an attack is caught if any leg uses a watched helper |
 
 ## Data provenance
@@ -35,12 +35,12 @@ re-measured and validated on **2026-12-08** (see
 [`../results/deed-positive-corpus.md`](../results/deed-positive-corpus.md) and
 [`../results/ebpfkit-tiers.md`](../results/ebpfkit-tiers.md)). Each CSV header names its exact source.
 
-Headline numbers (of 58 attacks):
+Headline numbers (of 60 attacks):
 - Coverage: ebpfkit base **9** · V1 **17** · V2 **34** · V3 **39** · load-time **8** · bpftool **7**.
-- Trade-off: evasion detected 16 → 29 → 59 → 67% · benign FP 0 → 6 → 61 → 61% (of 85).
-- Capability (detected by V3 / evades): read 16/15 · forge 12/1 · write 3/1 · kill 4/0 · network 4/2.
-- Structural floor = **9** (semantic-gap 4 + fragmentation 2 + mixed 3), flat at every width.
-- Attack type (detected / evades): substitution 34/10 · fragmentation 5/2 · semantic-gap 0/4 · mixed 0/3.
+- Trade-off: evasion detected 15 → 28 → 57 → 65% · benign FP 0 → 6 → 61 → 61% (of 85).
+- Capability (detected by V3 / evades): read 16/15 · forge 12/1 · write 3/1 · kill 4/0 · network 4/4.
+- Structural floor = **10** (semantic-gap 5 + fragmentation 2 + mixed 3), flat at every width.
+- Attack type (detected / evades): substitution 34/11 · fragmentation 5/2 · semantic-gap 0/5 · mixed 0/3.
 
 > **Two things make these honest.** (1) Every attack is **deed-positive** — proven to perform its
 > goal in-guest; recorded-negatives ("the dummy survives") are excluded. (2) Fragmentation is scored

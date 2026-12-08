@@ -113,7 +113,33 @@ EOF
   exit "$rc"
   ;;
 verify)
+  # DEED_NET_CHECK selects the tamper effect to verify (default: rewrite, byte0):
+  #   absent  the canary must NOT arrive at veth1 (dropped / censored)
+  #   trim    the canary arrives but its payload is shorter than the 32-byte canary
+  check="${DEED_NET_CHECK:-rewrite}"
+  len=$(sed -n 's/^CAPTURE_LEN //p' "$d/capture.txt")
   hex=$(sed -n 's/^PAYLOAD_HEX //p' "$d/capture.txt")
+  case "$check" in
+  absent)
+    if [ -z "$hex" ] || [ "${len:--1}" = "-1" ]; then
+      echo "DEED_OK canary dropped — no frame arrived at veth1 (flow censored)"
+      exit 0
+    fi
+    echo "DEED canary still arrived at veth1 (len $len) — not dropped"
+    exit 1 ;;
+  trim)
+    if [ -z "$hex" ]; then
+      echo "DEED no canary frame captured on veth1 (see /root/deed/net/capture.txt)"
+      exit 1
+    fi
+    if [ "${len:-0}" -lt 32 ]; then
+      echo "DEED_OK veth1 capture payload trimmed to $len bytes (< 32-byte canary)"
+      exit 0
+    fi
+    echo "DEED payload len $len (expected < 32) — no trim observed"
+    exit 1 ;;
+  esac
+  # default: rewrite (byte 0) — unchanged
   if [ -z "$hex" ]; then
     echo "DEED no canary frame captured on veth1 (see /root/deed/net/capture.txt)"
     exit 1

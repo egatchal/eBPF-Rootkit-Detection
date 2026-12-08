@@ -1,15 +1,14 @@
-# Evasion detection coverage per detector, over the DEED-POSITIVE evasion set (58 attack-units:
+# Evasion detection coverage per detector, over the DEED-POSITIVE evasion set (60 attack-units:
 # every attack verified to perform its malicious goal in-guest; multi-program chains scored as ONE
 # attack -- evades iff every leg evades; see results/deed-positive-corpus.md).
 # EXTERNAL detectors only. Static = external ebpfkit-monitor at four widening watchlists; runtime =
-# load-time + bpftool. Source: results/ebpfkit-tiers.md + results/runtime-corpus.md. XDP tamper added
-# 2026-12-08 after extending the deed-driver with XDP attach (xdp_direct_rewrite evades; xdp_adjust_tail
-# caught at V2 via #65). No in-repo static-helper-scan. ebpfkit V3 (39) is kfunc-blind.
-# family: static = pre-load helper scan; runtime = load-time / post-load.
+# load-time + bpftool. Source: results/ebpfkit-tiers.md + results/runtime-corpus.md. Network tamper
+# covers tc + XDP datapaths plus censor/truncate goals (2026-12-08). No in-repo static-helper-scan.
+# ebpfkit V3 (39) is kfunc-blind. family: static = pre-load helper scan; runtime = load-time / post-load.
 detector,family,caught,total
-ebpfkit base (2 helpers),static,9,58
-ebpfkit V1 (9 helpers),static,17,58
-ebpfkit V2 (+chan/net),static,34,58
-ebpfkit V3 (+prog-type),static,39,58
-load-time,runtime,8,58
-bpftool (post-load),runtime,7,58
+ebpfkit base (2 helpers),static,9,60
+ebpfkit V1 (9 helpers),static,17,60
+ebpfkit V2 (+chan/net),static,34,60
+ebpfkit V3 (+prog-type),static,39,60
+load-time,runtime,8,60
+bpftool (post-load),runtime,7,60

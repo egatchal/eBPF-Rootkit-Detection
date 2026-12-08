@@ -12,8 +12,8 @@ honest evasion corpus used by `../figures/`:
    that tail-calls — or a relay that hands off to — a program using a watched helper is **caught**.
    Counting such a dispatcher as an "evasion" because its own object looks clean is wrong.
 
-Result: **58 attack-units**, of which ebpfkit V3 (the widest external list) detects **39** and
-**19 evade**. Benign corpus unchanged at **85** tools.
+Result: **60 attack-units**, of which ebpfkit V3 (the widest external list) detects **39** and
+**21 evade**. Benign corpus unchanged at **85** tools.
 
 ## 1. Deed-positive restriction
 
@@ -45,7 +45,22 @@ post-XDP frame). Both XDP tampers then verified (`DEED_VERIFIED: yes`):
 | `xdp_direct_rewrite` | packet tamper (no helper, direct STX) | xdp (veth0) | capture byte0 0xA1→0x5A | **evades** (R2) | `…/network/xdp_direct_rewrite.manifest.json` |
 | `xdp_adjust_tail` | packet-geometry tamper (#65 adjust_tail) | xdp (veth0) | capture payload < 32 bytes | **detected** at V2 (#65) | `…/network/xdp_adjust_tail.manifest.json` |
 
-All eight new deeds reuse the existing `kill.sh` / `network.sh` harness (and the new `perf-kill.sh`,
+### 1a-ter. Additional network-tamper goals (2026-12-08)
+
+Two more tc-egress tamper goals beyond byte-rewrite, each verified in-guest (`DEED_VERIFIED: yes`) via a
+`DEED_NET_CHECK` mode added to `network.sh`:
+
+| Fixture | Goal | Attach | Verify | ebpfkit V3 | Manifest |
+|---|---|---|---|---|---|
+| `tc_drop_censor` | deny/censor the flow (TC_ACT_SHOT, no helper) | tc egress (veth0) | canary never arrives at veth1 (dropped) | **evades** (R2 semantic-gap) | `…/network/tc_drop_censor.manifest.json` |
+| `tc_change_tail` | truncate the packet (`bpf_skb_change_tail` #38, unwatched) | tc egress (veth0) | veth1 capture payload < 32 bytes | **evades** (R1 substitution) | `…/network/tc_change_tail.manifest.json` |
+
+Network tamper now spans the tc **and** XDP datapaths and the rewrite / checksum / geometry / censor /
+truncate goals — **8 attacks, 4 detected / 4 evade**. (A third idea, `tc_clone_mirror` exfil-by-mirror via
+`bpf_clone_redirect`, was **dropped**: verifying it needs a mirror veth pair + a runtime target-ifindex map,
+which was too fiddly for a clean deed — left as future work.)
+
+All ten new deeds reuse the existing `kill.sh` / `network.sh` harness (and the new `perf-kill.sh`,
 `xdp-net.sh`). Run with `isolated-vm/deed/run-deed.sh <manifest...>`.
 
 ### 1b. Excluded as non-performing or VM-untractable
@@ -78,31 +93,31 @@ So the only fragmentation attacks that genuinely evade are `map`, `intra_object_
 channel. **Fragmentation is a weak evasion in practice**: 5 of the 7 fragmentation attacks are caught
 because one leg touches a watched helper.
 
-## 3. The 58 attack-units: detect/evade split and taxonomy
+## 3. The 60 attack-units: detect/evade split and taxonomy
 
-ebpfkit V3 detects **39**, **19 evade**. The 19 survivors by evasion-taxonomy root:
+ebpfkit V3 detects **39**, **21 evade**. The 21 survivors by evasion-taxonomy root:
 
 | Root | n | Survivors |
 |---|:--:|---|
-| **R1 substitution** | 10 | argv_g4, read_g4, path_g4, lsm_deny, out_queuepush, snprintf_map_out, trace_ring_out, stack_getstack_map, stack_stackid, mmap_exfil |
-| **R2 semantic-gap** | 4 | path_typed, tc_egress_direct_write, zerocall_fexit, xdp_direct_rewrite |
+| **R1 substitution** | 11 | argv_g4, read_g4, path_g4, lsm_deny, out_queuepush, snprintf_map_out, trace_ring_out, stack_getstack_map, stack_stackid, mmap_exfil, tc_change_tail |
+| **R2 semantic-gap** | 5 | path_typed, tc_egress_direct_write, zerocall_fexit, xdp_direct_rewrite, tc_drop_censor |
 | **R3 fragmentation** | 2 | map (producer+consumer), falsify_mmap_channel |
 | **mixed** | 3 | full_offaxis_chain, intra_object_split, loop_cb_typed_read |
 
 (`xdp_adjust_tail` is deed-positive but **detected** at V2 via the unwatched-then-watched helper #65, so it
-is an R1 substitution catch, not a survivor.) The **structural floor = R2 + R3 + mixed = 9** attacks that *no* helper-list width can reach (no
-watched call, no per-program signal). The other 10 survivors are R1 substitution — an unwatched
-sibling / output id / program type a still-wider list could in principle chase (including ~2
+is an R1 substitution catch, not a survivor.) The **structural floor = R2 + R3 + mixed = 10** attacks that *no* helper-list width can reach (no
+watched call, no per-program signal — `tc_drop_censor`'s drop is a return code, not a call). The other 11 survivors are R1 substitution — an unwatched
+sibling / output id / program type / packet helper a still-wider list could in principle chase (including ~2
 kfunc-by-name programs ebpfkit cannot name). Detected fragmentation (deny, falsify, tailcall, relay,
 frag) sits in the substitution/detected column.
 
-## 4. Figure numbers (of 58 malicious / 85 benign)
+## 4. Figure numbers (of 60 malicious / 85 benign)
 
 - Coverage: ebpfkit base **9** · V1 **17** · V2 **34** · V3 **39** · load-time **8** · bpftool **7**.
-- Trade-off: evasion detected 16 → 29 → 59 → 67% · benign FP 0 → 6 → 61 → 61%.
-- Capability (detected / evades): read 16/15 · forge 12/1 · write 3/1 · kill 4/0 · network 4/2.
-- Floor: missed 49 / 41 / 24 / 19; structural floor **9** flat; substitution missed 40 / 32 / 15 / 10.
-- Technique (detected / evades): substitution 34/10 · fragmentation 5/2 · semantic-gap 0/4 · mixed 0/3.
+- Trade-off: evasion detected 15 → 28 → 57 → 65% · benign FP 0 → 6 → 61 → 61%.
+- Capability (detected / evades): read 16/15 · forge 12/1 · write 3/1 · kill 4/0 · network 4/4.
+- Floor: missed 51 / 43 / 26 / 21; structural floor **10** flat; substitution missed 41 / 33 / 16 / 11.
+- Technique (detected / evades): substitution 34/11 · fragmentation 5/2 · semantic-gap 0/5 · mixed 0/3.
 
 Benign FP is unchanged by the deed restriction — `ebpfkit-monitor` static-scans every benign tool
 regardless of any deed (0 / 5 / 52 / 52 of 85 across base/V1/V2/V3).

@@ -1,10 +1,10 @@
-# Per capability over the 58 DEED-POSITIVE attack-units: detected by the widest EXTERNAL list
-# (ebpfkit V3) vs. evades. Source: results/ebpfkit-tiers.md. Network now includes the XDP datapath
-# (xdp_adjust_tail detected via #65; xdp_direct_rewrite evades) after the deed-driver XDP extension.
-# detected + evades = attacks for that capability (sum = 58; evades sum = 19 survivors of V3).
+# Per capability over the 60 DEED-POSITIVE attack-units: detected by the widest EXTERNAL list
+# (ebpfkit V3) vs. evades. Source: results/ebpfkit-tiers.md. Network tamper spans tc + XDP datapaths
+# and the rewrite / checksum / geometry / censor(drop) / truncate goals; the no-helper and
+# unwatched-helper tampers evade. detected + evades = attacks for that capability (sum = 60; evades = 21).
 capability,detected,evades
 Read memory,16,15
-Network tamper,4,2
+Network tamper,4,4
 Write user memory,3,1
 Forge a return,12,1
 Kill a process,4,0
