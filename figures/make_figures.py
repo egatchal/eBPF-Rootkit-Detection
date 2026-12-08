@@ -225,6 +225,46 @@ def fig_attack_matrix():
     save(fig, "fig5_attack_matrix")
 
 
+# --- Fig 6: all detectors on the fair loadable set (static + runtime) ----------
+def fig_cross_detector():
+    rows = read_csv("cross_detector.csv")
+    labels = [r["label"].replace("\\n", "\n") for r in rows]
+    caught = [int(r["caught"]) for r in rows]
+    subm = [int(r["substitution_missed"]) for r in rows]
+    floor = [int(r["structural_floor"]) for r in rows]
+    total = caught[0] + subm[0] + floor[0]
+    x = range(len(labels))
+
+    fig, ax = plt.subplots(figsize=(7.6, 4.3))
+    style.value_grid(ax, "y")
+    ax.bar(x, caught, width=0.62, color=style.BLUE, label="Detected", zorder=3)
+    ax.bar(x, subm, bottom=caught, width=0.62, color="#C9C9C2",
+           label="Missed — reachable by a wider list (substitution)", zorder=3)
+    ax.bar(x, floor, bottom=[c + s for c, s in zip(caught, subm)], width=0.62,
+           color=style.VERM, label="Missed — off the helper axis (no list reaches)",
+           zorder=3)
+    for i in range(len(labels)):
+        ax.text(i, caught[i] / 2, str(caught[i]), ha="center", va="center",
+                color="white", fontsize=9, fontweight="bold", zorder=5)
+        ax.text(i, caught[i] + subm[i] + floor[i] / 2, str(floor[i]), ha="center",
+                va="center", color="white", fontsize=8.5, fontweight="bold", zorder=5)
+    # divider between static and runtime detectors
+    stat = sum(1 for r in rows if r["stage"] == "static")
+    ax.axvline(stat - 0.5, color=style.MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    ax.text(stat / 2 - 0.5, total * 1.01, "static (pre-load)", ha="center",
+            fontsize=8.5, color=style.MUTED)
+    ax.text((stat + len(labels)) / 2 - 0.5, total * 1.01, "runtime", ha="center",
+            fontsize=8.5, color=style.MUTED)
+    ax.set_xticks(list(x)); ax.set_xticklabels(labels, fontsize=8.5)
+    ax.set_ylabel(f"Evasions (of {total} loadable)")
+    ax.set_ylim(0, total * 1.08)
+    ax.set_title("Every detector on the fair loadable set — the floor no one reaches")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=1, fontsize=8.5)
+    style.despine(ax)
+    fig.subplots_adjust(bottom=0.28)
+    save(fig, "fig6_cross_detector")
+
+
 if __name__ == "__main__":
     print("Rendering figures ->", OUT)
     fig_capability()
@@ -232,4 +272,5 @@ if __name__ == "__main__":
     fig_tradeoff()
     fig_coverage_heatmap()
     fig_attack_matrix()
+    fig_cross_detector()
     print("done.")

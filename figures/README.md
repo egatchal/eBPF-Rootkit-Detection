@@ -32,6 +32,7 @@ re-measurement, then `render.sh`.
 | `fig3_tradeoff` | RQ3 | Coverage vs. benign false-positive cost as the list widens |
 | `fig4_coverage_heatmap` | RQ2 | **Main text.** Compact capability × version coverage heatmap (caught/total, shaded) — the MITRE-coverage-style summary |
 | `fig5_attack_matrix` | RQ2 | **Appendix.** Every attack built × the 4 versions — the first version (if any) that detects each sample, grouped by capability; empty rows = the structural floor no version reaches |
+| `fig6_cross_detector` | RQ2 | All detectors — static (ebpfkit-monitor, static v1, static v2) **and** runtime (load-time, bpftool) — on the fair common loadable set (63), stacked into detected / substitution-missed / the constant structural floor |
 
 ## Data provenance
 
@@ -46,6 +47,13 @@ Derived by `derive_data.py` (auditable; each CSV header names its source):
   (2026-12-08); base via `ebpfkit-monitor`. **Caveat:** the 30 benign *network* tools aren't built
   locally, so V2/V3 benign FP here is tracing-only; the 85-tool merged figure is in
   `results/widened-watchlist.md` (fully-widened = 61%).
+
+**`fig6` (all detectors incl. runtime)** uses a different, necessary basis: the **fair common
+loadable set (63)** from `results/cross-detector.md`. Runtime detectors (load-time, bpftool) only
+verdict programs that pass the verifier, so comparing them to a pre-load static scan over the full
+corpus is apples-to-oranges; the 63-set is the one honest cross-detector denominator. That is why
+`fig6`'s counts (static v2 = 38/63) differ from `fig2`'s (V3 = 57/90) — different, clearly-labelled
+corpora on purpose.
 
 > Instrument is the `static-scan` llvm-objdump helper scanner (base via `ebpfkit-monitor`), the
 > same one behind `widened-watchlist.md`. The 4-version split refines that file's 3 stages by
