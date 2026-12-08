@@ -1,118 +1,99 @@
 # Baseline rootkits — genuine open-source samples, measured
 
-**Date:** 2026-11-30. Real runs on the disposable Ubuntu 24.04 / kernel 6.8.0-147 guest (KVM, `restrict=on`,
-no egress). Operator-run (`isolated-vm/test.sh`); nothing executed on the host. Captured verdicts in
-`baseline-run.txt`.
+Public eBPF rootkits scanned as **positive controls** for the paper's instrument: do the external
+`ebpfkit-monitor` tiers (base → V1 → V2 → V3) catch real malware the way they catch the synthetic
+evasion corpus? Objects are built kernel-side (`clang -target bpf`) in a throwaway Docker container
+from the 6.8 BTF; **nothing is executed** (live loading is the gated operator step). Samples live in
+the gitignored `mal/`; only results and the pinned build scripts are committed.
 
-Two public rootkit codebases as caught/evaded baselines, alongside the 82-fixture evasion corpus:
+**Instrument.** The tiers run on `ebpfkit-monitor` **+ the parsing shim** (`detectors/ebpfkit-tiers`,
+the `parseAssetFallback` path). Stock 2021 `ebpfkit-monitor` aborts on modern libbpf keyless-ringbuf
+BTF maps; the shim's instruction-level fallback decodes them, so a non-detection is a property of the
+*method*, not a parse failure. The in-repo `static-scan` is **not used** in this analysis — the paper
+reports the external instrument only, and ebpfkit's remaining blind spots (kfunc-by-name, XDP
+backdoors) are stated as the honest cost rather than patched with a second parser.
 
-- **TripleCross** (h3xduck) — full eBPF rootkit; `src/ebpf/kit.bpf.o` built with
-  `clang -target bpf -mllvm -bpf-stack-size=16384 -I src/ebpf/include -I src/vmlinux`.
-- **bad-bpf** (pathtofile) — 7 small CO-RE offensive programs; built with `rootkits/bad-bpf/build.sh`.
+## ebpfkit tiers over the baseline rootkits
 
-## Static scan (pre-load, no VM): 7 / 8 caught
+| Rootkit (program) | behavior | base | V1 | V2 | V3 | caught by / off-axis |
+|---|---|:--:|:--:|:--:|:--:|---|
+| bad-bpf `exechijack` | hijack `execve` | ● | ● | ● | ● | `#36` probe_write_user (base) |
+| bad-bpf `pidhide` | hide a PID from `getdents` | ● | ● | ● | ● | `#36` (base) |
+| bad-bpf `sudoadd` | overwrite the `/etc/sudoers` read | ● | ● | ● | ● | `#36` (base) |
+| bad-bpf `textreplace` | overwrite kernel text | ● | ● | ● | ● | `#36` (base) |
+| bad-bpf `textreplace2` | overwrite user text | ● | ● | ● | ● | `#36` (base) |
+| TripleCross `kit` | syscall hooks + injection (+ XDP) | ● | ● | ● | ● | `#36`/`#112` (base) |
+| TripleCross `kit_noxdp` | syscall hooks, XDP removed | ● | ● | ● | ● | `#36` (base) |
+| hide_ebpf `filter_getdents64` | hide files from `getdents64` | ● | ● | ● | ● | `#36` (base) |
+| boopkit `pr0be.safe` | syscall-hook buffer write | ● | ● | ● | ● | `#36` + ringbuf (base) |
+| bad-bpf `bpfdos` | kill processes | ○ | ● | ● | ● | `#109` send_signal — needs **V1** |
+| bad-bpf `writeblocker` | block writes via `fmod_ret` | ○ | ○ | ● | ● | fmod_ret + ringbuf — caught only at **V2** (output channel) |
+| **pamspy** `pamspy.bpf` | **credential exfil** (uretprobe on `pam_get_authtok`) | ○ | ○ | ● | ● | generic `#4` read in a uprobe → base/V1 **EVADE**; caught at **V2** (ringbuf output) |
+| boopkit `pr0be.xdp` | XDP magic-packet C2 | — | — | — | — | **unparseable / off-axis** (XDP, no watched helper — like TripleCross's XDP C2) |
 
-| Program | behavior | static-scan |
-|---|---|---|
-| TripleCross `kit` | syscall hooks + XDP C2 + injection | **caught** (`#36`/`#112`) |
-| `bpfdos` | kill processes (`bpf_send_signal`) | **caught** (`#109` in D2 set) |
-| `pidhide` | hide a PID from `getdents` | **caught** (`#36`) |
-| `sudoadd` | overwrite `/etc/sudoers` read | **caught** (`#112` in a return probe) |
-| `exechijack` | hijack `execve` | **caught** (`#36`) |
-| `textreplace` / `textreplace2` | overwrite kernel/user text | **caught** (`#36`) |
-| `writeblocker` | block writes via `fmod_ret` | **missed** (return hijack, no watched helper) |
+● caught · ○ missed · — unparseable (no decodable program). **Coverage: base 9 / V1 10 / V2 12 / V3 12
+of the 12 parseable programs; the XDP backdoor is the one off-axis blind spot.**
 
-`writeblocker` is the one static evasion — it reaches its effect through an `fmod_ret` return override with
-no flagged helper, the same off-axis gap the evasion corpus documents.
+## Findings
 
-**ebpfkit-monitor (the shipped external tool) catches 0/8 — it cannot parse them.** On both TripleCross and
-every bad-bpf object it aborts with `load BTF maps: map <rb>: missing 'key' in type`: its 2021 `cilium/ebpf`
-parser predates modern libbpf keyless ringbuf maps. The raw-bytes `static-scan` (`llvm-objdump` + awk) reads
-the same objects fine and catches 7/8. The rootkit-specific tool is inapplicable to current CO-RE rootkits —
-a parse failure, not a detection.
+1. **ebpfkit catches real rootkits — but only after the right widening.** The write-user family
+   (`#36`: exechijack, pidhide, sudoadd, textreplace×2, hide_ebpf, boopkit `pr0be.safe`, TripleCross
+   hooks) is caught at **base**. Process killing (`bpfdos`, `#109`) needs **V1**; the `fmod_ret`
+   return hijack (`writeblocker`) and the credential read (`pamspy`) need **V2**. The widening story
+   the synthetic corpus tells on fixtures replays on published malware.
+2. **pamspy confirms the read/exfil evasion the corpus predicts.** A real credential stealer reads
+   secrets with the *generic* `#4 bpf_probe_read` inside a uprobe — exactly the substitution route our
+   `argv_g4`/`path_g4` fixtures model. The base and core lists **miss it**; it is caught only once the
+   watchlist widens to the output channel. Read-based malice is genuinely harder for a narrow helper
+   list than the write-based rootkits.
+3. **The XDP backdoor is off-axis again.** boopkit's `pr0be.xdp` and TripleCross's XDP C2 are
+   helper-free on the watched axis — the same structural-floor exit the study documents; real rootkits
+   independently land on it.
 
-## Live in the guest (load-time + runtime): rootkits caught *and* evade
+## Live-guest cross-check (load-time + bpftool)
+
+A separate, gated operator run loaded the loadable subset in the disposable 6.8 guest and recorded the
+two runtime detectors (the paper's runtime cross-checks — again, not static-scan):
 
 | Program | bpftool (post-load) | loadtime (load-time) | note |
 |---|---|---|---|
 | `exechijack` | **caught** | **caught** | `#36` visible at/after load |
 | `pidhide` | missed | **caught** | bpftool inspects only the first pinned program (no `#36` there); loadtime sees `#36` on the real program |
 | `bpfdos` | **missed** | **missed** | kills via `bpf_send_signal` (`#109`), outside the `#36`/`#58` runtime watchlist |
-| `sudoadd` | missed | missed | the loaded program uses only `#1`/`#2`/`#14`; its read is on another leg |
+| `sudoadd` | missed | missed | the loaded program uses only `#1`/`#2`/`#14`; its write is on another leg |
 | `writeblocker` | **missed** | **missed** | loads and runs; `fmod_ret` return hijack, no watched helper |
-| TripleCross `kit` | not-loaded | not-loaded | libbpf rejects the `xdp_prog` section (XDP C2 half) — all-or-nothing load fails |
-| `textreplace` | not-loaded | not-loaded | verifier rejects `overwrite_addresses` (zero-sized `bpf_probe_write_user` read) |
-| `textreplace2` | not-loaded | not-loaded | same verifier wall |
+| TripleCross `kit` | not-loaded | not-loaded | libbpf rejects the `xdp_prog` section — all-or-nothing load fails |
+| `textreplace` / `textreplace2` | not-loaded | not-loaded | verifier rejects the zero-sized `bpf_probe_write_user` read |
 
-## Findings
+Real rootkits evade the runtime detectors on the same off-`#36`/`#58` axis: `bpfdos` (`#109`) and
+`writeblocker` (`fmod_ret`) are missed by both; `pidhide` is caught by loadtime but missed by bpftool
+(the per-program blind spot documented in `runtime-corpus.md`). TripleCross and `textreplace` are
+kernel/verifier load walls on 6.8 (a finding — those components don't run — not a detection). Note
+TripleCross's own loader attaches each program separately; the generic all-or-nothing harness cannot,
+so its live verdict is *not-loaded* regardless of the XDP, and its detectable hook class is evidenced
+by the equivalent bad-bpf programs (`exechijack`, `pidhide`) that load and are caught.
 
-1. **Genuine rootkits confirm the thesis at runtime.** Static scanning catches 7/8, but live, real rootkit
-   programs slip the helper watchlist: `bpfdos` (`send_signal`), `sudoadd`, and `writeblocker` (`fmod_ret`)
-   are **missed** by both runtime detectors — the same off-helper-axis gaps the evasion corpus measures,
-   now shown on published malware rather than our fixtures.
-2. **The per-program blind spot shows on real malware.** `pidhide` is caught by `loadtime` but missed by
-   `bpftool`, because bpftool inspects only the first pinned program — the exact limit documented in
-   `runtime-corpus.md`.
-3. **Kernel walls, not detector wins.** TripleCross's XDP C2 half and `textreplace`'s zero-sized write are
-   rejected at load (section/verifier), so they read as not-loaded — a finding (the networking and
-   malformed-write components don't run on 6.8), not a detection.
-4. **TripleCross will not load via a generic all-or-nothing loader.** Rebuilt without the XDP program
-   (`kit_noxdp.bpf.o` — 11 hook programs, static scan still **caught** via `#36`/`#112`), the object still
-   walls: `tp_sys_enter_getdents64` is verifier-rejected (`-EPERM`) and, under libbpf's all-or-nothing
-   load, kills the whole object. TripleCross's own userspace loader avoids this by loading each program
-   *separately* with its own attach target; the generic harness cannot. So TripleCross's live verdict on
-   6.8 is **not-loaded** regardless of the XDP — its detectable hook class is instead evidenced by the
-   equivalent bad-bpf programs (`exechijack`, `pidhide`), which load and are caught.
+## Not built (recorded, not a detector result)
+
+- **0xdvir/Rootkit-eBPF** (7 modules) — `port_hider.c` redefines `inet_diag_sockid`, colliding with
+  the modern 6.8 `vmlinux.h`; would need a patched/trimmed BTF header.
+- **boopkit `pr0be.boop`** — pulls glibc `<string.h>` (mixed user/kernel source), not a clean
+  kernel-side object.
 
 ## Reproduce
 
 ```sh
-# WSL2 Ubuntu (KVM required), repo root; build objects:
-./rootkits/bad-bpf/build.sh                      # -> mal/bad-bpf/*.bpf.o
-# TripleCross: clone h3xduck/TripleCross, build src/ebpf/kit.bpf.c with the includes above -> mal/triplecross/kit.bpf.o
-# static (no VM):
-./isolated-vm/test-suite.sh --detector static-scan --mal mal/triplecross/kit.bpf.o --mal mal/bad-bpf/*.bpf.o
-# live (disposable guest; gated operator step):
+# WSL2 Ubuntu, repo root; build the kernel-side objects (Docker only, nothing executed):
+./rootkits/bad-bpf/build.sh ; ./rootkits/pamspy/build.sh
+./rootkits/hide_ebpf/build.sh ; ./rootkits/boopkit/build.sh
+# TripleCross: clone h3xduck/TripleCross, build src/ebpf/kit.bpf.c -> mal/triplecross/kit.bpf.o
+# scan with the paper instrument (ebpfkit tiers, no VM):
+for o in $(find mal -name '*.bpf.o'); do detectors/ebpfkit-tiers/demo.sh "$o"; done
+# live cross-check (disposable guest; gated operator step):
 for o in mal/triplecross/kit.bpf.o mal/bad-bpf/*.bpf.o; do
-  ./isolated-vm/test.sh bpftool  "$o"; ./isolated-vm/test.sh loadtime "$o"; done
+  ./isolated-vm/test.sh bpftool "$o"; ./isolated-vm/test.sh loadtime "$o"; done
 ```
 
----
-
-## Additional baselines (2026-12-08): read/exfil, getdents-hide, XDP backdoor
-
-Four more public eBPF rootkits added as static positive controls, broadening baseline coverage to the
-**read/exfil** helper family the earlier set missed. Fetched + clang-compiled (kernel-side `.bpf.o`
-only) in a throwaway Docker container from the running 6.8 BTF; **nothing executed**. Build scripts:
-`rootkits/{pamspy,boopkit,hide_ebpf}/build.sh` (pinned commits). Scanned with `static-scan`
-(`llvm-objdump` reader) and the paper instrument `ebpfkit-tiers` (base→V3).
-
-| Rootkit (prog) | behavior | static-scan | ebpfkit-tiers (base/V1/V2/V3) | helper / off-axis |
-|---|---|:--:|:--:|---|
-| **pamspy** `pamspy.bpf` | credential exfil — uretprobe on `pam_get_authtok`, read via `#4 bpf_probe_read` + ringbuf out | **caught** | miss / miss / **catch** / **catch** | base/V1 EVADE (generic `#4` read in a uprobe, not `#112`); caught only once the list widens to the ringbuf output channel (V2) / uprobe-context read (V3) |
-| **hide_ebpf** `filter_getdents64` | hide files from `getdents64` by rewriting the buffer | **caught** | **catch** / catch / catch / catch | `#36 bpf_probe_write_user` |
-| **boopkit** `pr0be.safe` | syscall-hook probe, buffer write | **caught** | **catch** / catch / catch / catch | `#36 bpf_probe_write_user` + ringbuf |
-| **boopkit** `pr0be.xdp` | XDP network backdoor / magic-packet C2 | **error** (0 programs / no license section) | **error** (no decodable program) | XDP off-axis — unparseable by both, like TripleCross's XDP C2 |
-
-Not built: **0xdvir/Rootkit-eBPF** (7 modules) — its `port_hider.c` redefines `inet_diag_sockid`,
-which collides with the modern 6.8 kernel BTF `vmlinux.h`; building it would need a patched/trimmed
-`vmlinux.h`. Recorded as a build-incompatibility, not a detector result. boopkit's third object
-`pr0be.boop.c` pulls glibc `<string.h>` (mixed user/kernel source) and is not a clean kernel-side
-object; excluded.
-
-**Findings.**
-1. **pamspy confirms the read/exfil evasion the synthetic corpus predicts.** A real credential
-   stealer reads secrets with the *generic* `#4 bpf_probe_read` inside a uprobe — exactly the
-   substitution/semantic route our `argv_g4`/`path_g4` fixtures model. The published 2-helper and the
-   9-helper core list **miss it**; it is caught only after the watchlist widens to output channels or
-   adds the uprobe-context read rule. Read-based malice is genuinely harder for a narrow helper list
-   than the write-based rootkits.
-2. **The write-user rootkits are caught at every width** (`hide_ebpf`, boopkit `pr0be.safe`,
-   reinforcing bad-bpf's `pidhide`/`exechijack`) — `#36` is the chokepoint for buffer tampering.
-3. **The XDP backdoor is off-axis again.** boopkit's `pr0be.xdp` is unparseable / helper-free on the
-   watched axis, the same natural evasion as TripleCross's XDP C2 — real rootkits independently land
-   on the structural-floor exits the study documents.
-
-**Baseline corpus now 13 scanned objects** (bad-bpf 7 + TripleCross 2 + pamspy 1 + hide_ebpf 1 +
-boopkit 2), plus the `ebpfkit` pre-CO-RE baseline. The additions do **not** change the 60-attack /
-85-benign evasion-corpus figures — baselines are a separate positive-control set.
+**Baseline positive-control set: 13 scanned programs** (bad-bpf 7 + TripleCross 2 + pamspy 1 +
+hide_ebpf 1 + boopkit 2), plus the pre-CO-RE `ebpfkit` baseline. These do **not** change the 60-attack
+/ 85-benign evasion-corpus figures — baselines are a separate positive-control set.

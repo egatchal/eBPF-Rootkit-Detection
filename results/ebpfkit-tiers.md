@@ -14,11 +14,13 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
 
 > **Baselines expanded 2026-12-08** to **13 scanned objects** (+ pamspy, hide_ebpf, boopkit×2 — see
 > [`baseline-rootkits.md`](baseline-rootkits.md)). The headline `mal 9` table below is the original
-> snapshot; the new ones are measured there. Note: `ebpfkit-monitor`'s 2021 loader errors on the
-> modern CO-RE objects, so for those the `static-helper-scan` reading is the baseline. Key new result:
-> **pamspy (credential exfil) evades base/V1** — its generic `#4` read in a uprobe is caught only at
-> V2 (ringbuf output) / V3 (uprobe-context read), the read/exfil substitution the synthetic corpus
-> predicts.
+> snapshot; all 13 are re-scored on the external `ebpfkit-tiers` instrument (the shim's
+> `parseAssetFallback` decodes the modern CO-RE objects stock `ebpfkit-monitor` cannot) — **no
+> `static-scan` is used**. Coverage: base 9 / V1 10 / V2 12 / V3 12 of the 12 parseable programs; the
+> one off-axis blind spot is an XDP backdoor (boopkit `pr0be.xdp`, like TripleCross's XDP C2). Key new
+> result: **pamspy (credential exfil) evades base/V1** — its generic `#4` read in a uprobe is caught
+> only at V2 (ringbuf output) / V3 (uprobe-context read), the read/exfil substitution the synthetic
+> corpus predicts.
 
 ## Headline table
 
