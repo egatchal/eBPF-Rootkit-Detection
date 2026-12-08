@@ -20,8 +20,8 @@ figures/render.sh            # build pinned image, render out/*.pdf + out/*.png
 python figures/derive_data.py   # (re)derive data/*.csv from the measurements
 ```
 
-`render.sh` runs `derive_data.py` is **not** required at render time — the CSVs are committed;
-run it only after a re-measurement.
+`derive_data.py` is **not** required at render time — the CSVs are committed; run it only after a
+re-measurement, then `render.sh`.
 
 ## The figures
 
