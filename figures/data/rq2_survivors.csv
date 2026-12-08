@@ -1,0 +1,9 @@
+# Evasive samples still missed at each widening stage, split into the shrinkable
+# substitution pool vs. the flat structural floor (semantic-gap + fragmentation + mixed).
+# Source: results/widened-watchlist.md, 2026-12-02. Missed = 79 - caught.
+#   structural floor = 18 (semantic-gap 6 + fragmentation 9 + mixed 3), flat at every width.
+#   substitution_missed = missed - 18  (= 49 / 37 / 12).
+stage,substitution_missed,structural_floor
+Minimal (2 helpers),49,18
+Core (9 helpers),37,18
+Extended (+hardening),12,18

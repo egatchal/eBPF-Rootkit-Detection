@@ -1,0 +1,8 @@
+# RQ3 — coverage vs. false-positive cost of widening the one helper list
+# Source: results/widened-watchlist.md, 2026-12-02.
+#   substitution_caught_pct: of the 61 substitution-reachable samples (12/24/49 = 20/39/80%).
+#   benign_fp_pct: of 85 benign production tools (0/8/52 = 0/9/61%).
+stage,substitution_caught_pct,benign_fp_pct
+Minimal (2 helpers),20,0
+Core (9 helpers),39,9
+Extended (+hardening),80,61
