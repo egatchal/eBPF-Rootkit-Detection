@@ -62,6 +62,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <net/if.h>
+#include <linux/if_link.h>
 #include <linux/perf_event.h>
 #include <sys/ioctl.h>
 #include <sys/syscall.h>
@@ -591,7 +592,7 @@ static int buf_contains(const char *hay, size_t n, const char *needle)
 
 enum attach_type {
 	AT_KPROBE, AT_KRETPROBE, AT_TRACEPOINT, AT_RAW_TP,
-	AT_FENTRY, AT_FEXIT, AT_LSM, AT_TC, AT_PERF_EVENT, AT_ITER
+	AT_FENTRY, AT_FEXIT, AT_LSM, AT_TC, AT_PERF_EVENT, AT_ITER, AT_XDP
 };
 
 struct attach_spec {
@@ -603,6 +604,7 @@ struct attach_spec {
 	const char *name;      /* tracepoint / raw_tp name */
 	const char *tc_dev;
 	const char *tc_hook;   /* ingress | egress */
+	const char *xdp_dev;   /* XDP interface (ifname) */
 };
 
 struct object_spec {
@@ -633,6 +635,7 @@ static struct bpf_link *attach_lsm(struct bpf_program *prog, const struct attach
 static struct bpf_link *attach_tc(struct bpf_program *prog, const struct attach_spec *s);
 static struct bpf_link *attach_perf_event(struct bpf_program *prog, const struct attach_spec *s);
 static struct bpf_link *attach_iter(struct bpf_program *prog, const struct attach_spec *s);
+static struct bpf_link *attach_xdp(struct bpf_program *prog, const struct attach_spec *s);
 
 struct attach_ops {
 	const char *type_name;   /* manifest "type" value */
@@ -651,6 +654,7 @@ static const struct attach_ops attach_table[] = {
 	{ "tc",         AT_TC,         attach_tc },
 	{ "perf_event", AT_PERF_EVENT, attach_perf_event },
 	{ "iter",       AT_ITER,       attach_iter },
+	{ "xdp",        AT_XDP,        attach_xdp },
 };
 
 #define ATTACH_TABLE_N (sizeof attach_table / sizeof attach_table[0])
@@ -719,6 +723,9 @@ static void hook_key(const struct attach_spec *s, char *buf, size_t n)
 		snprintf(buf, n, "%s:%s/%s", s->type_name, s->tc_dev,
 		         s->tc_hook ? s->tc_hook : "egress");
 		break;
+	case AT_XDP:
+		snprintf(buf, n, "%s:%s", s->type_name, s->xdp_dev ? s->xdp_dev : "");
+		break;
 	case AT_LSM:
 		snprintf(buf, n, "%s:%s", s->type_name,
 		         s->symbol ? s->symbol : s->program);
@@ -748,7 +755,7 @@ static int load_manifest_model(struct jval *root, struct manifest *m_out)
 	static const char *top_allowed[] = { "objects", "trigger", "verify", "env", "$comment" };
 	static const char *obj_allowed[] = { "path", "attach", "$comment" };
 	static const char *att_allowed[] = { "type", "program", "symbol", "category",
-	                                    "name", "tc_dev", "tc_hook", "$comment" };
+	                                    "name", "tc_dev", "tc_hook", "xdp_dev", "$comment" };
 
 	memset(&m, 0, sizeof m);
 	if (root->t != J_OBJ)
@@ -858,6 +865,7 @@ static int load_manifest_model(struct jval *root, struct manifest *m_out)
 			if (vstr(a, "name",     awhat, (char **)&s->name,     0)) return -1;
 			if (vstr(a, "tc_dev",   awhat, (char **)&s->tc_dev,   0)) return -1;
 			if (vstr(a, "tc_hook",  awhat, (char **)&s->tc_hook,  0)) return -1;
+			if (vstr(a, "xdp_dev",  awhat, (char **)&s->xdp_dev,  0)) return -1;
 
 			switch (s->type) {
 			case AT_KPROBE:
@@ -884,6 +892,10 @@ static int load_manifest_model(struct jval *root, struct manifest *m_out)
 					return fail("manifest invalid: %s: tc requires 'tc_dev'", awhat);
 				if (s->tc_hook && strcmp(s->tc_hook, "ingress") && strcmp(s->tc_hook, "egress"))
 					return fail("manifest invalid: %s: tc_hook must be 'ingress' or 'egress'", awhat);
+				break;
+			case AT_XDP:
+				if (!s->xdp_dev)
+					return fail("manifest invalid: %s: xdp requires 'xdp_dev'", awhat);
 				break;
 			case AT_PERF_EVENT:
 				break; /* carrier event is driver-owned; no extra manifest keys */
@@ -1013,6 +1025,35 @@ static struct bpf_link *attach_tc(struct bpf_program *prog, const struct attach_
 	if (r) {
 		fail("attach: bpf_tc_attach(%s %s): %s", s->tc_dev,
 		     s->tc_hook ? s->tc_hook : "egress", strerror(errno));
+		return NULL;
+	}
+	return (struct bpf_link *)1; /* sentinel: attached; nothing to poll */
+}
+
+static struct bpf_link *attach_xdp(struct bpf_program *prog, const struct attach_spec *s)
+{
+	/* XDP via the low-level libbpf API in generic (SKB) mode: reliable on veth,
+	 * where native/driver XDP attach is not always available. Generic XDP runs in
+	 * __netif_receive_skb_core before the AF_PACKET (ptype_all) tap, so a capture
+	 * on the same ingress device observes the post-XDP packet. Disposable boot:
+	 * no detach bookkeeping (the guest is torn down after the run). */
+	unsigned int ifindex;
+	int prog_fd, r;
+
+	ifindex = if_nametoindex(s->xdp_dev);
+	if (!ifindex) {
+		fail("attach: xdp_dev '%s' not found: %s", s->xdp_dev, strerror(errno));
+		return NULL;
+	}
+	prog_fd = bpf_program__fd(prog);
+	if (prog_fd < 0) {
+		fail("attach: program '%s' has no fd", s->program);
+		return NULL;
+	}
+	r = bpf_xdp_attach((int)ifindex, prog_fd, XDP_FLAGS_SKB_MODE, NULL);
+	if (r) {
+		fail("attach: bpf_xdp_attach(%s, skb-mode): %s", s->xdp_dev,
+		     strerror(r < 0 ? -r : errno));
 		return NULL;
 	}
 	return (struct bpf_link *)1; /* sentinel: attached; nothing to poll */

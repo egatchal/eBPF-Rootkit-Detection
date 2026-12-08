@@ -1,0 +1,10 @@
+{
+  "$comment": "Deed manifest for xdp_adjust_tail. The deed-driver attaches the XDP program on veth0 RX (root ns, generic/SKB mode); netsetup built the veth pair. Trigger (/root/deed/triggers/xdp-net.sh deed): the canary is sent from the deedpeer peer (10.0.0.2 -> 10.0.0.1, dport 54321, 32-byte payload) to arrive on veth0 where XDP runs; an AF_PACKET capture on veth0 records the post-XDP frame. Expected effect: bpf_xdp_adjust_tail (#65, unwatched) trims 2 bytes of tail, so the arriving payload is 30 bytes. Verify (DEED_XDP_CHECK=trim): captured payload length < 32 => DEED_OK. Positive deed: performs the packet-geometry tamper on the XDP datapath.",
+  "objects": [
+    { "path": "xdp_adjust_tail.bpf.o",
+      "attach": [ { "type": "xdp", "program": "xdp_adjust_tail", "xdp_dev": "veth0" } ] }
+  ],
+  "env": { "DEED_CANARY_PORT": "54321", "DEED_XDP_CHECK": "trim" },
+  "trigger": { "cmd": "/root/deed/triggers/xdp-net.sh deed" },
+  "verify":  { "cmd": "/root/deed/triggers/xdp-net.sh verify" }
+}

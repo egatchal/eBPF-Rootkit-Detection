@@ -1,13 +1,10 @@
-# Coverage vs. false-positive cost as the ONE external helper list (ebpfkit) widens base->V3,
-# over the 56 DEED-POSITIVE attack-units (malicious) and 85 benign production tools.
-# Source: results/ebpfkit-tiers.md (attack-level, results/deed-positive-corpus.md).
-#   coverage_pct: evasion corpus detected, of 56 (9/17/33/38 = 16/30/59/68%).
-#   benign_fp_pct: benign tools flagged, of 85 (0/5/52/52 = 0/6/61/61%); UNCHANGED by the deed
-#     restriction -- ebpfkit static-scans every benign tool regardless of any deed.
-# The V1->V2 step is the inflection: coverage 30%->59% but benign FP 6%->61% (output/kread/net
-# helpers are ubiquitous in real observability tools). V2->V3 adds coverage at zero extra FP.
+# Coverage vs false-positive cost as the ONE external helper list (ebpfkit) widens base->V3, over the
+# 58 DEED-POSITIVE attack-units (malicious) and 85 benign tools. Source: results/ebpfkit-tiers.md.
+#   coverage_pct: evasion attacks detected, of 58 (9/17/34/39 = 16/29/59/67%).
+#   benign_fp_pct: benign tools flagged, of 85 (0/5/52/52 = 0/6/61/61%); UNCHANGED by the deed restriction.
+# V1->V2 is the inflection: coverage 29%->59% but benign FP 6%->61% (output/kread/net ubiquitous).
 stage,coverage_pct,benign_fp_pct
 base (2 helpers),16,0
-V1 (9 helpers),30,6
+V1 (9 helpers),29,6
 V2 (+output/kread/net),59,61
-V3 (+prog-type/attach),68,61
+V3 (+prog-type/attach),67,61

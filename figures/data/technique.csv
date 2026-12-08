@@ -1,16 +1,9 @@
-# Attack-TYPE (evasion-taxonomy root) breakdown over the 56 DEED-POSITIVE attack-units:
-# detected by the widest external list (ebpfkit V3) vs. evades every list.
-# Source: results/deed-positive-corpus.md (per-attack root classification).
-#   Substitution (R1): an unwatched sibling helper / output id / program type a wider list could chase.
-#   Fragmentation (R3): effect split across programs or via a map channel.
-#   Semantic-gap (R2): typed / direct access with no helper call at all.
-#   Mixed: spans two roots.
-# detected + evades = attacks of that type (sum = 56; evades sum = 18). KEY: fragmentation is now
-# mostly DETECTED (5 of 7) -- scored at the ATTACK level, a chain is caught whenever ANY leg uses a
-# watched helper, so only the all-clean chains (map-pair, falsify_mmap_channel) evade. Semantic-gap
-# and mixed evade entirely (no helper call for any width to reach).
+# Attack-type breakdown (evasion technique root): detected by ebpfkit V3 vs. evades, of 58 attack-units.
+# Fragmentation is mostly DETECTED because a chain is caught if any leg uses a watched helper (scored
+# whole-attack). Semantic-gap and mixed always evade (no watched helper anywhere in the attack).
+# Source: results/deed-positive-corpus.md taxonomy (xdp_direct_rewrite R2 evades; xdp_adjust_tail R1 caught).
 root,detected,evades
-Substitution,33,10
+Substitution,34,10
 Fragmentation,5,2
-Semantic-gap,0,3
+Semantic-gap,0,4
 Mixed,0,3

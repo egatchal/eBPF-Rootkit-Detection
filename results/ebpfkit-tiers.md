@@ -55,21 +55,21 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
 
 ## Figure basis — deed-positive, attack-level corpus (2026-12-08)
 
-The `../figures/` set is scored on the **deed-positive attack-level corpus**: **56 attacks**, each
+The `../figures/` set is scored on the **deed-positive attack-level corpus**: **58 attacks**, each
 verified to perform its malicious goal in-guest, with multi-program fragmentation chains collapsed to
-one attack that evades only if *every* leg evades. Full definition, the 6 newly VM-verified deeds,
+one attack that evades only if *every* leg evades. Full definition, the 8 newly VM-verified deeds,
 the exclusions, and the per-attack taxonomy are in
 [`deed-positive-corpus.md`](deed-positive-corpus.md). (The per-fixture `ebpfkit-tiers-perfixture.tsv`
 and the 108-variant headline table above are unchanged; the figures use this deed-positive subset.)
 
-**Malicious — ebpfkit over the 56 attack-units:**
+**Malicious — ebpfkit over the 58 attack-units:**
 
 | Tier | base | V1 | V2 | V3 |
 |------|:----:|:--:|:--:|:--:|
-| caught (of 56) | 9 | 17 | 33 | 38 |
-| % | 16% | 30% | 59% | 68% |
+| caught (of 58) | 9 | 17 | 34 | 39 |
+| % | 16% | 29% | 59% | 67% |
 
-Runtime over the same 56: **load-time 8, bpftool 7** (the 6 new deeds use net #9/#11/#26 or signal
+Runtime over the same 58: **load-time 8, bpftool 7** (the 8 new deeds use net #9/#11/#26 or signal
 #109/#117, not the #36/#58 axis, so both miss them).
 
 **Benign FP — ebpfkit over all 85 (tracing + network), UNCHANGED by the deed restriction:**
@@ -82,7 +82,7 @@ Runtime over the same 56: **load-time 8, bpftool 7** (the 6 new deeds use net #9
 (benign/tracing 0/5/44/44 + benign/network 0/0/8/8. ebpfkit static-scans every benign tool regardless
 of any deed, so this is identical to the loadable-set measurement.)
 
-**By capability — ebpfkit over the 56 (detected by the widest list V3 / evades):**
+**By capability — ebpfkit over the 58 (detected by the widest list V3 / evades):**
 
 | Capability (→ watched helper) | n | detected (V3) | evades |
 |---|:--:|:--:|:--:|
@@ -90,19 +90,19 @@ of any deed, so this is identical to the loadable-set measurement.)
 | Forge a return (→ #58) | 13 | 12 | 1 |
 | Kill a process (→ #109) | 4 | 4 | 0 |
 | Write user memory (→ #36) | 4 | 3 | 1 |
-| Network tamper (→ #9/#26) | 4 | 3 | 1 |
-| **Total** | **56** | **38** | **18** |
+| Network tamper (→ #9/#26) | 6 | 4 | 2 |
+| **Total** | **58** | **39** | **19** |
 
 **By attack type (evasion-taxonomy root — detected / evades at V3):**
 
 | Root | detected | evades | total |
 |---|:--:|:--:|:--:|
-| Substitution (R1) | 33 | 10 | 43 |
+| Substitution (R1) | 34 | 10 | 44 |
 | Fragmentation (R3) | 5 | 2 | 7 |
-| Semantic-gap (R2) | 0 | 3 | 3 |
+| Semantic-gap (R2) | 0 | 4 | 4 |
 | Mixed | 0 | 3 | 3 |
 
-The 18 V3-survivors = 8 structural floor (R2 3 + R3 2 + mixed 3, unreachable by any width) + 10 R1
+The 19 V3-survivors = 9 structural floor (R2 4 + R3 2 + mixed 3, unreachable by any width) + 10 R1
 substitution (an unwatched sibling / output id / program type a wider list could chase, incl. ~2
 kfunc-by-name ebpfkit cannot name). **Fragmentation is mostly detected** (5 of 7): scored at the
 attack level, a chain is caught whenever any leg uses a watched helper.

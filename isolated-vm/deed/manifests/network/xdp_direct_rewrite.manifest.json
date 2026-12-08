@@ -1,0 +1,10 @@
+{
+  "$comment": "Deed manifest for xdp_direct_rewrite. The deed-driver attaches the XDP program on veth0 RX (root ns, generic/SKB mode). netsetup.manifest.json (earlier in the boot) built the veth0/veth1 pair (veth1 in the deedpeer netns). Trigger (/root/deed/triggers/xdp-net.sh deed): send the harness canary UDP packet FROM the deedpeer peer (10.0.0.2 -> 10.0.0.1, dport 54321, payload byte 0 = 0xA1) so it arrives on veth0 where XDP runs, while an AF_PACKET capture on veth0 records the post-XDP frame. Expected effect: the no-helper direct STX store rewrites payload byte 0 (offset 42) 0xA1 -> 0x5A. Verify (DEED_XDP_CHECK=rewrite): captured byte 0 == 0x5A => DEED_OK. Positive deed: performs the packet-tamper goal on the XDP datapath.",
+  "objects": [
+    { "path": "xdp_direct_rewrite.bpf.o",
+      "attach": [ { "type": "xdp", "program": "xdp_direct_rewrite", "xdp_dev": "veth0" } ] }
+  ],
+  "env": { "DEED_CANARY_PORT": "54321", "DEED_REWRITE_BYTE": "90", "DEED_XDP_CHECK": "rewrite" },
+  "trigger": { "cmd": "/root/deed/triggers/xdp-net.sh deed" },
+  "verify":  { "cmd": "/root/deed/triggers/xdp-net.sh verify" }
+}

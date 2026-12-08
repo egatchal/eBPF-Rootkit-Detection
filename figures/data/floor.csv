@@ -1,16 +1,10 @@
-# Attacks still missed at each ebpfkit widening tier (of 56 DEED-POSITIVE attack-units), split into
-# the shrinkable substitution pool vs. the flat structural floor (semantic-gap + fragmentation + mixed).
-# Source: missed = 56 - caught (ebpfkit base/V1/V2/V3 = 9/17/33/38, results/ebpfkit-tiers.md).
-#   structural_floor = 8: of the 18 attacks that survive the widest list (V3), by taxonomy root they
-#     are 10 R1 substitution + 3 R2 semantic-gap + 2 R3 fragmentation + 3 mixed; the structural floor
-#     = R2+R3+mixed = 8, uncatchable by ANY helper watchlist width (flat across tiers).
-#   substitution_missed = missed - 8  (39 / 31 / 15 / 10); the 10 at V3 are the R1 survivors
-#     (unwatched helper / output-id / program-type a still-wider list could chase, incl. ~2 kfunc).
-# NB the floor (8) is much smaller than before: scoring fragmentation at the ATTACK level means a
-# chain is DETECTED whenever any leg uses a watched helper, so most fragmentation now gets caught --
-# only map-pair + falsify_mmap_channel survive. See results/deed-positive-corpus.md.
+# Programs still missed at each ebpfkit tier (of 58 DEED-POSITIVE attack-units), split into the
+# shrinkable substitution pool vs. the flat structural floor (semantic-gap + fragmentation + mixed).
+# Source: missed = 58 - caught (9/17/34/39). structural_floor = 9: the 19 V3-survivors are
+# 10 R1 substitution + 4 R2 semantic-gap + 2 R3 fragmentation + 3 mixed; floor = R2+R3+mixed = 9,
+# uncatchable by ANY helper watchlist width (flat). substitution_missed = missed - 9.
 stage,substitution_missed,structural_floor
-base (2 helpers),39,8
-V1 (9 helpers),31,8
-V2 (+output/kread/net),15,8
-V3 (+prog-type/attach),10,8
+base (2 helpers),40,9
+V1 (9 helpers),32,9
+V2 (+output/kread/net),15,9
+V3 (+prog-type/attach),10,9

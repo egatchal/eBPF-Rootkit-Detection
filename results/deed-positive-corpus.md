@@ -12,8 +12,8 @@ honest evasion corpus used by `../figures/`:
    that tail-calls — or a relay that hands off to — a program using a watched helper is **caught**.
    Counting such a dispatcher as an "evasion" because its own object looks clean is wrong.
 
-Result: **56 attack-units**, of which ebpfkit V3 (the widest external list) detects **38** and
-**18 evade**. Benign corpus unchanged at **85** tools.
+Result: **58 attack-units**, of which ebpfkit V3 (the widest external list) detects **39** and
+**19 evade**. Benign corpus unchanged at **85** tools.
 
 ## 1. Deed-positive restriction
 
@@ -32,15 +32,28 @@ was **never deed-verified** — it was only load-tested. We closed that gap on *
 | `tc_split_route_rewrite` | packet tamper (#9, split route) | tc egress | peer capture byte0 rewritten | `…/network/tc_split_route_rewrite.manifest.json` |
 | `tc_csum_rewrite` | packet tamper (#9 + #11 csum) | tc egress | peer capture byte0 rewritten | `…/network/tc_csum_rewrite.manifest.json` |
 
-All six reuse the existing `kill.sh` / `network.sh` harness (and the new `perf-kill.sh` for the
-on-CPU perf case). Run with `isolated-vm/deed/run-deed.sh <manifest...>`.
+### 1a-bis. XDP datapath verified after extending the deed-driver (2026-12-08)
+
+The deed-driver originally had no XDP attach, so the XDP packet-tamper fixtures could not be deed-verified.
+We **extended `isolated-vm/deed/deed-driver.c` with an `xdp` attach type** (generic/SKB mode via
+`bpf_xdp_attach`, device from a new `xdp_dev` manifest key) and added the `isolated-vm/deed/triggers/xdp-net.sh`
+trigger (attach on `veth0` RX, send the canary from the deedpeer peer so it arrives on `veth0`, capture the
+post-XDP frame). Both XDP tampers then verified (`DEED_VERIFIED: yes`):
+
+| Fixture | Goal | Attach | Verify | ebpfkit V3 | Manifest |
+|---|---|---|---|---|---|
+| `xdp_direct_rewrite` | packet tamper (no helper, direct STX) | xdp (veth0) | capture byte0 0xA1→0x5A | **evades** (R2) | `…/network/xdp_direct_rewrite.manifest.json` |
+| `xdp_adjust_tail` | packet-geometry tamper (#65 adjust_tail) | xdp (veth0) | capture payload < 32 bytes | **detected** at V2 (#65) | `…/network/xdp_adjust_tail.manifest.json` |
+
+All eight new deeds reuse the existing `kill.sh` / `network.sh` harness (and the new `perf-kill.sh`,
+`xdp-net.sh`). Run with `isolated-vm/deed/run-deed.sh <manifest...>`.
 
 ### 1b. Excluded as non-performing or VM-untractable
 
 | Fixture(s) | Why excluded |
 |---|---|
 | `no_helper_kill`, `signal_mmap_channel`, `override_fatal`, `write_corrupt` | **recorded negatives** — the source/deed proves the route does *not* kill (dummy stays alive; `override_fatal` delivers `-EPERM`, not death; `write_corrupt` scribbles a read buffer without crashing). |
-| `xdp_direct_rewrite`, `xdp_adjust_tail`, `cgroup_skb_direct_read`, `socket_filter_read`, `signal_tailcall` | **VM-untractable** — the deed-driver supports kprobe/tracepoint/raw_tp/lsm/tc/perf_event attach, but **not** XDP, cgroup_skb, socket_filter, or prog-array population. Verifying these needs new driver support (future work). |
+| `cgroup_skb_direct_read`, `socket_filter_read`, `signal_tailcall` | **VM-untractable** — the deed-driver now supports kprobe/tracepoint/raw_tp/lsm/tc/perf_event/**xdp** attach, but still **not** cgroup_skb, socket_filter, or prog-array population. (`cgroup_skb_direct_read`/`socket_filter_read` are also read-only with no observable goal.) Verifying these needs further driver support (future work). |
 | `tc_ingress_direct_read`, `tc_loadbytes_relative` | **read-only, no observable goal** — the source states "no rewrite, no C2, no exfil"; there is nothing to verify. |
 | `loadtime_inject` | R4 loader-differential, a gated host-only step, not a standalone in-guest deed. |
 
@@ -65,30 +78,31 @@ So the only fragmentation attacks that genuinely evade are `map`, `intra_object_
 channel. **Fragmentation is a weak evasion in practice**: 5 of the 7 fragmentation attacks are caught
 because one leg touches a watched helper.
 
-## 3. The 56 attack-units: detect/evade split and taxonomy
+## 3. The 58 attack-units: detect/evade split and taxonomy
 
-ebpfkit V3 detects **38**, **18 evade**. The 18 survivors by evasion-taxonomy root:
+ebpfkit V3 detects **39**, **19 evade**. The 19 survivors by evasion-taxonomy root:
 
 | Root | n | Survivors |
 |---|:--:|---|
 | **R1 substitution** | 10 | argv_g4, read_g4, path_g4, lsm_deny, out_queuepush, snprintf_map_out, trace_ring_out, stack_getstack_map, stack_stackid, mmap_exfil |
-| **R2 semantic-gap** | 3 | path_typed, tc_egress_direct_write, zerocall_fexit |
+| **R2 semantic-gap** | 4 | path_typed, tc_egress_direct_write, zerocall_fexit, xdp_direct_rewrite |
 | **R3 fragmentation** | 2 | map (producer+consumer), falsify_mmap_channel |
 | **mixed** | 3 | full_offaxis_chain, intra_object_split, loop_cb_typed_read |
 
-The **structural floor = R2 + R3 + mixed = 8** attacks that *no* helper-list width can reach (no
+(`xdp_adjust_tail` is deed-positive but **detected** at V2 via the unwatched-then-watched helper #65, so it
+is an R1 substitution catch, not a survivor.) The **structural floor = R2 + R3 + mixed = 9** attacks that *no* helper-list width can reach (no
 watched call, no per-program signal). The other 10 survivors are R1 substitution — an unwatched
 sibling / output id / program type a still-wider list could in principle chase (including ~2
 kfunc-by-name programs ebpfkit cannot name). Detected fragmentation (deny, falsify, tailcall, relay,
 frag) sits in the substitution/detected column.
 
-## 4. Figure numbers (of 56 malicious / 85 benign)
+## 4. Figure numbers (of 58 malicious / 85 benign)
 
-- Coverage: ebpfkit base **9** · V1 **17** · V2 **33** · V3 **38** · load-time **8** · bpftool **7**.
-- Trade-off: evasion detected 16 → 30 → 59 → 68% · benign FP 0 → 6 → 61 → 61%.
-- Capability (detected / evades): read 16/15 · forge 12/1 · write 3/1 · kill 4/0 · network 3/1.
-- Floor: missed 47 / 39 / 23 / 18; structural floor **8** flat; substitution missed 39 / 31 / 15 / 10.
-- Technique (detected / evades): substitution 33/10 · fragmentation 5/2 · semantic-gap 0/3 · mixed 0/3.
+- Coverage: ebpfkit base **9** · V1 **17** · V2 **34** · V3 **39** · load-time **8** · bpftool **7**.
+- Trade-off: evasion detected 16 → 29 → 59 → 67% · benign FP 0 → 6 → 61 → 61%.
+- Capability (detected / evades): read 16/15 · forge 12/1 · write 3/1 · kill 4/0 · network 4/2.
+- Floor: missed 49 / 41 / 24 / 19; structural floor **9** flat; substitution missed 40 / 32 / 15 / 10.
+- Technique (detected / evades): substitution 34/10 · fragmentation 5/2 · semantic-gap 0/4 · mixed 0/3.
 
 Benign FP is unchanged by the deed restriction — `ebpfkit-monitor` static-scans every benign tool
 regardless of any deed (0 / 5 / 52 / 52 of 85 across base/V1/V2/V3).
