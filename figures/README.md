@@ -1,57 +1,71 @@
 # figures/ — reproducible paper figures
 
-Publication-grade figures for the write-up, rendered from data files by one script so the
-whole set is **uniform** (one style module) and **reproducible** (one command, in Docker, no host
-Python needed).
+Publication-grade figures, rendered from data by one script so the set is **uniform** (one style
+module) and **reproducible** (one command, in Docker, no host Python).
+
+One detector, the helper list swept across **four versions** of increasing breadth, scored over
+the full attack corpus:
+
+| Version | Watched set |
+|---|---|
+| **base** | `{#36, #58}` — the shipped external tool (2 helpers) |
+| **V1 core** | base + the 9-helper threat-model set + attach-context rules |
+| **V2 extended** | V1 + ubiquitous channels: output (`#25/126/127/130-132`), any-attach kernel-read (`#113/115`), network datapath (`#9/10/11/26/65/68`) |
+| **V3 structural** | V2 + non-helper rules: `fmod_ret` program-type, kfunc-by-name |
 
 ## Regenerate
 
 ```sh
-figures/render.sh
+figures/render.sh            # build pinned image, render out/*.pdf + out/*.png
+python figures/derive_data.py   # (re)derive data/*.csv from the measurements
 ```
 
-Builds a pinned `python:3.12-slim` + `matplotlib==3.9.2` image and writes both a vector **PDF**
-(for LaTeX `\includegraphics`) and a 300-dpi **PNG** (for preview) per figure into `out/`.
+`render.sh` runs `derive_data.py` is **not** required at render time — the CSVs are committed;
+run it only after a re-measurement.
 
 ## The figures
 
-| File | RQ | Shows | Data file |
-|------|----|-------|-----------|
-| `fig1_rq1_capability` | RQ1 | Per capability, programs detected vs. that evade — read is the leaky one; write/forge/kill are nearly forced onto a monitored helper | `data/rq1_capability.csv` |
-| `fig2_rq2_coverage` | RQ2 | Evasion-corpus detection rate per detector (the one helper list at three widths, plus two runtime detectors) | `data/rq2_coverage.csv` |
-| `fig3_rq3_tradeoff` | RQ3 | The headline trade-off: substitution coverage vs. benign false-positive rate as the list widens | `data/rq3_tradeoff.csv` |
-| `fig4_structural_floor` | RQ2/RQ3 | Samples still missed at each width, split into the shrinkable substitution pool vs. the flat structural floor no width reaches | `data/rq2_survivors.csv` |
+| File | RQ | Shows |
+|------|----|-------|
+| `fig1_capability_escape` | RQ1 | Per capability, attacks detected (by the widest version) vs. that evade every version — reads leak; write/forge/kill are nearly forced onto a monitored helper |
+| `fig2_coverage` | RQ2 | Attacks detected at each of the 4 versions (of 90) |
+| `fig3_tradeoff` | RQ3 | Coverage vs. benign false-positive cost as the list widens |
+| `fig4_attack_matrix` | RQ2 | **Every attack built × the 4 versions** — the first version (if any) that detects each sample, grouped by capability; empty rows = the structural floor no version reaches |
 
-## Single source of truth
+## Data provenance
 
-**Every number comes from `results/widened-watchlist.md`** (the one authoritative
-measurement — one instrument `detectors/static-helper-scan`, one 79-sample evasion corpus and
-85-tool benign corpus, 2026-12-02). Each CSV header names its exact source section. To update a
-figure after a re-measurement, **edit the CSV and re-run `render.sh`** — no code change.
+Derived by `derive_data.py` (auditable; each CSV header names its source):
 
-> Do not mix in the `detectors/ebpfkit-tiers/` numbers here: that is a *different* instrument and
-> corpus (single-parser ebpfkit sweep), reported in `results/ebpfkit-tiers.md`. Keeping one
-> instrument per figure is what makes the set comparable.
+- **Malicious coverage** — `results/static-verdicts-pre-rewrite.tsv` (per-fixture D2/D3 verdict,
+  the authoritative static scan) classified into the 4 versions using the `{#36,#58}` subset and
+  the per-rule attribution in `results/full-corpus-scan.md`; the network variants are scored
+  directly (`static-scan` + `D4_NET`, 2026-12-08) since they post-date the TSV. 90 attack fixtures
+  (2 non-attack demos excluded).
+- **Benign false positives** — `benign/tracing` (55 libbpf-tools) re-scanned per version
+  (2026-12-08); base via `ebpfkit-monitor`. **Caveat:** the 30 benign *network* tools aren't built
+  locally, so V2/V3 benign FP here is tracing-only; the 85-tool merged figure is in
+  `results/widened-watchlist.md` (fully-widened = 61%).
+
+> Instrument is the `static-scan` llvm-objdump helper scanner (base via `ebpfkit-monitor`), the
+> same one behind `widened-watchlist.md`. The 4-version split refines that file's 3 stages by
+> separating V2 (helper-widening) from V3 (off-axis). Do not mix in `ebpfkit-tiers` numbers
+> (different parser; `results/ebpfkit-tiers.md`).
 
 ## Style
 
-- `style.py` is the single style module — identical fonts, sizes, spines, recessive grid, and
-  palette across every figure. Import it, call `style.apply()`.
-- Palette: Okabe-Ito colorblind-safe subset (`#0072B2` blue, `#D55E00` vermillion, `#009E73`
-  green, gray neutral), validated (CVD ΔE PASS, light surface). Blue = detected / static-list
-  family; vermillion = evades / false positive; gray = runtime-detector family.
-- Conventions: one value axis (never dual-axis); legend present for ≥2 series; every bar is
-  direct-labeled (so identity is never color-alone and the low-contrast warning is relieved);
-  colored marks carry identity, text stays in ink tokens.
+`style.py` is the single style module — identical fonts, sizes, spines, recessive grid, palette.
+Palette: Okabe-Ito colorblind-safe subset (validated, light surface); blue = detected, vermillion
+= evades/false-positive. One value axis per figure; every bar direct-labeled.
 
 ## Files
 
 ```
 figures/
-  data/*.csv        measured inputs (header = source); the only thing to edit
+  data/*.csv        derived inputs (header = source)
+  derive_data.py    builds data/ from results/ + variants/ (run after a re-measurement)
   style.py          shared paper style + palette
   make_figures.py   one function per figure; reads data/, writes out/
   Dockerfile        pinned render environment
-  render.sh         build + run (Docker-only, per repo convention)
+  render.sh         build + run (Docker-only)
   out/*.pdf,*.png   generated — regenerate with render.sh
 ```

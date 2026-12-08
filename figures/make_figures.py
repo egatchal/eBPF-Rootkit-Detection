@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Regenerate every paper figure from the CSVs in data/.
+"""Regenerate every paper figure from data/ (produced by derive_data.py).
 
-Each figure is driven entirely by a CSV whose header names its source, so updating
-a measurement is a one-line data edit + re-run -- no code change. Outputs both a
-vector PDF (for LaTeX) and a 300-dpi PNG (for preview) into out/.
-
-Run reproducibly in Docker:  ./render.sh      (see README.md)
+One instrument, four versions of the helper list (base -> V1 -> V2 -> V3), scored
+over the full attack corpus. Outputs vector PDF (LaTeX) + 300-dpi PNG into out/.
+Run reproducibly:  ./render.sh
 """
 import csv
 import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch, Rectangle
 
 import style
 style.apply()
@@ -21,11 +20,18 @@ DATA = os.path.join(HERE, "data")
 OUT = os.path.join(HERE, "out")
 os.makedirs(OUT, exist_ok=True)
 
+VERSIONS = ["base", "V1", "V2", "V3"]
+VLABEL = {"base": "base\n(2 helpers)", "V1": "V1 core\n(9 helpers)",
+          "V2": "V2 extended\n(+output/kread/net)", "V3": "V3 structural\n(+prog-type/kfunc)"}
+MLABEL = {"base": "base\n2 helpers", "V1": "V1\n9 helpers",
+          "V2": "V2\n+channels", "V3": "V3\n+structural"}  # compact, for the matrix
+TIER_RANK = {"base": 0, "V1": 1, "V2": 2, "V3": 3, "never": 99}
+CAP_ORDER = ["Read memory", "Network tamper", "Write user memory",
+             "Forge a return", "Kill a process"]
+
 
 def read_csv(name):
-    """Read a CSV, skipping '#' comment lines; return list of dict rows."""
-    path = os.path.join(DATA, name)
-    with open(path, newline="") as f:
+    with open(os.path.join(DATA, name), newline="") as f:
         rows = [ln for ln in f if not ln.lstrip().startswith("#")]
     return list(csv.DictReader(rows))
 
@@ -37,144 +43,144 @@ def save(fig, stem):
     print(f"  wrote out/{stem}.pdf, out/{stem}.png")
 
 
-# --- Fig 1: RQ1 -- capability detected vs. evades (horizontal stacked) -----------
-def fig_rq1():
-    rows = read_csv("rq1_capability.csv")
-    rows.sort(key=lambda r: int(r["detected"]) + int(r["evades"]))
-    labels = [r["capability"] for r in rows]
-    det = [int(r["detected"]) for r in rows]
-    eva = [int(r["evades"]) for r in rows]
-    y = range(len(labels))
+# --- Fig 1: RQ1 -- per capability, detected (by the widest version) vs. evades --
+def fig_capability():
+    rows = read_csv("per_attack.csv")
+    det, eva = {}, {}
+    for r in rows:
+        c = r["capability"]
+        caught = r["caught_at"] != "never"
+        det[c] = det.get(c, 0) + (1 if caught else 0)
+        eva[c] = eva.get(c, 0) + (0 if caught else 1)
+    caps = [c for c in CAP_ORDER if c in det]
+    caps.sort(key=lambda c: det[c] + eva[c])
+    d = [det[c] for c in caps]
+    e = [eva[c] for c in caps]
+    y = range(len(caps))
 
-    fig, ax = plt.subplots(figsize=(7.0, 3.6))
-    ax.barh(y, det, color=style.BLUE, height=0.62, label="Detected",
-            zorder=3)
-    ax.barh(y, eva, left=det, color=style.VERM, height=0.62,
-            label="Evades", zorder=3)
-    # 2px surface gap between the two segments
-    ax.barh(y, [0.0] * len(y), left=det, color=style.SURFACE,
-            height=0.62, linewidth=0, zorder=4)
-
-    for i, (d, e) in enumerate(zip(det, eva)):
-        ax.text(d / 2, i, str(d), ha="center", va="center",
-                color="white", fontsize=9, fontweight="bold", zorder=5)
-        if e:
-            ax.text(d + e / 2, i, str(e), ha="center", va="center",
-                    color="white", fontsize=9, fontweight="bold", zorder=5)
-        ax.text(d + e + 0.4, i, f"{e}/{d + e} evade", va="center",
+    fig, ax = plt.subplots(figsize=(7.2, 3.7))
+    ax.barh(y, d, color=style.BLUE, height=0.62, label="Detected (widest list)", zorder=3)
+    ax.barh(y, e, left=d, color=style.VERM, height=0.62, label="Evades every list", zorder=3)
+    for i, (di, ei) in enumerate(zip(d, e)):
+        if di:
+            ax.text(di / 2, i, str(di), ha="center", va="center", color="white",
+                    fontsize=9, fontweight="bold", zorder=5)
+        if ei:
+            ax.text(di + ei / 2, i, str(ei), ha="center", va="center", color="white",
+                    fontsize=9, fontweight="bold", zorder=5)
+        ax.text(di + ei + 0.6, i, f"{ei}/{di + ei} evade", va="center",
                 fontsize=8.5, color=style.MUTED)
-
-    ax.set_yticks(list(y))
-    ax.set_yticklabels(labels)
-    ax.set_xlabel("eBPF programs tested")
-    ax.set_xlim(0, max(d + e for d, e in zip(det, eva)) + 9)
+    ax.set_yticks(list(y)); ax.set_yticklabels(caps)
+    ax.set_xlabel("eBPF attack programs built")
+    ax.set_xlim(0, max(di + ei for di, ei in zip(d, e)) + 12)
     ax.set_title("Which capabilities can evade a helper-based detector")
-    style.despine(ax, left=False)
-    ax.tick_params(axis="y", length=0)
-    ax.legend(loc="lower right", ncol=2, bbox_to_anchor=(1.0, -0.02))
-    save(fig, "fig1_rq1_capability")
+    style.despine(ax, left=False); ax.tick_params(axis="y", length=0)
+    ax.legend(loc="lower right", ncol=1)
+    save(fig, "fig1_capability_escape")
 
 
-# --- Fig 2: RQ2 -- detection coverage per detector -------------------------------
-def fig_rq2_coverage():
-    rows = read_csv("rq2_coverage.csv")
-    labels = [r["detector"] for r in rows]
+# --- Fig 2: RQ2 -- detection coverage per version ------------------------------
+def fig_coverage():
+    rows = read_csv("coverage_4tier.csv")
+    labels = [r["version"] for r in rows]
     caught = [int(r["caught"]) for r in rows]
     total = int(rows[0]["total"])
-    colors = [style.BLUE if r["family"] == "static" else style.GRAY
-              for r in rows]
     x = range(len(labels))
-
-    fig, ax = plt.subplots(figsize=(7.2, 4.0))
+    fig, ax = plt.subplots(figsize=(7.2, 4.1))
     style.value_grid(ax, "y")
-    ax.bar(x, caught, color=colors, width=0.64, zorder=3)
+    ax.bar(x, caught, color=style.BLUE, width=0.62, zorder=3)
     for i, c in enumerate(caught):
-        ax.text(i, c + total * 0.012, f"{c}\n{c/total*100:.0f}%",
-                ha="center", va="bottom", fontsize=9, color=style.INK,
-                linespacing=1.15)
-
-    ax.set_xticks(list(x))
-    ax.set_xticklabels([l.replace(" (", "\n(") for l in labels])
-    ax.set_ylabel(f"Evasive samples detected (of {total})")
+        ax.text(i, c + total * 0.012, f"{c}\n{c/total*100:.0f}%", ha="center",
+                va="bottom", fontsize=9.5, color=style.INK, linespacing=1.15)
+    ax.set_xticks(list(x)); ax.set_xticklabels([VLABEL[v] for v in VERSIONS])
+    ax.set_ylabel(f"Attacks detected (of {total})")
     ax.set_ylim(0, total * 0.9)
-    ax.set_title("Detection coverage of the evasion corpus")
-    # family legend via proxy handles (color encodes family, not a series)
-    from matplotlib.patches import Patch
-    ax.legend(handles=[Patch(color=style.BLUE, label="Static helper list (widened)"),
-                       Patch(color=style.GRAY, label="Runtime detector")],
-              loc="upper left")
+    ax.set_title("Detection coverage across the four detector versions")
     style.despine(ax)
-    save(fig, "fig2_rq2_coverage")
+    save(fig, "fig2_coverage")
 
 
-# --- Fig 3: RQ3 -- coverage vs. false-positive cost (grouped, one % axis) --------
-def fig_rq3_tradeoff():
-    rows = read_csv("rq3_tradeoff.csv")
-    labels = [r["stage"] for r in rows]
-    sub = [float(r["substitution_caught_pct"]) for r in rows]
-    fp = [float(r["benign_fp_pct"]) for r in rows]
-    x = range(len(labels))
-    w = 0.38
-
-    fig, ax = plt.subplots(figsize=(7.0, 4.0))
+# --- Fig 3: RQ3 -- coverage vs. false-positive cost (one % axis) ---------------
+def fig_tradeoff():
+    rows = read_csv("coverage_4tier.csv")
+    labels = [VLABEL[v] for v in VERSIONS]
+    mal = [int(r["caught"]) / int(r["total"]) * 100 for r in rows]
+    fp = [int(r["benign_fp"]) / int(r["benign_total"]) * 100 for r in rows]
+    bt = int(rows[0]["benign_total"])
+    x = range(len(labels)); w = 0.38
+    fig, ax = plt.subplots(figsize=(7.4, 4.1))
     style.value_grid(ax, "y")
-    b1 = ax.bar([i - w / 2 for i in x], sub, width=w, color=style.BLUE,
-                label="Substitution evasions detected", zorder=3)
+    b1 = ax.bar([i - w / 2 for i in x], mal, width=w, color=style.BLUE,
+                label="Attacks detected", zorder=3)
     b2 = ax.bar([i + w / 2 for i in x], fp, width=w, color=style.VERM,
-                label="Benign tools flagged (false positive)", zorder=3)
+                label=f"Benign tools flagged (of {bt}, false positive)", zorder=3)
     for bars in (b1, b2):
         for rect in bars:
             h = rect.get_height()
-            ax.text(rect.get_x() + rect.get_width() / 2, h + 1.5,
-                    f"{h:.0f}%", ha="center", va="bottom", fontsize=9,
-                    color=style.INK)
-
-    ax.set_xticks(list(x))
-    ax.set_xticklabels([l.replace(" (", "\n(") for l in labels])
-    ax.set_ylabel("Percent")
-    ax.set_ylim(0, 100)
-    ax.set_title("Widening the list buys coverage at a rising false-positive cost")
+            ax.text(rect.get_x() + rect.get_width() / 2, h + 1.6, f"{h:.0f}%",
+                    ha="center", va="bottom", fontsize=9, color=style.INK)
+    ax.set_xticks(list(x)); ax.set_xticklabels(labels)
+    ax.set_ylabel("Percent"); ax.set_ylim(0, 100)
+    ax.set_title("Each widening buys coverage at a rising false-positive cost")
     ax.legend(loc="upper left")
     style.despine(ax)
-    save(fig, "fig3_rq3_tradeoff")
+    save(fig, "fig3_tradeoff")
 
 
-# --- Fig 4: structural floor -- what no watchlist width can reach ----------------
-def fig_survivors():
-    rows = read_csv("rq2_survivors.csv")
-    labels = [r["stage"] for r in rows]
-    subm = [int(r["substitution_missed"]) for r in rows]
-    floor = [int(r["structural_floor"]) for r in rows]
-    x = range(len(labels))
-
-    fig, ax = plt.subplots(figsize=(7.0, 4.0))
-    style.value_grid(ax, "y")
-    ax.bar(x, subm, width=0.6, color=style.BLUE,
-           label="Substitution (shrinks as list widens)", zorder=3)
-    ax.bar(x, floor, bottom=subm, width=0.6, color=style.VERM,
-           label="Structural floor (semantic-gap + fragmentation)", zorder=3)
-    for i, (s, f) in enumerate(zip(subm, floor)):
-        ax.text(i, s / 2, str(s), ha="center", va="center", color="white",
-                fontsize=9, fontweight="bold", zorder=5)
-        ax.text(i, s + f / 2, str(f), ha="center", va="center", color="white",
-                fontsize=9, fontweight="bold", zorder=5)
-        ax.text(i, s + f + 1.2, f"{s + f} missed", ha="center", va="bottom",
-                fontsize=9, color=style.INK)
-
-    ax.set_xticks(list(x))
-    ax.set_xticklabels([l.replace(" (", "\n(") for l in labels])
-    ax.set_ylabel("Evasive samples still missed (of 79)")
-    ax.set_ylim(0, 75)
-    ax.set_title("No watchlist width reaches the structural floor")
-    ax.legend(loc="upper right")
-    style.despine(ax)
-    save(fig, "fig4_structural_floor")
+# --- Fig 4: the per-attack coverage matrix (each attack x each version) ---------
+def fig_attack_matrix():
+    rows = read_csv("per_attack.csv")
+    # order: by capability band, then by first-detecting version (caught first)
+    rows.sort(key=lambda r: (CAP_ORDER.index(r["capability"]),
+                             TIER_RANK[r["caught_at"]], r["fixture"]))
+    n = len(rows)
+    fig, ax = plt.subplots(figsize=(6.6, max(9.0, n * 0.165)))
+    light = "#ECECE7"
+    for ri, r in enumerate(rows):
+        yy = n - 1 - ri  # top-to-bottom
+        rank = TIER_RANK[r["caught_at"]]
+        for ci in range(4):
+            caught = rank <= ci
+            ax.add_patch(Rectangle((ci + 0.06, yy + 0.12), 0.88, 0.76,
+                                   facecolor=style.BLUE if caught else light,
+                                   edgecolor="white", linewidth=0.8))
+    ax.set_xlim(0, 4); ax.set_ylim(0, n)
+    ax.set_xticks([i + 0.5 for i in range(4)])
+    ax.set_xticklabels([MLABEL[v] for v in VERSIONS], fontsize=8.5)
+    ax.xaxis.set_ticks_position("top"); ax.xaxis.set_label_position("top")
+    ax.set_yticks([n - 1 - i + 0.5 for i in range(n)])
+    ax.set_yticklabels([r["fixture"] for r in rows], fontsize=5.6)
+    ax.tick_params(length=0)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    # capability band separators + labels down the right edge
+    i = 0
+    while i < n:
+        cap = rows[i]["capability"]
+        j = i
+        while j < n and rows[j]["capability"] == cap:
+            j += 1
+        top = n - i; bot = n - j
+        if i > 0:
+            ax.axhline(bot + (top - bot), color=style.MUTED, linewidth=0.8)  # noop guard
+        ax.plot([4.02, 4.02], [bot + 0.1, top - 0.1], color=style.MUTED,
+                linewidth=2.5, clip_on=False)
+        ax.text(4.1, (top + bot) / 2, f"{cap}\n(n={j - i})", va="center",
+                ha="left", fontsize=7.5, color=style.INK, clip_on=False)
+        i = j
+    ax.set_title("Every attack built, and the first version that detects it",
+                 fontsize=11, pad=22)
+    fig.legend(handles=[Patch(color=style.BLUE, label="Detected"),
+                        Patch(facecolor=light, edgecolor="white", label="Missed")],
+               loc="lower center", ncol=2, bbox_to_anchor=(0.42, -0.006))
+    fig.subplots_adjust(left=0.30, right=0.80, top=0.95, bottom=0.03)
+    save(fig, "fig4_attack_matrix")
 
 
 if __name__ == "__main__":
     print("Rendering figures ->", OUT)
-    fig_rq1()
-    fig_rq2_coverage()
-    fig_rq3_tradeoff()
-    fig_survivors()
+    fig_capability()
+    fig_coverage()
+    fig_tradeoff()
+    fig_attack_matrix()
     print("done.")

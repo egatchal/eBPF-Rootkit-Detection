@@ -1,9 +1,0 @@
-# RQ2 — evasion detection coverage per detector (of 79 loadable evasive samples)
-# Source: results/widened-watchlist.md, "Malicious coverage (79 loadable evasion programs)", 2026-12-02.
-# family: "static" = the one helper list widened in stages; "runtime" = separate detectors.
-detector,family,caught,total
-Minimal (2 helpers),static,12,79
-Core (9 helpers),static,24,79
-Extended (+hardening),static,49,79
-Load-time,runtime,11,79
-Post-load (bpftool),runtime,10,79
