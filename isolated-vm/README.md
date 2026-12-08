@@ -316,10 +316,10 @@ With no `--mal` the MALICIOUS group is empty, those objects are supplied by path
 is the gated, operator-run step; see the `--obj` section above and `../rootkits/CANDIDATES.md` for
 sample candidates).
 
-## Runtime detector matrix: `runtime-matrix.sh` (loadable corpus, Tasks 4–11)
+## Runtime detector matrix: `runtime-matrix.sh` (loadable benchmark, Tasks 4–11)
 
 Runs the three **runtime** detectors (`--bpftool` two-axis, `--tracee` behavioral, `--loadtime`
-helper-ID monitor) over the **loadable 82-fixture evasion corpus** (`variants/`, Tasks 4–10), with
+helper-ID monitor) over the **loadable 82-fixture evasion benchmark** (`variants/`, Tasks 4–10), with
 every verdict row backed by a real boot: a **deed boot** (the manifest's trigger + verify through
 `deed/deed-driver`, staged the same way as `deed/run-deed.sh`) plus the detector boot. Recorded in
 [`../results/runtime-corpus.md`](../results/runtime-corpus.md).
@@ -340,7 +340,7 @@ every verdict row backed by a real boot: a **deed boot** (the manifest's trigger
 - **Verdict record** per fixture and detector: `fixture <TAB> detector <TAB> caught|missed|error <TAB> detail`.
   `error` is a **recorded wall**: a kernel/verifier wall (the deed manifest exists, the driver
   records the kernel's rejection verbatim, and the detector load fails the same way), a finding,
-  never a silent skip. The driver hosts every attach type in the corpus (`perf_event` via a
+  never a silent skip. The driver hosts every attach type in the benchmark (`perf_event` via a
   driver-owned cpu-clock carrier event, `bpf_iter` via link pin, the `driver-iter-perf-attach`
   follow-up), so the former attach-gap class no longer occurs in this run
   (`../results/runtime-corpus.md` splits the classes per fixture).
@@ -379,7 +379,7 @@ KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' \
 - **Manifest conventions** (schema: `deed/manifest.schema.json`): `objects[].path` is a
   **basename** (`<fixture>.bpf.o`), resolved against the manifest's own directory, the runner
   finds the source as the unique `variants/**/<fixture>.bpf.c`, builds it in Docker under the
-  corpus compile contract, and stages the object beside the manifest's copy. `attach` specs name
+  benchmark compile contract, and stages the object beside the manifest's copy. `attach` specs name
   the program plus its symbol/tracepoint/category (never two specs at the same hook in one
   manifest, schema validation rejects it before any object is opened). `trigger`/`verify`
   commands run through `/bin/sh -c` as root with the manifest's `env` map set on top of the

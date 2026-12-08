@@ -94,7 +94,7 @@ A thin wrapper (`detectors/ebpfkit-tiers/tiers.sh`), no change to ebpfkit's **de
 | V3   | 44 (80%)  | 62 (57%)        | 9 (100%)   |
 
 Headlines: (1) **"wider list doesn't pay"**: V1→V2 adds a handful of true positives for a jump
-from ~9% to 80% benign FP; (2) **the evasion corpus works**: even V3 catches only 57%, so 43% of
+from ~9% to 80% benign FP; (2) **the evasion benchmark works**: even V3 catches only 57%, so 43% of
 `variants/` slip the widest helper-ID tier; (3) **V3 > V2 on variants (+5)** is the `fmod_ret`
 program-type catches the parsing fix made visible; (4) **0 `empty`**: no verdict is now an artifact
 of the parser failing to see the program.

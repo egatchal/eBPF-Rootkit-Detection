@@ -117,22 +117,22 @@ D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 
 | **D3**: + 4 hardening rules | **50 / 82** | catches the on-helper evasions, at a false-positive cost |
 | **survive D3** | **32 / 82** | off-helper-axis, no watchlist can reach them |
 
-Where to read the results: **`variants/README.md`** (the corpus), **`results/corpus-index.md`**
+Where to read the results: **`variants/README.md`** (the benchmark), **`results/corpus-index.md`**
 (every fixture by goal), **`results/full-corpus-scan.md`** (the coverage table),
 **`results/d3-hardening.md`** (each rule's gain vs. false-positive cost),
 **`results/attack-surface.md`** (why read is the hard case),
 **`results/offaxis-parity.md`** (why the forge/write goals are chokepoints, not blind spots),
-**`results/cross-detector.md`** (same corpus through ebpfkit-monitor vs D2 vs D3, strict nesting 9⊂22⊂50).
+**`results/cross-detector.md`** (same benchmark through ebpfkit-monitor vs D2 vs D3, strict nesting 9⊂22⊂50).
 
 ## Findings
 
-Measured across 82 evasion/control fixtures and a 14-case benign corpus:
+Measured across 82 evasion/control fixtures and a 14-case benign set:
 
 1. **Today's detector misses most evasions.** The baseline helper watchlist (**D2**) catches only
    **22/82**: the majority reach their effect without ever calling a watched helper.
 
 2. **Hardening helps but cannot win.** Four added rules (**D3**) raise coverage to **50/82**, but
-   **32 survive**, and the gains carry a real false-positive cost: on a realistic benign corpus the
+   **32 survive**, and the gains carry a real false-positive cost: on a realistic benign set the
    on-axis rules run roughly **1:1 to 1:2** true-to-false positives (they flag ordinary `#113`
    tracers and normal ringbuf/seq telemetry).
 
@@ -262,7 +262,7 @@ per-fixture caught/missed for every detector config (`results/full-corpus-scan.m
 │   ├── naive-helper-scan/  #   minimal baseline column
 │   ├── ebpfkit-monitor/    #   external reference tool
 │   └── LANDSCAPE.md         #   detector survey + framing (baselines grounded in prior work)
-├── variants/               # Evasion corpus, organized BY GOAL (see variants/README.md)
+├── variants/               # Evasion benchmark, organized BY GOAL (see variants/README.md)
 │   ├── read/               #   syscall-args · file-paths · credentials · argv-env · call-stacks · exfil
 │   ├── falsify/            #   change what a process reads  (+ load harnesses)
 │   ├── hide-deny/          #   dirents · read-content · deny-syscall

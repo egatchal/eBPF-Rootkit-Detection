@@ -11,7 +11,7 @@ tiers D/E in `../results/measurement-matrix.md`.
 The D3 hardening levers (program-type / output-channel / any-attach kernel-read / kfunc-capability)
 each catch a malicious fixture that escapes the current detector. But every one of those
 constructs **also has ordinary legitimate uses**: so a D3 rule's detection gain is meaningless
-without its FP cost, and the benign corpus previously exercised only the *old* watched helpers.
+without its FP cost, and the benign set previously exercised only the *old* watched helpers.
 These five close that gap: they are the benign subjects a D3 rule must be scanned against.
 
 ## The probes
@@ -49,7 +49,7 @@ parser.
 > using X?" They are not loaded/run; the load-time (`bpftool`) and behavioral (Tracee) columns
 > are out of their scope by construction, as for the variants.
 
-## Expansion, realistic per-lever corpus (2026-11-27)
+## Expansion, realistic per-lever benchmark (2026-11-27)
 
 The original five were one case per lever, which made the on-axis rules look cheap. Eight more
 benign cases were added so the false-positive rate reflects reality, weighted toward the two
@@ -66,7 +66,7 @@ ubiquitous on-axis constructs (`#113` kernel reads and output channels).
 | `dynptr-ringbuf` | dynptr buffer validator + export | `bpf_dynptr_from_mem` kfunc **+** ringbuf | kfunc-capability **+** output-channel |
 | `task-iter-kfunc` | per-pid accounting | `bpf_task_from_pid` kfunc | kfunc-capability |
 
-### Measured false positives per lever (14-case corpus + `proc-metrics` control)
+### Measured false positives per lever (14-case benchmark + `proc-metrics` control)
 
 | Lever | Malicious TP | Benign FP | TP : FP |
 |-------|:---:|:---:|:---:|
@@ -76,7 +76,7 @@ ubiquitous on-axis constructs (`#113` kernel reads and output channels).
 | kfunc-capability | 3 | 3 | 3 : 3 |
 | **all D3** | 10 | **13 / 14** |, |
 
-**Finding:** expanding the corpus **collapsed the on-axis ratios**: any-attach-kread 4:1 → 4:4,
+**Finding:** expanding the benchmark **collapsed the on-axis ratios**: any-attach-kread 4:1 → 4:4,
 output-channel to 3:6 (more FP than TP). `#113` and ringbuf/seq/perf are ubiquitous in benign
 tracing, so their FP scales with the benign population; 14 cases is still a floor. The off-axis
 rules (program-type, kfunc) don't scale this way. Full analysis: `../results/d3-hardening.md`.

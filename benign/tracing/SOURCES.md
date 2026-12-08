@@ -1,7 +1,7 @@
-# benign/tracing, real-world BCC libbpf-tools corpus
+# benign/tracing, real-world BCC libbpf-tools benchmark
 
 Benign, production observability eBPF objects reproduced from BCC's `libbpf-tools`, for
-scanning alongside the datapath corpus under one watchlist. **Nothing here is executed**;
+scanning alongside the datapath benchmark under one watchlist. **Nothing here is executed**;
 each object is clang-compiled only, then verdicted statically by the detector.
 
 ## Source

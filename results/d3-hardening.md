@@ -22,7 +22,7 @@ Verdict = scanner exit code (1 caught / 0 missed). `caught` on a malicious row i
 
 ## Per-lever measurement
 
-Malicious TP is over 10 targeted tier-D/E fixtures; benign FP is over a **14-case** benign corpus
+Malicious TP is over 10 targeted tier-D/E fixtures; benign FP is over a **14-case** benign set
 (the D3-lever probes in `benign/D3-PROBES.md`, expanded 2026-11-27 with realistic legitimate users
 of each construct) plus the `proc-metrics` clean control.
 
@@ -42,14 +42,14 @@ and any-attach-kread, `dynptr-ringbuf` both output-channel and kfunc-capability.
 control stays **clean under every rule**: FP 13/14, not 14/14, confirming the rules aren't
 flagging everything.
 
-### The corpus size matters, the on-axis FP was a floor
+### The benchmark size matters, the on-axis FP was a floor
 
 The first measurement used one benign case per lever and made the on-axis rules look cheap
 (any-attach-kread was **4 : 1**). Expanding to realistic benign users **collapsed it to 4 : 4**,
 and pushed **output-channel to 3 : 6, more false positives than true positives.** That is not
 noise: `#113/#115` kernel reads and ringbuf/seq/perf output are *ubiquitous* in benign tracing, so
 their FP scales with the (large) population of legitimate observability tools. Even 14 cases is a
-small corpus; the real-world on-axis FP rate is **worse still**. The off-axis rules (program-type,
+small benchmark; the real-world on-axis FP rate is **worse still**. The off-axis rules (program-type,
 kfunc) do not scale this way, `fmod_ret` and these kfuncs are comparatively rare in benign code,
 which is the measurable half of why off-axis is the structural win and on-axis is a losing arms race.
 
@@ -61,7 +61,7 @@ which is the measurable half of why off-axis is the structural win and on-axis i
   being a pure id watchlist, it reasons about program type and kfunc identity. This is the
   qualitative jump the measurement was built to show.
 - **On-axis-ubiquitous rules do NOT work as deployable detectors (tier D).** `any-attach-kread`
-  runs **4 : 4** on the realistic corpus, it false-positives an ordinary metrics kprobe, a sched
+  runs **4 : 4** on the realistic benchmark, it false-positives an ordinary metrics kprobe, a sched
   raw-tracepoint, a file-open fentry auditor, all doing a `#113` read, because kernel reads are
   ubiquitous in benign tracing. `output-channel` is worse at **3 : 6** (more FP than TP): perf,
   ringbuf and seq_write/seq_printf are *the* normal telemetry channels, so the rule collides with
@@ -78,8 +78,8 @@ which is the measurable half of why off-axis is the structural win and on-axis i
 ## Honest limits
 
 - **Representative, not exhaustive.** The 10 malicious rows are the tier-D/E fixtures these rules
-  target, not the whole `variants/` corpus. The claim is "these rules close these evasions at this
-  FP cost," measured, not a corpus-wide rate.
+  target, not the whole `variants/` benchmark. The claim is "these rules close these evasions at this
+  FP cost," measured, not a benchmark-wide rate.
 - **Tier F (distribution) is untouched by design.** `relay_*`, `frag_*`, `timer_walk`, `toctou_*`,
   `tailcall_*` stay missed under full D3, none of the four rules follows cross-object/-time
   dataflow. Closing those needs an architecturally different analyzer, not another flag (see

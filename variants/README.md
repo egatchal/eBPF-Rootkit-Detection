@@ -1,4 +1,4 @@
-# variants/, evasion corpus, organized by goal
+# variants/, evasion benchmark, organized by goal
 
 Fixtures are grouped by **what the attacker is trying to do**, not by the technique chain they
 belong to. The tree is:
@@ -30,7 +30,7 @@ credentials via `#113` and one that reads them via a kfunc both live in `read/cr
 - **`../results/runtime-corpus.md`**: the runtime columns: bpftool / loadtime / tracee verdicts
   and the in-guest deed verdict for every fixture.
 - **`../results/technique-notes/`**: the original per-technique analyses (how each chain works),
-  preserved from the pre-reorg `deep-read-chains/`, `chain-variety/`, … directories. The corpus is
+  preserved from the pre-reorg `deep-read-chains/`, `chain-variety/`, … directories. The benchmark is
   genuinely two-dimensional (goal × technique); the folders capture goal, these notes capture
   technique.
 
@@ -68,7 +68,7 @@ two manifest-less specials (`probe_wall`, static-only by design; `kfunc_probe`, 
 ## Build / scan
 
 ```sh
-# build all (Docker, no host toolchain, the corpus compile contract: the
+# build all (Docker, no host toolchain, the benchmark compile contract: the
 # clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build flags every
 # post-rewrite fixture needs for the vmlinux-local.h include)
 ./isolated-vm/build/build-all.sh

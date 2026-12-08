@@ -1,17 +1,17 @@
-# Full-corpus scan, every variant through D2 and full D3 (measured)
+# Full-benchmark scan, every variant through D2 and full D3 (measured)
 
 Every `variants/` fixture built (`clang -target bpf`, Docker) and scanned under the baseline
 detector (`D2`, default) and full hardening (`D3=1`). This is the authoritative per-fixture
 verdict; it supersedes any inline tag in `corpus-index.md` it disagrees with.
 
-> **Snapshot note.** These are the **82-fixture** corpus verdicts (2026-11-28), i.e. **before** the
+> **Snapshot note.** These are the **82-fixture** benchmark verdicts (2026-11-28), i.e. **before** the
 > 2026-12-04 network/kill/channel expansion. The current aggregate basis is **79 loadable evasion
 > programs** ([`widened-watchlist.md`](widened-watchlist.md)); this table stays authoritative for the
 > **per-fixture** static verdict on the 82-fixture set. See
-> [`README.md`](README.md#corpus-count-reconciliation--63-vs-79-read-before-citing-either).
+> [`README.md`](README.md#benchmark-count-reconciliation--63-vs-79-read-before-citing-either).
 
 Measured 2026-11-28. `caught` = scanner flagged (exit 1); the `rule` column is which D3 rule fired.
-The corpus is **82 fixtures**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
+The benchmark is **82 fixtures**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
 `base_callstack`, `base_deny`) + 6 off-axis parity probes (see `offaxis-parity.md`) + 9
 name-list-vs-capability blind-spot fixtures (see `evasion-taxonomy.md`, `detector-logic-limits.md`).
 
@@ -130,7 +130,7 @@ blind spot is any single leg that reaches its sub-goal **off the helper axis**.
 ## Reproduce
 
 ```sh
-# build all (Docker, no host toolchain, the corpus compile contract: the
+# build all (Docker, no host toolchain, the benchmark compile contract: the
 # vmlinux-local.h include every post-rewrite fixture needs; .bpf.o stays gitignored)
 ./isolated-vm/build/build-all.sh
 

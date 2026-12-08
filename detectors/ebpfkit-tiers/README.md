@@ -52,7 +52,7 @@ layer here is meaningfully modified from stock (the detection layer is not).
 
 ## Results (measured 2026-12-08; see `../../results/ebpfkit-tiers.md`)
 
-n: benign `benign/tracing` = 55 · variants (evasion corpus) = 108 · mal baselines (bad-bpf +
+n: benign `benign/tracing` = 55 · variants (evasion benchmark) = 108 · mal baselines (bad-bpf +
 triplecross) = 9.
 
 | Tier | 🟢 Benign FP | 🔴 Variants caught | 🔴 Mal caught |
@@ -65,7 +65,7 @@ triplecross) = 9.
 Reading:
 - **"Wider list doesn't pay."** base→V1 is a fair trade (real TPs, ~9% FP). V1→V2 catches only a few
   more and flags **80%** of benign observability tools. V2→V3 adds no benign FP.
-- **The evasion corpus does its job.** Even the widest tier (V3) catches only **57%** of the 108
+- **The evasion benchmark does its job.** Even the widest tier (V3) catches only **57%** of the 108
   variants, 43% slip the entire helper-ID axis.
 - **V3 > V2 on variants (+5)** is the `fmod_ret` program-type catches the parsing fix exposed.
 - **0 `empty`**: no verdict is an artifact of the parser failing to see the program; "evaded" now

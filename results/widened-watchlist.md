@@ -1,8 +1,8 @@
 # One widened watchlist: coverage vs false positives, unified basis
 
 **What this is.** The single authoritative measurement behind the deck's RQ2/RQ3 figures. One
-helper watchlist, widened in stages, scored against the same evasion corpus and the same benign
-corpus at every stage. Supersedes the split measurements in `false-positives-realworld.md` (benign
+helper watchlist, widened in stages, scored against the same evasion benchmark and the same benign
+benchmark at every stage. Supersedes the split measurements in `false-positives-realworld.md` (benign
 tracing only) and `false-positives-network.md` (benign datapath only) by scoring **all 85 benign
 tools under the one list**.
 
@@ -10,13 +10,13 @@ Date: 2026-12-02. Scanner: `detectors/static-helper-scan` (own `llvm-objdump` + 
 re-implementation of the helper-scan method). The network packet helpers are the `D4_NET` lever,
 folded into the fully widened "static v2" stage.
 
-> **Why 79 here but 63 in `cross-detector.md`.** This measures the corpus **after** the 2026-12-04
+> **Why 79 here but 63 in `cross-detector.md`.** This measures the benchmark **after** the 2026-12-04
 > expansion (commit `6a3daa1`: network packet-tamper family + more kill/channel variants, ~16 new
 > loadable programs); `cross-detector.md` / `full-corpus-scan.md` / `runtime-corpus.md` measured the
-> earlier **82-fixture / 63-loadable** corpus. Same growing corpus, two snapshots,
+> earlier **82-fixture / 63-loadable** benchmark. Same growing benchmark, two snapshots,
 > `63 + added fixtures ≈ 79`, with every detector count rising accordingly. **79 is the current,
 > authoritative basis** (used by the `../figures/`). Full reconciliation:
-> [`README.md`](README.md#corpus-count-reconciliation--63-vs-79-read-before-citing-either).
+> [`README.md`](README.md#benchmark-count-reconciliation--63-vs-79-read-before-citing-either).
 
 ## The stages (one list, widened)
 
@@ -70,7 +70,7 @@ loadable counts above.
 
 ## Benign false positives (85 production tools, same widened list)
 
-Corpus = 55 tracing tools (`libbpf-tools`, `benign/tracing/`) + 30 datapath tools (xdp-tutorial and
+Benchmark = 55 tracing tools (`libbpf-tools`, `benign/tracing/`) + 30 datapath tools (xdp-tutorial and
 kernel selftests, `benign/network/`).
 
 | Stage | Flagged | of 85 | rate |
@@ -89,7 +89,7 @@ positives; fragmentation, semantic-gap and direct-access techniques are untouche
 ## Reproduce
 
 ```sh
-# malicious, per stage, over the loadable evasion corpus
+# malicious, per stage, over the loadable evasion benchmark
 #   ebpfkit-monitor: detectors/analyze.sh <obj>
 #   static v1:  docker run --rm -v <dir>:/samples:ro static-helper-scan /samples/<obj>
 #   static v2:  add -e D3 -e D4_NET

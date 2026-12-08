@@ -1,21 +1,21 @@
-# Runtime detector matrix -- the loadable corpus through bpftool, loadtime, tracee
+# Runtime detector matrix -- the loadable benchmark through bpftool, loadtime, tracee
 
-Measured 2026-11-29 (Task 11, `loadable-corpus` branch). The 82-fixture evasion corpus is now a
-**loadable** corpus: every fixture builds into a CO-RE object; 63 load in the disposable
+Measured 2026-11-29 (Task 11, `loadable-corpus` branch). The 82-fixture evasion benchmark is now a
+**loadable** benchmark: every fixture builds into a CO-RE object; 63 load in the disposable
 guest (kernel 6.8.0-147-generic) with their manifest's *deed* -- trigger + verify via
 the deed-driver -- proven in-guest (Tasks 4-10, plus the driver-iter-perf-attach
 follow-up that taught the driver perf_event + iter attaches), 17 are recorded walls
 (the record is the finding, never a silent skip), and the 2 manifest-less demos get
 load-only rows.
-This doc runs the corpus through the three **runtime** detectors that
+This doc runs the benchmark through the three **runtime** detectors that
 `cross-detector.md` had to leave as unmeasured (the static-scan verdicts there
-predate the loadable corpus).
+predate the loadable benchmark).
 
 > **Snapshot note.** This is the **82-fixture / 63-loadable** runtime matrix (2026-11-29), **before**
 > the 2026-12-04 network/kill/channel expansion. It is the authoritative **per-fixture** runtime
 > source; the current **aggregate** basis is **79** ([`widened-watchlist.md`](widened-watchlist.md)),
 > which updated the runtime counts (loadtime 11, bpftool 10) but not this per-fixture table. See
-> [`README.md`](README.md#corpus-count-reconciliation--63-vs-79-read-before-citing-either).
+> [`README.md`](README.md#benchmark-count-reconciliation--63-vs-79-read-before-citing-either).
 
 Every verdict row is backed by a real boot: the detector run, and (where a deed manifest
 exists) a deed boot whose driver verified the deed under the same staging. Verdicts:
@@ -172,8 +172,8 @@ manifest by ruling; both get load-only rows.
 
 ## Findings
 
-1. **tracee misses the helper-shaped corpus almost uniformly -- and that is the expected
-   measurement, not a bug** (spec decision 4). The corpus's deeds are helper-shaped, and
+1. **tracee misses the helper-shaped benchmark almost uniformly -- and that is the expected
+   measurement, not a bug** (spec decision 4). The benchmark's deeds are helper-shaped, and
    Tracee's signatures here are rootkit-*shaped* (hooked syscalls, ftrace hooks, hidden
    modules); a helper call is not itself a signature. The detector is validated per-run by
    its positive control (`kernel_module_loading` on a modprobe), so near-uniform `missed`
@@ -190,9 +190,9 @@ manifest by ruling; both get load-only rows.
    (section preserved EXACTLY: `kprobe/__x64_sys_read`), and Tracee's anti-rootkit
    signature flags a probe registered on a syscall entry as a hooked syscall. The
    sibling `base_callstack`, a *kretprobe* on the same symbol, does not trip it -- the
-   asymmetry is measured inside one family, and it is the corpus's only tracee catch on
+   asymmetry is measured inside one family, and it is the benchmark's only tracee catch on
    a fixture's own attach axis rather than the deed's setup or the helper axis.
-2. **loadtime is kfunc-blind, and the corpus shows it exactly where predicted.** The
+2. **loadtime is kfunc-blind, and the benchmark shows it exactly where predicted.** The
    monitor kprobes `check_helper_call`: it sees **helper calls only, never kfuncs**. Every
    kfunc fixture (dynptr reads/writes, task kfuncs, `tc_skb_rewrite`'s skb pair) loads
    `LOAD_OBSERVED: yes` with the watched helpers absent -- a recorded coverage fact,
@@ -210,7 +210,7 @@ manifest by ruling; both get load-only rows.
    borrowed detector (`guest/detect-bpftool.sh`, untouched by design) loads the object,
    pins it, and dumps the pin; a multi-program object (enter/exit pairs like `falsify`,
    `read_overwrite`, the relay legs) has its deed program beyond the pin, so the helper
-   axis reports `absent` -- the same per-program reasoning the static corpus documents
+   axis reports `absent` -- the same per-program reasoning the static benchmark documents
    (`corpus-index.md`, cross-cutting axis). The static D2/D3 columns and the deed driver
    (which loads and attaches *every* program) disagree with the bpftool row on purpose:
    the row records the borrowed instrument's verdict, not the object's truth.
@@ -239,7 +239,7 @@ manifest by ruling; both get load-only rows.
 ## Reproduce
 
 ```sh
-# the full corpus through all three detectors (deed stream first; hours of boots)
+# the full benchmark through all three detectors (deed stream first; hours of boots)
 ./isolated-vm/runtime-matrix.sh                 # all 82; partials resume
 ./isolated-vm/runtime-matrix.sh --pilot          # one fixture per family first
 # render this doc + the raw TSV from the partials

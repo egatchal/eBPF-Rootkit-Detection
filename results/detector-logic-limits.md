@@ -1,6 +1,6 @@
 # Detector logic limits, weaknesses in `static-helper-scan` beyond the watchlist
 
-Most of the corpus shows **watchlist** gaps: an effect reached through a helper/kfunc/channel the
+Most of the benchmark shows **watchlist** gaps: an effect reached through a helper/kfunc/channel the
 list does not name. This note records three weaknesses in the scanner's **logic**: places where
 the problem is not "which ids are on the list" but *how the scanner reasons*. Each is phrased as a
 hardening recommendation for the detector's authors (the defensive point of the project).
@@ -47,7 +47,7 @@ cannot know the real attach point; pair it with the load-time/runtime detectors
 ## 3. Static ELF scope excludes programs that do not exist until load time (scope limitation)
 
 A static scan can only inspect the instruction sections present in the object it is given. Two
-corpus techniques already exploit this, the `tail_call` prog-array split and the cross-object
+benchmark techniques already exploit this, the `tail_call` prog-array split and the cross-object
 distribution fixtures (`map_producer`/`map_consumer`, `relay_a`, `toctou_record`), each `M✗` because
 the whole behavior is never in one scanned object. The general form is broader: eBPF has mechanisms
 to bring instructions into the kernel that are not in any statically analyzed `.o` at scan time.

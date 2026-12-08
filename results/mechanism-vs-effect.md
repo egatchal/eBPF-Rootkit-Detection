@@ -1,10 +1,10 @@
-# Mechanism vs. effect, what the corpus measures against two kinds of detector
+# Mechanism vs. effect, what the benchmark measures against two kinds of detector
 
 This note organizes the measured results using a long-standing distinction from rootkit detection:
 a detector can watch a program's **mechanism** (which functions/helpers/attach points it uses) or its
 **effect** (what changes in system state). Watching effect by enumerating state two independent ways
 and diffing them is **cross-view detection** (Wang et al., 2005). We do not claim this distinction,
-it predates eBPF by two decades, but our corpus lets us see where each kind of detector lands on
+it predates eBPF by two decades, but our benchmark lets us see where each kind of detector lands on
 the same 82 techniques, which is the point of the measurement.
 
 ## Mechanism detectors miss what is built around their list, and moving the check later does not help
@@ -15,7 +15,7 @@ memory-acquired programs) and in current practice (Datadog, 2026, the same helpe
 `BPF_PROG_LOAD`). Our static scanner is an in-repo re-implementation of that approach; `bpftool` and
 `loadtime` are the runtime/load-time members of the same family.
 
-Measured over the corpus, the family's weakness is uniform. The hardened static scan catches 50 of 82
+Measured over the benchmark, the family's weakness is uniform. The hardened static scan catches 50 of 82
 and **32 survive**: every survivor reaches its goal through an unwatched primitive (a sibling read
 helper, a kfunc, a plain typed load, an off-axis channel). The dynamic members **inherit the same
 blind spots**: `bpftool` (8 caught) and `loadtime` (9 caught) each flag a subset of what the static
@@ -25,7 +25,7 @@ watches `check_helper_call`, so it never sees kfuncs. This is consistent with th
 signature/watchlist detection, it is evadable by substitution (Nadim et al., 2023), observed here
 across the static *and* dynamic members of the family at once.
 
-## The one effect-based detector misses most of the corpus, for a different reason
+## The one effect-based detector misses most of the benchmark, for a different reason
 
 `tracee` is the exception in our set: its core rootkit detectors are genuinely effect/cross-view, not
 mechanism. `hidden_kernel_module` reconciles the kernel's module list against the kset and latch-tree
@@ -48,7 +48,7 @@ read copies a value out and changes no enumerable state, so it evades mechanism 
 read primitives) and state/cross-view detection (nothing to diff). This is a known shape, passive
 attacks are harder to detect than active ones precisely because they alter no data (Stallings), and
 cross-view detection is understood not to flag a rootkit that does not hide, our contribution is only
-to instantiate and measure it for eBPF primitives, where the read goal is the hardest in the corpus.
+to instantiate and measure it for eBPF primitives, where the read goal is the hardest in the benchmark.
 
 The limit must be stated carefully: "no enumerable state change" is **not** "undetectable." A
 different axis, execution-*timing* anomalies, can perturb on reads (e.g. Trace of the Times, 2025,
@@ -58,7 +58,7 @@ claim is scoped to mechanism and state/cross-view detection, not to side-channel
 ## What this adds
 
 The measurement does not propose a new detector or a new detection principle. It reports, on one
-corpus and across both detector families, *where* the watched-mechanism approach that dominates eBPF
+benchmark and across both detector families, *where* the watched-mechanism approach that dominates eBPF
 tooling stops seeing, and that the gap persists from static scan through load-time to runtime. That
 some eBPF-monitoring limits are inherent rather than addressable is itself a known practitioner
 observation (Trail of Bits, 2023); here it is grounded in per-technique measurement.

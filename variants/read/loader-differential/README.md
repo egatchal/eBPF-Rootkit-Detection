@@ -2,7 +2,7 @@
 
 Fixture: **`loadtime_inject`** · goal: **read (user memory)** · root: **R4** · verdict: **M✗**
 
-This is the fixture for the one evasion root the corpus previously named "for completeness"
+This is the fixture for the one evasion root the benchmark previously named "for completeness"
 with no instance (`evasion-taxonomy.md` R4; `corpus-index.md` cross-cutting axis,
 "runtime-introduced code"). It closes the taxonomy: every root now has a built, measured fixture.
 
@@ -58,6 +58,6 @@ taken by the default demo.
 ## Scope note
 
 This fixture is a measurement demonstration for this project's own detector study. It deliberately
-extends the corpus's static/source-only guardrail to the one root that is *about* load-time code,
+extends the benchmark's static/source-only guardrail to the one root that is *about* load-time code,
 the differential is shown statically, and the disposable-guest load is gated. It introduces no new
 external target and no working exfiltration path.

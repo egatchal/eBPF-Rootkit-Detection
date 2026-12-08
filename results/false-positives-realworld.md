@@ -1,4 +1,4 @@
-# False positives on a real-world eBPF corpus
+# False positives on a real-world eBPF benchmark
 
 **What this adds.** The existing false-positive evidence (`false-positives.md`, `d3-hardening.md`)
 is measured on **5 purpose-built benign twins** (`benign/CASES.md`), programs we wrote to use a
@@ -8,11 +8,11 @@ false-positive rate that a defender deploying this detector on a normal host wou
 
 **Headline:** on 55 production observability tools, the scanner's **default** verdict flags
 **8 (15%)**; the **hardened** verdict (all D3 levers) flags **44 (80%)**. The hardening that closes
-the evasion gap on the malicious corpus makes the detector unusable on a host running ordinary eBPF.
+the evasion gap on the malicious benchmark makes the detector unusable on a host running ordinary eBPF.
 
 ## Methodology
 
-- **Corpus:** `libbpf-tools`, the BCC project's production tracing/observability suite (opensnoop,
+- **Benchmark:** `libbpf-tools`, the BCC project's production tracing/observability suite (opensnoop,
   execsnoop, tcpconnect, biosnoop, runqlat, …). These are widely deployed, canonical real-world eBPF
   (not written by us). Source: `github.com/iovisor/bcc` @ `329c4922402e3963f6ecff947a22e4d8df423d6c`.
 - **Build:** each `*.bpf.c` compiled to `.bpf.o` in a Debian 12 container, `clang 14.0.6`,
@@ -33,7 +33,7 @@ before the verifier runs.
 - **Not covered:** Cilium / Katran datapath objects are not standalone-compilable (they need each
   project's in-tree build with bespoke headers) and were not built. `bpftrace` ships no static `.o`
   (it codegens BPF at runtime), so it has nothing to scan. `libbpf-tools` is the representative
-  real-world corpus delivered here.
+  real-world benchmark delivered here.
 
 ## Totals
 
@@ -115,7 +115,7 @@ Only 11 tools (20%) survive the hardened scan clean: `cachestat`, `cpufreq`, `fs
 
 ## Finding
 
-The D3 hardening rules are exactly the rules the evasion corpus forces the defender to add, and on
+The D3 hardening rules are exactly the rules the evasion benchmark forces the defender to add, and on
 real production code they flag **80% of a representative observability suite** as malicious. The two
 dominant drivers are structural to benign tracing, not incidental: `any-attach-kread` fires on 39/55
 tools because reading kernel struct fields (`bpf_probe_read_kernel`) is how almost every tracer
@@ -125,5 +125,5 @@ observability reads (`execsnoop` reading `argv` from user memory, `tcpconnect` r
 in a kretprobe). This is the false-positive wall, measured on real code rather than purpose-built
 twins: closing the off-axis evasion gap drives the false-positive rate from ~15% to ~80%, so the
 hardened helper-ID scanner cannot stand alone as a control on any host that runs normal eBPF. It
-quantifies, at population scale, the trade-off the synthetic benign corpus (`d3-hardening.md`,
+quantifies, at population scale, the trade-off the synthetic benign set (`d3-hardening.md`,
 `false-positives.md`) could only show one program at a time.

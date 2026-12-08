@@ -2,7 +2,7 @@
 
 Each case is a **legitimate** program that uses a watched helper or a D3-rule construct for its
 intended purpose. If the detector flags it, that is a **false positive**: the cost side of the
-measurement. The layout mirrors the malicious corpus: just as `variants/` groups attacks by the
+measurement. The layout mirrors the malicious benchmark: just as `variants/` groups attacks by the
 *goal/axis* they exercise, `benign/` groups probes by the **detector rule / helper** they exercise,
 so a benign false positive sits under the **same axis** as the malicious true positive it mirrors.
 

@@ -55,9 +55,9 @@ probes** (each exercises the construct a *proposed* Stage-3 rule would flag). `N
 > **D3 column now MEASURED (2026-11-27).** The D3 rules are implemented (opt-in toggles in
 > `scan.sh`) and measured: the representative probes shown are **clean under D0–D2** and each
 > **flips to a false positive under its D3 rule** (`●m`); the `proc-metrics` control stays clean
-> under full D3. The benign corpus was then **expanded to 14 cases** (realistic legitimate users of
+> under full D3. The benign set was then **expanded to 14 cases** (realistic legitimate users of
 > each construct) to measure the true FP rate, see `d3-hardening.md`. Key finding: the on-axis
-> rules' FP was a *floor*, with the fuller corpus **any-attach-kread collapsed from 4:1 to 4:4 and
+> rules' FP was a *floor*, with the fuller benchmark **any-attach-kread collapsed from 4:1 to 4:4 and
 > output-channel to 3:6** (more FP than TP). Off-axis rules (prog-type, kfunc) don't scale that way.
 > (New rows' `D0` cells are *derived*, no `#36/#58`; Tracee(B) not-yet-run.) Full list:
 > `../benign/D3-PROBES.md`.
@@ -171,7 +171,7 @@ is malicious. A single-object scanner sees each piece in isolation.
 > (`deny_fmod_ret` `read_fmod_ret` via prog-type; `write_dynptr_falsify` `kfunc_acquire_read`
 > `read_accessor_dynptr_ring` via kfunc-cap; `read_stack_btf_seq` `iter_seq` via output-channel;
 > `cred_walk` `dentry_walk` `ptregs_deref` via any-attach-kread) at a **measured cost of 13/14
-> benign FPs** across the expanded benign corpus. Confirming the spine: the off-axis wins
+> benign FPs** across the expanded benign set. Confirming the spine: the off-axis wins
 > (prog-type, kfunc-cap) are the structural ones a watchlist could never reach and have bounded FP;
 > the on-axis tier-D levers **do not work as deployable detectors**: any-attach-kread runs 4:4 and
 > output-channel 3:6 (more FP than TP), because `#113`/ringbuf/seq are ubiquitous in benign tracing.
@@ -233,14 +233,14 @@ Full analysis: `d3-hardening.md`.
 
 ## What this skeleton tells us is still to do
 
-1. ~~**Extend the benign corpus** to exercise each D3 lever~~, **done 2026-11-27** (the five
+1. ~~**Extend the benign set** to exercise each D3 lever~~, **done 2026-11-27** (the five
    probes below; all built + scanned clean, `benign/D3-PROBES.md`).
 2. ~~**Implement the D3 rules and re-measure**~~, **done** (`d3-hardening.md`; opt-in toggles in
    `scan.sh`).
 3. ~~**Per-lever increments.** Split D3 into one column per lever~~, **done 2026-11-27** (the
    "Per-lever breakdown" tables above, TP gain beside FP cost, per rule).
 4. **Add the naive baseline to Table 2** (malicious), as it now is in Table 1.
-5. ~~**Extend the measurement** to the full `variants/` corpus~~, **done 2026-11-27**
+5. ~~**Extend the measurement** to the full `variants/` benchmark~~, **done 2026-11-27**
    (`full-corpus-scan.md`: all 67 fixtures through D2/D3, **D2 19/67, D3 47/67, 20 survive**).
 
 ### Benign D3-lever probes, **built + scanned 2026-11-27** (`benign/D3-PROBES.md`)

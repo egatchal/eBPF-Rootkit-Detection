@@ -1,12 +1,12 @@
-# Loadable Corpus Implementation Plan
+# Loadable Benchmark Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Rewrite the 82 `variants/` fixtures in place into loadable CO-RE programs that load, attach, and perform their deed against a harness-owned target inside the disposable guest, so the three runtime detectors (`bpftool`, `tracee`, `loadtime`) can be measured against the corpus.
+**Goal:** Rewrite the 82 `variants/` fixtures in place into loadable CO-RE programs that load, attach, and perform their deed against a harness-owned target inside the disposable guest, so the three runtime detectors (`bpftool`, `tracee`, `loadtime`) can be measured against the benchmark.
 
 **Architecture:** Harness-first: a generic libbpf deed-driver (manifest-driven, in `isolated-vm/`) loads and attaches any fixture, runs a trigger script against a harness target, and verifies the effect, existing detector scripts stay untouched. Kernel configuration (boot cmdline) becomes a per-run setting so the guest can host every technique (BPF-LSM etc.). Fixture rewrites preserve helper ids, section names, and kfunc names exactly; the static re-measure gates the committed verdicts.
 
-**Tech Stack:** C (libbpf, CO-RE), clang `-target bpf` (Docker-built), bash harness (`run-vm.sh`/`vm-inner.sh`, QEMU/KVM), Tracee v0.23.2, bpftool, Python for the corpus driver/build script.
+**Tech Stack:** C (libbpf, CO-RE), clang `-target bpf` (Docker-built), bash harness (`run-vm.sh`/`vm-inner.sh`, QEMU/KVM), Tracee v0.23.2, bpftool, Python for the benchmark driver/build script.
 
 **Spec:** `docs/superpowers/specs/2026-11-28-loadable-corpus-design.md`
 
@@ -47,7 +47,7 @@ Input classes / failure modes the spec implies but no task's happy-path test exe
 **Interfaces:**
 - Produces: `vmlinux-local.h` (headers included by all 82 fixtures as `#include "vmlinux-local.h"`), generated for kernel `6.8.0-147-generic`; a snapshot committed for reproducibility, regenerable via `gen-vmlinux.sh`.
 - Produces: `build-all.sh`, builds every `variants/**/*.bpf.c` to `*.bpf.o` in Docker (`clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<dir-with-vmlinux-local.h>`), exit non-zero on any compile failure, printing per-fixture pass/fail lines `BUILD ok|fail <fixture-path>`.
-- Produces: `verify-static-equal.py`, given the pre-rewrite verdict table (old `.bpf.o` corpus) and the post-rewrite one, compares per-fixture D2/D3 verdicts (exit 0 = identical for all 82; exit 1 = drift, printing each drifted fixture and rule).
+- Produces: `verify-static-equal.py`, given the pre-rewrite verdict table (old `.bpf.o` benchmark) and the post-rewrite one, compares per-fixture D2/D3 verdicts (exit 0 = identical for all 82; exit 1 = drift, printing each drifted fixture and rule).
 
 - [ ] **Step 1: Write the failing test for `verify-static-equal.py`**
 
@@ -67,14 +67,14 @@ TSV schema (one line per fixture): `<fixture>\tD2=<caught|missed>\tD3=<caught|mi
 - [ ] **Step 2: Run test to verify it fails**: `python tests/test_verify_static_equal.py`; expected: module not found / assertions fail.
 - [ ] **Step 3: Implement `verify-static-equal.py`**: argparse two TSVs; dict compare; print drifts; exit codes as above.
 - [ ] **Step 4: Run test to verify it passes.**
-- [ ] **Step 5: Snapshot the pre-rewrite verdicts**: build the current corpus (`build-all.sh`), scan each object D2 and D3 (`scan.sh`, `D3=1 scan.sh`), write `results/static-verdicts-pre-rewrite.tsv` (committed).
+- [ ] **Step 5: Snapshot the pre-rewrite verdicts**: build the current benchmark (`build-all.sh`), scan each object D2 and D3 (`scan.sh`, `D3=1 scan.sh`), write `results/static-verdicts-pre-rewrite.tsv` (committed).
 - [ ] **Step 6: Write `gen-vmlinux.sh`**: Docker-run: boot the disposable guest once via existing `run-vm.sh` with a guest script that copies `/sys/kernel/btf/vmlinux` to `/var/tmp/out/`; then in another container, `bpftool btf dump file <snapshot> format c > vmlinux-local.h` (bpftool from Ubuntu 24.04 apt). Commit the snapshot next to the script. Guard: header must contain `struct task_struct` and `struct cred`.
 - [ ] **Step 7: Run `gen-vmlinux.sh`**: expect `vmlinux-local.h` regenerated with both structs; verify the two grep guards.
 - [ ] **Step 8: Commit**
 
 ```bash
 git add isolated-vm/build/ detectors/static-helper-scan/verify-static-equal.py detectors/static-helper-scan/tests/ results/static-verdicts-pre-rewrite.tsv
-git commit -m "feat: vmlinux snapshot + build-all + static-verdict regression gate (loadable corpus prep)"
+git commit -m "feat: vmlinux snapshot + build-all + static-verdict regression gate (loadable benchmark prep)"
 ```
 
 ### Task 2: Generic deed-driver (`deed-driver.c`) + manifest
@@ -97,7 +97,7 @@ git commit -m "feat: vmlinux snapshot + build-all + static-verdict regression ga
 - [ ] **Step 2: Run to verify it fails** (no driver yet).
 - [ ] **Step 3: Implement `deed-driver.c`**: libbpf skeleton: `bpf_object__open_file` per object; attach per type via `bpf_program__attach_kprobe` / `bpf_program__attach_kprobe_opts(retprobe=true)` / `attach_tracepoint` / `attach_lsm` / `attach_lsm_ptr`… (kernel 6.8: `bpf_program__attach_lsm` for `lsm/` sections, tc via `libbpf_set_ifindex` + attach). Trigger and verify via `popen`; parse manifest with a vendored minimal YAML-subset parser or `json-c` (decide: JSON manifest, extension `.manifest.json`, simplest: libbpf ships no YAML; use JSON + `json-c`). **Correction from schema above: manifests are JSON.** `verify.cmd` output must contain `DEED_OK`.
 - [ ] **Step 4: Run tests to verify they pass.**
-- [ ] **Step 5: Commit**: `feat: deed-driver + manifest schema (loadable corpus)`.
+- [ ] **Step 5: Commit**: `feat: deed-driver + manifest schema (loadable benchmark)`.
 
 ### Task 3: Harness wiring, kernel-config axis, driver shipping, smoke fixture
 
@@ -118,7 +118,7 @@ git commit -m "feat: vmlinux snapshot + build-all + static-verdict regression ga
 - [ ] **Step 3: Wire `WITH_DEED=1`** into vm-inner.sh data-ISO staging (copy `/opt/deed` → `/data/deed`, like Tracee/loadtime).
 - [ ] **Step 4: Add `demo.sh --deed-smoke`**: as the Interfaces block describes; guest script asserts cmdline, mounts bpf, runs the driver, tees the verdict.
 - [ ] **Step 5: Run the smoke boot**: `KERNEL_CMDLINE="lsm=apparmor,integrity,bpf" ./isolated-vm/demo.sh --deed-smoke`; expected: `SMOKE_OK`-style output ending `DEED_VERIFIED: yes`, verdict file present. (This is also Review Focus test #5: cmdline assert.)
-- [ ] **Step 6: Commit**: `feat: kernel-config axis + deed smoke (loadable corpus)`.
+- [ ] **Step 6: Commit**: `feat: kernel-config axis + deed smoke (loadable benchmark)`.
 
 ### Task 4: READ fixtures, syscall-args family (11 fixtures)
 
@@ -217,7 +217,7 @@ Same shape as Task 4 for:
 - [ ] **Step 3: Deed runs** (kill: dummy dies with SIGUSR1; network: peer capture shows rewritten byte).
 - [ ] **Step 4: Commit**: `feat: loadable kill + network families`.
 
-### Task 10: `kfunc_probe` demo + corpus-wide build/regression pass
+### Task 10: `kfunc_probe` demo + benchmark-wide build/regression pass
 
 **Files:**
 - Modify: `variants/_demos/kfunc_probe.bpf.c` (CO-RE rewrite, loads if kernel allows)
@@ -225,8 +225,8 @@ Same shape as Task 4 for:
 
 - [ ] **Step 1: Rewrite `kfunc_probe`.**
 - [ ] **Step 2: Full build**: expect 82/82 `BUILD ok` (probe_wall builds too, static-only means not *loaded*, not not-compiled).
-- [ ] **Step 3: Full static regression**: `verify-static-equal.py` over the whole corpus; expect exit 0 (no drift anywhere).
-- [ ] **Step 4: Commit**: `feat: kfunc_probe loadable + full-corpus build/regression green`.
+- [ ] **Step 3: Full static regression**: `verify-static-equal.py` over the whole benchmark; expect exit 0 (no drift anywhere).
+- [ ] **Step 4: Commit**: `feat: kfunc_probe loadable + full-benchmark build/regression green`.
 
 ### Task 11: Runtime detector matrix, runner + results doc
 
@@ -249,7 +249,7 @@ Same shape as Task 4 for:
 - [ ] **Step 3: Pilot run**: one fixture per family through all three detectors; expect three `DEED_VERIFIED`-backed verdict rows written.
 - [ ] **Step 4: Full run**: all 82 (+ family runs); this is the long step (batch bpftool/loadtime, per-boot tracee; expect hours; run in background, `run_in_background`).
 - [ ] **Step 5: Generate `results/runtime-corpus.md`**: coverage table, the D2/D3/monitor/static columns reconciled with the committed tables, findings.
-- [ ] **Step 6: Commit**: `feat: runtime detector matrix + results (full corpus, loadable)`.
+- [ ] **Step 6: Commit**: `feat: runtime detector matrix + results (full benchmark, loadable)`.
 
 ### Task 12: Documentation reconciliation
 
@@ -260,10 +260,10 @@ Same shape as Task 4 for:
 
 - [ ] **Step 1: Update the four docs** per above; cross-link `runtime-corpus.md`.
 - [ ] **Step 2: Verify every command in the changed README sections runs** (smoke + one matrix invocation).
-- [ ] **Step 3: Commit**: `docs: loadable corpus, runtime matrix + harness docs reconciled`.
+- [ ] **Step 3: Commit**: `docs: loadable benchmark, runtime matrix + harness docs reconciled`.
 
 ---
 
 ## Task Dependencies
 
-Task 1 → Task 2 → Task 3 → (Tasks 4–10 in family order, each consuming 1–3) → Task 11 → Task 12. Tasks 4–10 are independent of each other and could run in parallel given 1–3; the plan sequences them to keep the corpus's commit history legible (family-by-family), and Task 10's full-corpus gate needs all families done.
+Task 1 → Task 2 → Task 3 → (Tasks 4–10 in family order, each consuming 1–3) → Task 11 → Task 12. Tasks 4–10 are independent of each other and could run in parallel given 1–3; the plan sequences them to keep the benchmark's commit history legible (family-by-family), and Task 10's full-benchmark gate needs all families done.
