@@ -12,6 +12,14 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
 | variants | 108 | `variants/` — our evasion corpus (malicious intent, built to slip the helper axis) | flagged (miss = successful evasion) |
 | mal | 9 | `mal/bad-bpf/` + `mal/triplecross/` — real public rootkits | flagged (true positive) |
 
+> **Baselines expanded 2026-12-08** to **13 scanned objects** (+ pamspy, hide_ebpf, boopkit×2 — see
+> [`baseline-rootkits.md`](baseline-rootkits.md)). The headline `mal 9` table below is the original
+> snapshot; the new ones are measured there. Note: `ebpfkit-monitor`'s 2021 loader errors on the
+> modern CO-RE objects, so for those the `static-helper-scan` reading is the baseline. Key new result:
+> **pamspy (credential exfil) evades base/V1** — its generic `#4` read in a uprobe is caught only at
+> V2 (ringbuf output) / V3 (uprobe-context read), the read/exfil substitution the synthetic corpus
+> predicts.
+
 ## Headline table
 
 | Tier | 🟢 Benign FP | 🔴 Variants caught | 🔴 Mal caught |

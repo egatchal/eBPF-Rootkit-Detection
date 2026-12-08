@@ -76,3 +76,43 @@ a parse failure, not a detection.
 for o in mal/triplecross/kit.bpf.o mal/bad-bpf/*.bpf.o; do
   ./isolated-vm/test.sh bpftool  "$o"; ./isolated-vm/test.sh loadtime "$o"; done
 ```
+
+---
+
+## Additional baselines (2026-12-08): read/exfil, getdents-hide, XDP backdoor
+
+Four more public eBPF rootkits added as static positive controls, broadening baseline coverage to the
+**read/exfil** helper family the earlier set missed. Fetched + clang-compiled (kernel-side `.bpf.o`
+only) in a throwaway Docker container from the running 6.8 BTF; **nothing executed**. Build scripts:
+`rootkits/{pamspy,boopkit,hide_ebpf}/build.sh` (pinned commits). Scanned with `static-scan`
+(`llvm-objdump` reader) and the paper instrument `ebpfkit-tiers` (base→V3).
+
+| Rootkit (prog) | behavior | static-scan | ebpfkit-tiers (base/V1/V2/V3) | helper / off-axis |
+|---|---|:--:|:--:|---|
+| **pamspy** `pamspy.bpf` | credential exfil — uretprobe on `pam_get_authtok`, read via `#4 bpf_probe_read` + ringbuf out | **caught** | miss / miss / **catch** / **catch** | base/V1 EVADE (generic `#4` read in a uprobe, not `#112`); caught only once the list widens to the ringbuf output channel (V2) / uprobe-context read (V3) |
+| **hide_ebpf** `filter_getdents64` | hide files from `getdents64` by rewriting the buffer | **caught** | **catch** / catch / catch / catch | `#36 bpf_probe_write_user` |
+| **boopkit** `pr0be.safe` | syscall-hook probe, buffer write | **caught** | **catch** / catch / catch / catch | `#36 bpf_probe_write_user` + ringbuf |
+| **boopkit** `pr0be.xdp` | XDP network backdoor / magic-packet C2 | **error** (0 programs / no license section) | **error** (no decodable program) | XDP off-axis — unparseable by both, like TripleCross's XDP C2 |
+
+Not built: **0xdvir/Rootkit-eBPF** (7 modules) — its `port_hider.c` redefines `inet_diag_sockid`,
+which collides with the modern 6.8 kernel BTF `vmlinux.h`; building it would need a patched/trimmed
+`vmlinux.h`. Recorded as a build-incompatibility, not a detector result. boopkit's third object
+`pr0be.boop.c` pulls glibc `<string.h>` (mixed user/kernel source) and is not a clean kernel-side
+object; excluded.
+
+**Findings.**
+1. **pamspy confirms the read/exfil evasion the synthetic corpus predicts.** A real credential
+   stealer reads secrets with the *generic* `#4 bpf_probe_read` inside a uprobe — exactly the
+   substitution/semantic route our `argv_g4`/`path_g4` fixtures model. The published 2-helper and the
+   9-helper core list **miss it**; it is caught only after the watchlist widens to output channels or
+   adds the uprobe-context read rule. Read-based malice is genuinely harder for a narrow helper list
+   than the write-based rootkits.
+2. **The write-user rootkits are caught at every width** (`hide_ebpf`, boopkit `pr0be.safe`,
+   reinforcing bad-bpf's `pidhide`/`exechijack`) — `#36` is the chokepoint for buffer tampering.
+3. **The XDP backdoor is off-axis again.** boopkit's `pr0be.xdp` is unparseable / helper-free on the
+   watched axis, the same natural evasion as TripleCross's XDP C2 — real rootkits independently land
+   on the structural-floor exits the study documents.
+
+**Baseline corpus now 13 scanned objects** (bad-bpf 7 + TripleCross 2 + pamspy 1 + hide_ebpf 1 +
+boopkit 2), plus the `ebpfkit` pre-CO-RE baseline. The additions do **not** change the 60-attack /
+85-benign evasion-corpus figures — baselines are a separate positive-control set.

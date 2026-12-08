@@ -32,6 +32,19 @@ How these plug in:
   it (modern CO-RE BTF maps). Live load/trigger deferred to the gated VM step. See
   `results/triplecross-baseline.md`.
 
+### Added as baselines 2026-12-08 (static scan — see `../results/baseline-rootkits.md`)
+- **pamspy** (citronneur) — **done.** `rootkits/pamspy/build.sh`. Credential exfil via a uretprobe on
+  `pam_get_authtok`, reading with generic `#4 bpf_probe_read` + ringbuf. **Fills the read/exfil gap.**
+  Result: static-scan **caught**, but ebpfkit **base/V1 miss**, catch only at V2/V3 — a real read/exfil
+  substitution evasion of narrow helper lists.
+- **hide_ebpf** (alex0x90) — **done.** `rootkits/hide_ebpf/build.sh`. getdents64 file hiding via
+  `#36 bpf_probe_write_user`; caught at every width.
+- **boopkit** (Kris Nóva) — **done (static).** `rootkits/boopkit/build.sh`. `pr0be.safe` (write probe)
+  caught at base (`#36`); `pr0be.xdp` (XDP backdoor) unparseable/off-axis like TripleCross's XDP;
+  `pr0be.boop.c` needs glibc headers, excluded.
+- **0xdvir/Rootkit-eBPF** — **could not build**: its `port_hider.c` redefines `inet_diag_sockid`,
+  colliding with the modern 6.8 BTF `vmlinux.h`; needs a patched/trimmed `vmlinux.h`.
+
 ## Best next targets — modern, CO-RE, should load on the 6.8 guest
 
 | Sample | Adds (behavior / helper family) | Effort | Notes |
