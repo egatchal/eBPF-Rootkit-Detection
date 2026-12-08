@@ -35,9 +35,13 @@ contradiction**:
 So `63 (pre-expansion) + the added network/kill/channel fixtures ≈ 79 (current)`, and every detector
 count rose accordingly. **For the paper's RQ2/RQ3 figures and any current claim, 79 is authoritative**
 (`widened-watchlist.md` re-scores every detector on the one 79-program denominator; the figures in
-`../figures/` use it). The 63-basis tables stay valid for the pre-expansion snapshot and remain the
-source for any **per-fixture** runtime verdict — `runtime-corpus.md` was not re-run at per-fixture
-granularity over the added fixtures (only the aggregate runtime counts were updated to 79).
+`../figures/` use it). The 63-basis tables stay valid as the pre-expansion snapshot.
+
+**Runtime per-fixture gap now closed (2026-12-08).** The added fixtures were run through bpftool and
+loadtime in the same 6.8 guest — `runtime-new-fixtures.md` — confirming the aggregate: bpftool
+**8→10**, loadtime **9→11**, the two new catches being `override_fatal` (`#58`) and `write_corrupt`
+(`#36`). So the runtime columns over 79 are **measured, not inferred**. (tracee was not re-run on the
+new fixtures; it caught none of the helper-shaped corpus, so its count is unchanged.)
 - **Runtime detectors nest inside static:** every `bpftool` (8) and `loadtime` (9) catch is already
   in D2's 19 — the runtime view of the helper axis is strictly weaker.
 - **Finding in one line:** detectors that watch a program's *mechanism* (which helpers it uses) miss
