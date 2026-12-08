@@ -74,7 +74,7 @@ def fig_capability():
     save(fig, "fig1_capability")
 
 
-# --- Fig 2: RQ2 -- coverage per external detector (ebpfkit x4 widths + runtime) --
+# --- Fig 2: RQ2 -- coverage per helper-ID detector (ebpfkit x4 widths + load/post-load) --
 def fig_coverage():
     rows = read_csv("coverage.csv")
     labels = [wrap(r["detector"]) for r in rows]
@@ -89,15 +89,15 @@ def fig_coverage():
     for i, c in enumerate(caught):
         ax.text(i, c + total * 0.012, f"{c}\n{c/total*100:.0f}%", ha="center",
                 va="bottom", fontsize=8.5, color=style.INK, linespacing=1.15)
-    # static | runtime divider
+    # pre-load | in-kernel vantage divider (both sides read the same helper-ID signal)
     nstat = sum(1 for r in rows if r["family"] == "static")
     ax.axvline(nstat - 0.5, color=style.MUTED, linewidth=1, linestyle=(0, (4, 3)))
     ax.set_xticks(list(x)); ax.set_xticklabels(labels, fontsize=8)
     ax.set_ylabel(f"Evasions detected (of {total})")
     ax.set_ylim(0, total * 0.82)
-    ax.set_title("Detection coverage — external detectors, deed-positive attacks", pad=16)
-    ax.legend(handles=[Patch(color=style.BLUE, label="ebpfkit (static, widening list)"),
-                       Patch(color=style.GRAY, label="runtime detector")],
+    ax.set_title("Detection coverage — helper-ID detectors, deed-positive attacks", pad=16)
+    ax.legend(handles=[Patch(color=style.BLUE, label="helper scan, pre-load (ebpfkit, widening)"),
+                       Patch(color=style.GRAY, label="helper scan, in-kernel (load-time / post-load)")],
               loc="upper left")
     style.despine(ax)
     save(fig, "fig2_coverage")

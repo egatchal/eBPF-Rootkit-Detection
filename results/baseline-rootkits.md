@@ -53,7 +53,7 @@ of the 12 parseable programs; the XDP backdoor is the one off-axis blind spot.**
 ## Live-guest cross-check (load-time + bpftool)
 
 A separate, gated operator run loaded the loadable subset in the disposable 6.8 guest and recorded the
-two runtime detectors (the paper's runtime cross-checks — again, not static-scan):
+two in-kernel helper-ID inspectors (load-time, post-load — not static-scan, and not behavioral):
 
 | Program | bpftool (post-load) | loadtime (load-time) | note |
 |---|---|---|---|
@@ -65,7 +65,7 @@ two runtime detectors (the paper's runtime cross-checks — again, not static-sc
 | TripleCross `kit` | not-loaded | not-loaded | libbpf rejects the `xdp_prog` section — all-or-nothing load fails |
 | `textreplace` / `textreplace2` | not-loaded | not-loaded | verifier rejects the zero-sized `bpf_probe_write_user` read |
 
-Real rootkits evade the runtime detectors on the same off-`#36`/`#58` axis: `bpfdos` (`#109`) and
+Real rootkits evade the in-kernel inspectors on the same off-`#36`/`#58` axis: `bpfdos` (`#109`) and
 `writeblocker` (`fmod_ret`) are missed by both; `pidhide` is caught by loadtime but missed by bpftool
 (the per-program blind spot documented in `runtime-corpus.md`). TripleCross and `textreplace` are
 kernel/verifier load walls on 6.8 (a finding — those components don't run — not a detection). Note

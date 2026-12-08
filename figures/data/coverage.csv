@@ -1,10 +1,13 @@
 # Evasion detection coverage per detector, over the DEED-POSITIVE evasion set (60 attack-units:
 # every attack verified to perform its malicious goal in-guest; multi-program chains scored as ONE
 # attack -- evades iff every leg evades; see results/deed-positive-corpus.md).
-# EXTERNAL detectors only. Static = external ebpfkit-monitor at four widening watchlists; runtime =
-# load-time + bpftool. Source: results/ebpfkit-tiers.md + results/runtime-corpus.md. Network tamper
-# covers tc + XDP datapaths plus censor/truncate goals (2026-12-08). No in-repo static-helper-scan.
-# ebpfkit V3 (39) is kfunc-blind. family: static = pre-load helper scan; runtime = load-time / post-load.
+# EXTERNAL detectors only. ALL four read the same signal -- which helpers a program calls -- differing
+# only in VANTAGE, not in static-vs-behavioral: ebpfkit scans the on-disk ELF pre-load; load-time reads
+# the program as the kernel loads it; bpftool reads the loaded program's xlated dump post-load. None
+# observes runtime behavior (that is tracee, excluded). Source: results/ebpfkit-tiers.md +
+# results/runtime-corpus.md. Network tamper covers tc + XDP datapaths plus censor/truncate goals.
+# No in-repo static-helper-scan. ebpfkit V3 (39) is kfunc-blind.
+# family (colour key only): static = pre-load on-disk scan; runtime = in-kernel read (load-time / post-load).
 detector,family,caught,total
 ebpfkit base (2 helpers),static,9,60
 ebpfkit V1 (9 helpers),static,17,60

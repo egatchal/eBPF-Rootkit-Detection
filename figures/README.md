@@ -8,8 +8,8 @@ module) and **reproducible** (one command, in Docker, no host Python).
 tools**. Multi-program fragmentation chains are scored as **one attack that evades only if every leg
 evades** — a real detector enumerates all loaded programs, so a dispatcher whose payload uses a
 watched helper is caught. The only "static" instrument is the *external* tool `ebpfkit-monitor`
-(vendored + a parsing shim) run at four widening watchlists — **base → V1 → V2 → V3** — plus the two
-runtime detectors (**load-time**, **bpftool**). No in-repo `static-helper-scan`. Full corpus
+(vendored + a parsing shim) run at four widening watchlists — **base → V1 → V2 → V3** — plus the two in-kernel
+helper-ID inspectors (**load-time**, post-load **bpftool**). No in-repo `static-helper-scan`. Full corpus
 definition: [`../results/deed-positive-corpus.md`](../results/deed-positive-corpus.md).
 
 ## Regenerate
@@ -23,7 +23,7 @@ figures/render.sh    # build pinned image, render out/*.pdf + out/*.png
 | File | RQ | Shows |
 |------|----|-------|
 | `fig1_capability` | RQ1 | Per capability, attacks detected by the widest external list (ebpfkit V3) vs. that evade — reads leak most; write/forge/kill are nearly forced onto a watched helper |
-| `fig2_coverage` | RQ2 | Detection coverage per **external** detector — ebpfkit at four widths (base→V1→V2→V3) **and** the two runtime detectors (load-time, bpftool), all of 60 |
+| `fig2_coverage` | RQ2 | Detection coverage per **external** detector — ebpfkit at four widths (base→V1→V2→V3) **and** the two in-kernel helper-ID inspectors (load-time, post-load bpftool), all of 60 |
 | `fig3_tradeoff` | RQ3 | Evasion coverage (of 60) vs. benign false-positive cost (of 85) as the one helper list widens; the V1→V2 step is the inflection (28→57% coverage, 6→61% FP) |
 | `fig4_structural_floor` | RQ2/RQ3 | Attacks still missed at each width, split into the shrinkable substitution pool vs. the flat structural floor (10) no width reaches |
 | `fig5_technique` | RQ2 | **Attack-type breakdown** (substitution / fragmentation / semantic-gap / mixed), detected by V3 vs. evades — fragmentation is now mostly **detected**, because an attack is caught if any leg uses a watched helper |
@@ -52,7 +52,7 @@ Headline numbers (of 60 attacks):
 
 `style.py` is the single style module — identical fonts, sizes, spines, recessive grid, palette.
 Palette: Okabe-Ito colorblind-safe subset (validated, light surface); blue = detected / ebpfkit
-family, vermillion = evades / false-positive, gray = runtime family. One value axis per figure;
+family, vermillion = evades / false-positive, gray = in-kernel helper-scan family (load-time / post-load). One value axis per figure;
 every bar direct-labeled.
 
 ## Files
