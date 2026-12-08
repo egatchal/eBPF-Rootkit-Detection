@@ -1,0 +1,9 @@
+# Per capability over the 79 loadable programs: detected (by the widest list) vs. evades.
+# Source: results/widened-watchlist.md "By capability (loadable, fully widened)", 2026-12-02.
+# detected + evades = programs for that capability (sum = 79; evades sum = 30 survivors).
+capability,detected,evades
+Read memory,21,19
+Network tamper,6,4
+Write user memory,3,2
+Forge a return,13,2
+Kill a process,6,3

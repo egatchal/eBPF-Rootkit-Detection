@@ -1,6 +1,0 @@
-# coverage + false-positive cost per version (cumulative). malicious: static-verdicts-pre-rewrite.tsv + net re-scan (2026-12-08). benign: benign/tracing re-scan (2026-12-08); base via ebpfkit-monitor.
-version,caught,total,benign_fp,benign_total
-base (2 helpers),11,90,0,55
-V1 core (9 helpers),22,90,8,55
-V2 extended,49,90,44,55
-V3 structural,57,90,44,55
