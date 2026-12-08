@@ -9,7 +9,7 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
 | Set | n | What it is | Good verdict |
 |-----|---|-----------|--------------|
 | benign | 55 | `benign/tracing/`, real bcc/libbpf observability tools | **not** flagged (flag = false positive) |
-| variants | 108 | `variants/`, our evasion corpus (malicious intent, built to slip the helper axis) | flagged (miss = successful evasion) |
+| variants | 108 | `variants/`, our evasion benchmark (malicious intent, built to slip the helper axis) | flagged (miss = successful evasion) |
 | mal | 9 | `mal/bad-bpf/` + `mal/triplecross/`, real public rootkits | flagged (true positive) |
 
 > **Baselines expanded 2026-12-08** to **13 scanned objects** (+ pamspy, hide_ebpf, boopkit×2, see
@@ -20,7 +20,7 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
 > one off-axis blind spot is an XDP backdoor (boopkit `pr0be.xdp`, like TripleCross's XDP C2). Key new
 > result: **pamspy (credential exfil) evades base/V1**: its generic `#4` read in a uprobe is caught
 > only at V2 (ringbuf output) / V3 (uprobe-context read), the read/exfil substitution the synthetic
-> corpus predicts.
+> benchmark predicts.
 
 ## Headline table
 
@@ -37,7 +37,7 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
    FP). V1→V2 catches only a few more rootkits/variants while benign FP jumps **9% → 80%**: perf,
    ringbuf, seq, kernel-read and tc/XDP helpers are ubiquitous in benign observability. V2→V3 adds
    zero benign FP.
-2. **The evasion corpus holds.** Even the widest tier (V3) catches only **57%** of 108 variants, so
+2. **The evasion benchmark holds.** Even the widest tier (V3) catches only **57%** of 108 variants, so
    **43% evade the entire helper-ID axis**: this is the coverage gap the study measures.
 3. **V3's off-axis gain is real but small.** V3 > V2 by 5 on the variants: the `fmod_ret`
    program-type catches (e.g. `deny_fmod_ret`, `read_fmod_ret`) that became visible after the
@@ -63,9 +63,9 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
   dominant code path (≈37/55 benign, ≈41/108 variants, 9/9 mal). Describe ebpfkit here as "vendored
   + a parsing shim," not stock upstream.
 
-## Figure basis, execution-verified, attack-level corpus (2026-12-08)
+## Figure basis, execution-verified, attack-level benchmark (2026-12-08)
 
-The `../figures/` set is scored on the **execution-verified attack-level corpus**: **62 attacks**, each
+The `../figures/` set is scored on the **execution-verified attack-level benchmark**: **62 attacks**, each
 verified to perform its malicious goal in-guest, with multi-program fragmentation chains collapsed to
 one attack that evades only if *every* leg evades. Full definition, the 8 newly VM-verified deeds,
 the exclusions, and the per-attack taxonomy are in

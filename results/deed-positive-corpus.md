@@ -1,7 +1,7 @@
-# The execution-verified, attack-level evasion corpus (figure basis)
+# The execution-verified, attack-level evasion benchmark (figure basis)
 
-**What the paper's RQ1–RQ3 figures measure.** Two refinements turn the raw loadable corpus into the
-honest evasion corpus used by `../figures/`:
+**What the paper's RQ1–RQ3 figures measure.** Two refinements turn the raw loadable set into the
+honest evasion benchmark used by `../figures/`:
 
 1. **Execution-verified only.** An attack counts only if it is *verified to perform its malicious goal
    in-guest* (a disposable 6.8 KVM boot runs the program, triggers the deed, and the deed-driver
@@ -13,12 +13,12 @@ honest evasion corpus used by `../figures/`:
    Counting such a dispatcher as an "evasion" because its own object looks clean is wrong.
 
 Result: **62 attack-units**, of which ebpfkit V3 (the widest external list) detects **39** and
-**23 evade**. Benign corpus unchanged at **85** tools.
+**23 evade**. Benign set unchanged at **85** tools.
 
 ## 1. Execution-verified restriction
 
 `results/runtime-corpus.md` records a `deed` verdict per original fixture; every program that loads
-is `VERIFIED` there. The 2026-12-04 corpus expansion (network packet-tamper + kill/channel variants)
+is `VERIFIED` there. The 2026-12-04 expansion (network packet-tamper + kill/channel variants)
 was **never deed-verified**: it was only load-tested. We closed that gap on **2026-12-08**:
 
 ### 1a. Six new deeds authored + VM-verified (all `DEED_VERIFIED: yes`)
@@ -66,14 +66,14 @@ All ten new deeds reuse the existing `kill.sh` / `network.sh` harness (and the n
 
 ### 1a-quater. Mixed taxonomy fixtures (substitution pairings, 2026-12-08)
 
-The mixed class previously held only semantic-gap + fragmentation cases. Two fixtures were added and execution-verified (`DEED_VERIFIED: yes`) to cover the two missing pairings, so the corpus now instantiates all three:
+The mixed class previously held only semantic-gap + fragmentation cases. Two fixtures were added and execution-verified (`DEED_VERIFIED: yes`) to cover the two missing pairings, so the benchmark now instantiates all three:
 
 | Fixture | Pairing | Mechanism | ebpfkit V3 |
 |---|---|---|---|
 | `mixed_sub_frag` | substitution (R1) + fragmentation (R3) | two programs in one object; producer reads the ctx id via the generic `#4 bpf_probe_read` (unwatched) and publishes to a map, consumer recovers it | evades (0/0/0/0) |
 | `mixed_sub_semgap` | substitution (R1) + semantic-gap (R2) | one program recovers the id two ways, `#4` read and a typed ctx load, and exfils via `#2` | evades (0/0/0/0) |
 
-Both are Read-memory capability, root mixed, and evade every width. Corpus 60 -> 62; mixed evaders 3 -> 5.
+Both are Read-memory capability, root mixed, and evade every width. Benchmark 60 -> 62; mixed evaders 3 -> 5.
 
 ### 1b. Excluded as non-performing or VM-untractable
 
