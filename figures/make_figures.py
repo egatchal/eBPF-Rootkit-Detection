@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate every paper figure from data/.
 
-Single basis: the EXECUTION-VERIFIED ATTACK-LEVEL corpus of 62 attacks (and 85 benign tools) --
+Single basis: the EXECUTION-VERIFIED ATTACK-LEVEL benchmark of 62 attacks (and 85 benign tools) --
 every attack verified to perform its malicious goal in-guest, with multi-program fragmentation
 chains scored as ONE attack that evades only if every leg evades (results/deed-positive-corpus.md).
 EXTERNAL detectors only -- the one external tool, ebpfkit-monitor, run at four
@@ -114,7 +114,7 @@ def fig_tradeoff():
     fig, ax = plt.subplots(figsize=(7.2, 4.1))
     style.value_grid(ax, "y")
     b1 = ax.bar([i - w / 2 for i in x], cov, width=w, color=style.BLUE,
-                label="Evasion corpus detected (of 62)", zorder=3)
+                label="Attacks detected (of 62)", zorder=3)
     b2 = ax.bar([i + w / 2 for i in x], fp, width=w, color=style.VERM,
                 label="Benign tools flagged (of 85, false positive)", zorder=3)
     for bars in (b1, b2):
