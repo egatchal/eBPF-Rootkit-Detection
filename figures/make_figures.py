@@ -95,7 +95,7 @@ def fig_coverage():
     ax.set_xticks(list(x)); ax.set_xticklabels(labels, fontsize=8)
     ax.set_ylabel(f"Evasions detected (of {total})")
     ax.set_ylim(0, total * 0.82)
-    ax.set_title("Detection coverage — helper-ID detectors, deed-positive attacks", pad=16)
+    ax.set_title("Detection coverage across helper-ID detectors", pad=16)
     ax.legend(handles=[Patch(color=style.BLUE, label="helper scan, pre-load (ebpfkit, widening)"),
                        Patch(color=style.GRAY, label="helper scan, in-kernel (load-time / post-load)")],
               loc="upper left")
