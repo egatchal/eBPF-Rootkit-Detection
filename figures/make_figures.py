@@ -12,8 +12,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch, Rectangle
 
+from matplotlib.colors import LinearSegmentedColormap
+
 import style
 style.apply()
+
+SEQ = LinearSegmentedColormap.from_list("seq_blue", ["#FFFFFF", style.BLUE])
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
@@ -127,7 +131,51 @@ def fig_tradeoff():
     save(fig, "fig3_tradeoff")
 
 
-# --- Fig 4: the per-attack coverage matrix (each attack x each version) ---------
+# --- Fig 4 (main text): compact capability x version coverage heatmap ----------
+def fig_coverage_heatmap():
+    rows = read_csv("per_attack.csv")
+    caps = [c for c in CAP_ORDER if any(r["capability"] == c for r in rows)]
+    # cumulative caught fraction per capability x version
+    frac = []   # rows = capability, cols = version
+    anno = []
+    totals = {c: sum(1 for r in rows if r["capability"] == c) for c in caps}
+    for c in caps:
+        n = totals[c]
+        cell_f, cell_a = [], []
+        for ci, v in enumerate(VERSIONS):
+            caught = sum(1 for r in rows if r["capability"] == c
+                         and TIER_RANK[r["caught_at"]] <= ci)
+            cell_f.append(caught / n)
+            cell_a.append(f"{caught}/{n}")
+        frac.append(cell_f); anno.append(cell_a)
+
+    fig, ax = plt.subplots(figsize=(6.8, 2.9))
+    im = ax.imshow(frac, cmap=SEQ, vmin=0, vmax=1, aspect="auto")
+    for i in range(len(caps)):
+        for j in range(4):
+            ax.text(j, i, anno[i][j], ha="center", va="center", fontsize=9.5,
+                    color=("white" if frac[i][j] > 0.55 else style.INK))
+    ax.set_xticks(range(4)); ax.set_xticklabels([MLABEL[v] for v in VERSIONS],
+                                                 fontsize=9)
+    ax.xaxis.set_ticks_position("top"); ax.xaxis.set_label_position("top")
+    ax.set_yticks(range(len(caps)))
+    ax.set_yticklabels([f"{c}  (n={totals[c]})" for c in caps])
+    ax.tick_params(length=0)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    # thin white gridlines between cells
+    ax.set_xticks([x - 0.5 for x in range(1, 4)], minor=True)
+    ax.set_yticks([y - 0.5 for y in range(1, len(caps))], minor=True)
+    ax.grid(which="minor", color="white", linewidth=2)
+    cb = fig.colorbar(im, ax=ax, fraction=0.045, pad=0.03)
+    cb.set_label("Share of attacks detected", fontsize=9)
+    cb.outline.set_visible(False)
+    ax.set_title("Detection coverage by capability and detector version", pad=26)
+    fig.subplots_adjust(top=0.80, left=0.26, right=0.98, bottom=0.04)
+    save(fig, "fig4_coverage_heatmap")
+
+
+# --- Fig 5 (appendix): the full per-attack coverage matrix ---------------------
 def fig_attack_matrix():
     rows = read_csv("per_attack.csv")
     # order: by capability band, then by first-detecting version (caught first)
@@ -168,13 +216,13 @@ def fig_attack_matrix():
         ax.text(4.1, (top + bot) / 2, f"{cap}\n(n={j - i})", va="center",
                 ha="left", fontsize=7.5, color=style.INK, clip_on=False)
         i = j
-    ax.set_title("Every attack built, and the first version that detects it",
+    ax.set_title("Appendix: every attack built, and the first version that detects it",
                  fontsize=11, pad=22)
     fig.legend(handles=[Patch(color=style.BLUE, label="Detected"),
                         Patch(facecolor=light, edgecolor="white", label="Missed")],
                loc="lower center", ncol=2, bbox_to_anchor=(0.42, -0.006))
     fig.subplots_adjust(left=0.30, right=0.80, top=0.95, bottom=0.03)
-    save(fig, "fig4_attack_matrix")
+    save(fig, "fig5_attack_matrix")
 
 
 if __name__ == "__main__":
@@ -182,5 +230,6 @@ if __name__ == "__main__":
     fig_capability()
     fig_coverage()
     fig_tradeoff()
+    fig_coverage_heatmap()
     fig_attack_matrix()
     print("done.")

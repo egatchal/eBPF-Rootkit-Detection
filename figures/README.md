@@ -30,7 +30,8 @@ re-measurement, then `render.sh`.
 | `fig1_capability_escape` | RQ1 | Per capability, attacks detected (by the widest version) vs. that evade every version — reads leak; write/forge/kill are nearly forced onto a monitored helper |
 | `fig2_coverage` | RQ2 | Attacks detected at each of the 4 versions (of 90) |
 | `fig3_tradeoff` | RQ3 | Coverage vs. benign false-positive cost as the list widens |
-| `fig4_attack_matrix` | RQ2 | **Every attack built × the 4 versions** — the first version (if any) that detects each sample, grouped by capability; empty rows = the structural floor no version reaches |
+| `fig4_coverage_heatmap` | RQ2 | **Main text.** Compact capability × version coverage heatmap (caught/total, shaded) — the MITRE-coverage-style summary |
+| `fig5_attack_matrix` | RQ2 | **Appendix.** Every attack built × the 4 versions — the first version (if any) that detects each sample, grouped by capability; empty rows = the structural floor no version reaches |
 
 ## Data provenance
 
