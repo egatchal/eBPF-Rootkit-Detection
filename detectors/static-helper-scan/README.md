@@ -71,10 +71,17 @@ Docker only; works from Git-Bash/WSL/Linux. Output per program: `helper #<id> <n
 - `tests/hexoff.bpf.o` (60 insns): get_current_pid_tgid(14), probe_write_user(36),
   override_return(58) -- same three as ebpfkit-monitor, calls at insns 1/54/57.
 - `variants/_demos/kfunc_probe.bpf.o` (built from committed source): the scanner
-  **enumerates** the kfuncs (bpf_rcu_read_lock/unlock) and does not crash on `.ksyms`, unlike
-  ebpfkit-monitor (`.ksyms: missing size`, no report). So the parser-poison denial-of-analysis
-  evasion does not work against this parser. It does **not** classify kfuncs as dangerous: a
-  kfunc-based write primitive would still be unflagged.
+  **enumerates** the kfuncs (bpf_rcu_read_lock/unlock) and does not crash on `.ksyms`. It does
+  **not** classify kfuncs as dangerous unless `D3_KFUNC=1`: a kfunc-based write primitive is
+  otherwise unflagged.
+
+  > **Note (2026-12-08):** the old claim that `ebpfkit-monitor` fails on kfunc objects
+  > (`.ksyms: missing size`, no report) is **stale**. This repo's `ebpfkit-monitor` has a
+  > `parseAssetFallback` instruction-only decoder (and, as of 2026-12-08, also falls back on
+  > zero-program eager loads), so it *does* analyse kfunc and `fmod_ret` objects — it just drops
+  > kfunc **calls** from the report (no helper id). `static-scan` remains the only parser that
+  > lists kfuncs **by symbol**, which is why `D3_KFUNC` is the cross-parser source for the
+  > tiered ebpfkit axis's kfunc rule. See `detectors/ebpfkit-tiers/README.md`.
 
 ## Limits
 Only sees helpers named by a direct `call`. Output text depends on objdump (LLVM 14 and 19 tested).

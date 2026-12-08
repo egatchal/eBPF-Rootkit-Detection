@@ -74,16 +74,30 @@ func (m *Monitor) parseAsset(asset string) error {
 	defer f.Close()
 
 	m.collectionSpec, err = ebpf.LoadCollectionSpecFromReader(f)
-	if err != nil {
-		// The upstream loader eagerly parses maps, BTF, CO-RE relocations and
-		// .ksyms sections before any helper is inspected. A modern CO-RE object
-		// (keyless ringbuf maps, kfunc .ksyms declarations) makes that parse
-		// abort before detection ever runs, which the harness then records as a
-		// miss. Fall back to a lightweight instruction-only decode that reads
-		// just the executable program sections -- all the helper scan needs.
-		logrus.Warnf("eager spec load failed (%v); falling back to instruction-only decode", err)
+	// The upstream (2021 DataDog/ebpf) loader eagerly parses maps, BTF, CO-RE
+	// relocations and .ksyms sections before any helper is inspected, and it
+	// only recognises program sections whose SEC() prefix it knows. Two modern
+	// cases defeat it, both silently recording a "miss":
+	//   (1) the parse ABORTS -- e.g. keyless ringbuf maps or kfunc .ksyms
+	//       declarations (err != nil); or
+	//   (2) the parse SUCCEEDS but yields ZERO programs -- e.g. fmod_ret/, lsm/,
+	//       fentry/fexit/ or iter/ sections the old loader does not know, so the
+	//       whole program is dropped and the report comes back empty.
+	// In both cases fall back to a lightweight instruction-only decode that reads
+	// just the executable program sections -- all the helper scan needs. This is
+	// a PARSING fix only: it makes the tool able to *see* the bytecode; it does
+	// not change which helpers count as dangerous.
+	if err != nil || len(m.collectionSpec.Programs) == 0 {
+		if err != nil {
+			logrus.Warnf("eager spec load failed (%v); falling back to instruction-only decode", err)
+		} else {
+			logrus.Warnf("eager spec load yielded 0 programs; falling back to instruction-only decode")
+		}
 		if ferr := m.parseAssetFallback(asset); ferr != nil {
-			return errors.Wrapf(err, "fallback instruction decode also failed: %v", ferr)
+			if err != nil {
+				return errors.Wrapf(err, "fallback instruction decode also failed: %v", ferr)
+			}
+			return errors.Wrapf(ferr, "fallback instruction decode failed")
 		}
 	}
 	return nil
