@@ -1,16 +1,16 @@
-# Evasion detection coverage per detector, over the fair loadable set (77 programs).
-# EXTERNAL detectors only. Static side = the external ebpfkit-monitor (vendored + parsing shim)
-# run at four widening watchlists (base->V1->V2->V3); runtime side = load-time + bpftool.
-# Source: results/ebpfkit-tiers.md (ebpfkit, 2026-12-08, re-measured + validated per-fixture over
-# the loadable-evasion set) + results/runtime-corpus.tsv + runtime-new-fixtures.tsv (6.8 guest).
-# No in-repo static-helper-scan. One loadable-evasion denominator (base controls / demos / walls
-# excluded). ebpfkit V3 (45) is the widest external helper list; it is kfunc-blind, so kfunc-by-name
-# evasions stay uncaught -- the cost of using only external instruments.
+# Evasion detection coverage per detector, over the DEED-POSITIVE ATTACK-LEVEL corpus (56 attacks).
+# Every attack is verified to perform its malicious goal in-guest; multi-program fragmentation
+# chains are scored as ONE attack that EVADES only if EVERY leg evades (a real detector enumerates
+# all loaded programs, so a dispatcher whose payload uses a watched helper is caught). See
+# results/deed-positive-corpus.md. EXTERNAL detectors only. Static side = the external
+# ebpfkit-monitor (vendored + parsing shim) at four widening watchlists (base->V1->V2->V3);
+# runtime side = load-time + bpftool. No in-repo static-helper-scan. ebpfkit V3 (40) is the widest
+# external list; it is kfunc-blind, so kfunc-by-name evasions stay uncaught.
 # family: static = pre-load helper scan; runtime = load-time / post-load.
 detector,family,caught,total
-ebpfkit base (2 helpers),static,11,77
-ebpfkit V1 (9 helpers),static,19,77
-ebpfkit V2 (+chan/net),static,40,77
-ebpfkit V3 (+prog-type),static,45,77
-load-time,runtime,10,77
-bpftool (post-load),runtime,9,77
+ebpfkit base (2 helpers),static,9,56
+ebpfkit V1 (9 helpers),static,17,56
+ebpfkit V2 (+chan/net),static,33,56
+ebpfkit V3 (+prog-type),static,38,56
+load-time,runtime,8,56
+bpftool (post-load),runtime,7,56

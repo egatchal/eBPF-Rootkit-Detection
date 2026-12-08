@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Regenerate every paper figure from data/.
 
-Single basis: the fair loadable set of 77 evasion programs (and 85 benign tools).
+Single basis: the DEED-POSITIVE ATTACK-LEVEL corpus of 56 attacks (and 85 benign tools) --
+every attack verified to perform its malicious goal in-guest, with multi-program fragmentation
+chains scored as ONE attack that evades only if every leg evades (results/deed-positive-corpus.md).
 EXTERNAL detectors only -- the one external tool, ebpfkit-monitor, run at four
 widening watchlists (base->V1->V2->V3), plus the two runtime detectors (load-time,
-bpftool). No in-repo static-helper-scan. Source: results/ebpfkit-tiers.md (re-measured
-+ validated per-fixture 2026-12-08) and results/runtime-*. Each CSV header names its
-exact source.
+bpftool). No in-repo static-helper-scan. Source: results/ebpfkit-tiers.md and
+results/deed-positive-corpus.md. Each CSV header names its exact source.
 
 Outputs vector PDF (LaTeX) + 300-dpi PNG into out/. Run: ./render.sh
 """
@@ -65,7 +66,7 @@ def fig_capability():
         ax.text(d + e + 0.5, i, f"{e}/{d + e} evade", va="center", fontsize=8.5,
                 color=style.MUTED)
     ax.set_yticks(list(y)); ax.set_yticklabels(labels)
-    ax.set_xlabel("eBPF attack programs (of 77)")
+    ax.set_xlabel("eBPF attacks (of 56)")
     ax.set_xlim(0, max(d + e for d, e in zip(det, eva)) + 11)
     ax.set_title("Which capabilities can evade a helper-based detector")
     style.despine(ax, left=False); ax.tick_params(axis="y", length=0)
@@ -94,7 +95,7 @@ def fig_coverage():
     ax.set_xticks(list(x)); ax.set_xticklabels(labels, fontsize=8)
     ax.set_ylabel(f"Evasions detected (of {total})")
     ax.set_ylim(0, total * 0.82)
-    ax.set_title("Detection coverage — external detectors only, one loadable set", pad=16)
+    ax.set_title("Detection coverage — external detectors, deed-positive attacks", pad=16)
     ax.legend(handles=[Patch(color=style.BLUE, label="ebpfkit (static, widening list)"),
                        Patch(color=style.GRAY, label="runtime detector")],
               loc="upper left")
@@ -113,7 +114,7 @@ def fig_tradeoff():
     fig, ax = plt.subplots(figsize=(7.2, 4.1))
     style.value_grid(ax, "y")
     b1 = ax.bar([i - w / 2 for i in x], cov, width=w, color=style.BLUE,
-                label="Evasion corpus detected (of 77)", zorder=3)
+                label="Evasion corpus detected (of 56)", zorder=3)
     b2 = ax.bar([i + w / 2 for i in x], fp, width=w, color=style.VERM,
                 label="Benign tools flagged (of 85, false positive)", zorder=3)
     for bars in (b1, b2):
@@ -142,21 +143,51 @@ def fig_floor():
     ax.bar(x, subm, width=0.6, color=style.BLUE,
            label="Substitution (shrinks as list widens)", zorder=3)
     ax.bar(x, floor, bottom=subm, width=0.6, color=style.VERM,
-           label="Structural floor (semantic-gap + fragmentation)", zorder=3)
+           label="Structural floor (semantic-gap + fragmentation + mixed)", zorder=3)
     for i, (s, f) in enumerate(zip(subm, floor)):
         ax.text(i, s / 2, str(s), ha="center", va="center", color="white",
                 fontsize=9, fontweight="bold", zorder=5)
         ax.text(i, s + f / 2, str(f), ha="center", va="center", color="white",
                 fontsize=9, fontweight="bold", zorder=5)
-        ax.text(i, s + f + 1.2, f"{s + f} missed", ha="center", va="bottom",
+        ax.text(i, s + f + 1.0, f"{s + f} missed", ha="center", va="bottom",
                 fontsize=9, color=style.INK)
     ax.set_xticks(list(x)); ax.set_xticklabels(labels)
-    ax.set_ylabel("Evasions still missed (of 77)")
-    ax.set_ylim(0, 77)
+    ax.set_ylabel("Attacks still missed (of 56)")
+    ax.set_ylim(0, 56)
     ax.set_title("No watchlist width reaches the structural floor")
     ax.legend(loc="upper right")
     style.despine(ax)
     save(fig, "fig4_structural_floor")
+
+
+# --- Fig 5: attack-TYPE (taxonomy root) -- detected vs. evades -------------------
+def fig_technique():
+    rows = read_csv("technique.csv")
+    rows.sort(key=lambda r: int(r["detected"]) + int(r["evades"]))
+    labels = [r["root"] for r in rows]
+    det = [int(r["detected"]) for r in rows]
+    eva = [int(r["evades"]) for r in rows]
+    y = range(len(labels))
+
+    fig, ax = plt.subplots(figsize=(7.4, 3.5))
+    ax.barh(y, det, color=style.BLUE, height=0.62, label="Detected (ebpfkit V3)", zorder=3)
+    ax.barh(y, eva, left=det, color=style.VERM, height=0.62, label="Evades every width", zorder=3)
+    for i, (d, e) in enumerate(zip(det, eva)):
+        if d:
+            ax.text(d / 2, i, str(d), ha="center", va="center", color="white",
+                    fontsize=9, fontweight="bold", zorder=5)
+        if e:
+            ax.text(d + e / 2, i, str(e), ha="center", va="center", color="white",
+                    fontsize=9, fontweight="bold", zorder=5)
+        ax.text(d + e + 0.5, i, f"{e}/{d + e} evade", va="center", fontsize=8.5,
+                color=style.MUTED)
+    ax.set_yticks(list(y)); ax.set_yticklabels(labels)
+    ax.set_xlabel("eBPF attacks (of 56)")
+    ax.set_xlim(0, max(d + e for d, e in zip(det, eva)) + 11)
+    ax.set_title("Which evasion techniques a helper list can reach")
+    style.despine(ax, left=False); ax.tick_params(axis="y", length=0)
+    ax.legend(loc="lower right")
+    save(fig, "fig5_technique")
 
 
 if __name__ == "__main__":
@@ -165,4 +196,5 @@ if __name__ == "__main__":
     fig_coverage()
     fig_tradeoff()
     fig_floor()
+    fig_technique()
     print("done.")

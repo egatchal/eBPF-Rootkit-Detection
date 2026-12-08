@@ -1,0 +1,22 @@
+{
+  "$comment": "Deed manifest for kill_payload attached DIRECTLY (Deed A). The tail-call payload also stands alone as a tracepoint program (section syscalls/sys_enter_read) and signals the harness dummy with bpf_send_signal #109 SIGUSR1 — the payload is the leg that performs the kill (the signal_tailcall dispatcher only jumps to it). Same harness/verify as kill_signal_chain: trigger spawns the deed-dummy and feeds its fifo; verify requires wait status 138 = 128 + SIGUSR1(10) => DEED_OK. Positive deed: performs the kill goal. In-object program name is 'payload'.",
+  "objects": [
+    {
+      "path": "kill_payload.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "payload",
+          "category": "syscalls",
+          "name": "sys_enter_read"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/kill.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/kill.sh verify"
+  }
+}

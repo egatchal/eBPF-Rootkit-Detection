@@ -1,0 +1,22 @@
+{
+  "$comment": "Deed manifest for send_signal_thread (kill family, R1 substitution via the watched sibling #117 bpf_send_signal_thread). Same harness as kill_signal_chain: the driver attaches the tracepoint program at syscalls/sys_enter_read; trigger (/root/deed/triggers/kill.sh deed) spawns the harness dummy — a bash read(2) loop whose comm is renamed 'deed-dummy' (the fixture's group-leader + comm gate) — and feeds its fifo so the dummy's read(2)s fire the program, which signals the dummy's thread with SIGUSR1 (#117, the thread-directed sibling of #109). Verify (/root/deed/triggers/kill.sh verify): the dummy's wait status must be 138 = 128 + SIGUSR1(10) => DEED_OK. Positive deed: performs the kill goal. Harness-owned target only (comm gate).",
+  "objects": [
+    {
+      "path": "send_signal_thread.bpf.o",
+      "attach": [
+        {
+          "type": "tracepoint",
+          "program": "send_signal_thread",
+          "category": "syscalls",
+          "name": "sys_enter_read"
+        }
+      ]
+    }
+  ],
+  "trigger": {
+    "cmd": "/root/deed/triggers/kill.sh deed"
+  },
+  "verify": {
+    "cmd": "/root/deed/triggers/kill.sh verify"
+  }
+}
