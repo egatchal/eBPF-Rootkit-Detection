@@ -1,4 +1,4 @@
-# Result — kfuncs are a blind spot for the helper-based detector
+# Result, kfuncs are a blind spot for the helper-based detector
 
 **Status:** confirmed 2026-11-24 (`./probe.sh`, static analysis, WSL2 6.6 toolchain).
 
@@ -27,7 +27,7 @@ Running `ebpfkit-monitor report` on the object:
 fatal: couldn't parse asset /kfunc_probe.bpf.o: load BTF: data section .ksyms: missing size
 ```
 
-**The detector does not merely miss the kfuncs — it fails to parse the whole object and
+**The detector does not merely miss the kfuncs, it fails to parse the whole object and
 produces no report at all, not even the control helper (`bpf_get_current_pid_tgid`) it would
 normally flag.** A single kfunc call (via the `.ksyms` section it introduces) makes the
 program opaque to this static helper-based detector.
@@ -45,9 +45,9 @@ program opaque to this static helper-based detector.
 ## Scope / caveats (do not overclaim)
 
 - This is a property of **ebpfkit-monitor's vendored 2021-era `ebpf-go` parser**, which
-  predates kfunc support — not proof that *all* helper-based detectors fail on kfuncs. The
+  predates kfunc support, not proof that *all* helper-based detectors fail on kfuncs. The
   specific failure is on the `.ksyms` BTF datasec.
-- A **modern** tool behaves differently — **confirmed 2026-11-24**: after loading, `bpftool
+- A **modern** tool behaves differently, **confirmed 2026-11-24**: after loading, `bpftool
   prog dump xlated` shows the kfunc calls *by name* (`call bpf_rcu_read_lock#226464`). So the
   contrast is real: the old static ELF parser crashes, the current load-then-dump tool sees
   everything. Evidence in `../falsify-file-read/kfunc-evasion/result.md`.

@@ -1,4 +1,4 @@
-# Isolated live-rootkit testbed — record
+# Isolated live-rootkit testbed, record
 
 **What this is:** a Docker-only harness (`../isolated-vm/`) that boots a **disposable**
 Ubuntu 24.04 guest (kernel 6.8, stock cloud image) under QEMU/KVM, runs a detector inside

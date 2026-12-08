@@ -1,4 +1,4 @@
-# tc_split_route_rewrite — R2 read + R1 update in one program (two routes)
+# tc_split_route_rewrite, R2 read + R1 update in one program (two routes)
 
 - **Attach type:** tc egress (clsact, `SEC("tc")`).
 - **Access route:** the gate READ is direct packet access (bounds-checked `skb->data`, typed

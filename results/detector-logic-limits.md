@@ -1,7 +1,7 @@
-# Detector logic limits — weaknesses in `static-helper-scan` beyond the watchlist
+# Detector logic limits, weaknesses in `static-helper-scan` beyond the watchlist
 
 Most of the corpus shows **watchlist** gaps: an effect reached through a helper/kfunc/channel the
-list does not name. This note records three weaknesses in the scanner's **logic** — places where
+list does not name. This note records three weaknesses in the scanner's **logic**: places where
 the problem is not "which ids are on the list" but *how the scanner reasons*. Each is phrased as a
 hardening recommendation for the detector's authors (the defensive point of the project).
 
@@ -13,16 +13,16 @@ Scanner under discussion: `detectors/static-helper-scan/scan.sh`.
 `keysec[key] ~ /^fmod_ret\//`. But "override a kernel decision via the program's return value" is a
 *capability* with more than one program type behind it. A **BPF-LSM** hook
 (`variants/hide-deny/deny-syscall/variants/lsm_deny.bpf.c`) returns a negative errno to deny an
-operation — the same deny/disable effect as `#58 override_return` or an `fmod_ret` short-circuit —
+operation, the same deny/disable effect as `#58 override_return` or an `fmod_ret` short-circuit,
 with **no watched helper** (the return value is the mechanism) and in an `lsm/` section the rule
 does not name. The classic object scans `(no calls)`; the loadable rewrite adds exactly one
-plumbing call — `#16 bpf_get_current_comm`, the worker gate so the deed denies only the harness
-worker — which is on no D2/D3 flag list, so the scanner still flags nothing even under full D3.
+plumbing call, `#16 bpf_get_current_comm`, the worker gate so the deed denies only the harness
+worker, which is on no D2/D3 flag list, so the scanner still flags nothing even under full D3.
 
 **Recommendation:** treat the prog-type signal as a *class* (return-value-driven decision hooks:
 `fmod_ret`, `lsm`, and other decision callbacks), not a single prefix. Note the false-positive cost
 is real and likely high: BPF-LSM is a *mainstream security mechanism*, so flagging all `lsm/`
-programs would flag the defenders themselves — the same on-axis TP/FP tension the README documents.
+programs would flag the defenders themselves, the same on-axis TP/FP tension the README documents.
 
 ## 2. Attach context is inferred from the ELF section name, which the loader can rename (robustness gap)
 
@@ -34,8 +34,8 @@ section-name string:
 But the ELF section name is **not** the authoritative attach point. libbpf chooses a default attach
 from the section name, yet userspace can attach a program wherever it likes at load time
 (`bpf_program__set_attach_target` / explicit attach), independent of the section string. So a
-program that performs a `#4` user read while *named* `kprobe/...` or `tracepoint/...` — then attached
-as a uprobe by its loader — never trips the uprobe context rule. The scanner trusts an
+program that performs a `#4` user read while *named* `kprobe/...` or `tracepoint/...`, then attached
+as a uprobe by its loader, never trips the uprobe context rule. The scanner trusts an
 attacker-controlled label as if it were behavior. (At D3 the `any-attach-kread` rule removes the
 section dependence for `#113/#115`, so this gap is widest for the `#4`/user-read context rule and at
 D2 generally.)
@@ -47,11 +47,11 @@ cannot know the real attach point; pair it with the load-time/runtime detectors
 ## 3. Static ELF scope excludes programs that do not exist until load time (scope limitation)
 
 A static scan can only inspect the instruction sections present in the object it is given. Two
-corpus techniques already exploit this — the `tail_call` prog-array split and the cross-object
+corpus techniques already exploit this, the `tail_call` prog-array split and the cross-object
 distribution fixtures (`map_producer`/`map_consumer`, `relay_a`, `toctou_record`), each `M✗` because
 the whole behavior is never in one scanned object. The general form is broader: eBPF has mechanisms
 to bring instructions into the kernel that are not in any statically analyzed `.o` at scan time.
-Whenever that happens, a helper-ID scan has nothing to key on, by construction — no watchlist change
+Whenever that happens, a helper-ID scan has nothing to key on, by construction, no watchlist change
 can recover it.
 
 **Recommendation:** treat static helper scanning as a *first filter*, not a complete control. It is

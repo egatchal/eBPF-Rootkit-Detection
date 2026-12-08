@@ -11,7 +11,7 @@ channel variants) was never put through the runtime detectors in the committed p
 
 These runs used a **native Docker daemon inside WSL2 Ubuntu** (nested virtualization enabled, so
 `/dev/kvm` is exposed to containers) rather than Docker Desktop, which cannot pass `/dev/kvm`. Same
-6.8 guest image and same detector scripts as the committed matrix — only the host Docker differs.
+6.8 guest image and same detector scripts as the committed matrix, only the host Docker differs.
 
 ## Result
 
@@ -21,17 +21,17 @@ These runs used a **native Docker daemon inside WSL2 Ubuntu** (nested virtualiza
 | loadtime | 2 | 12 | 11 |
 
 **The only two catches are `override_fatal` (`#58 override_return`) and `write_corrupt`
-(`#36 probe_write_user`)** — the two new fixtures that invoke a watched helper. Everything else is
-missed (network skb helpers, kill `#109`, output channels — none on the `{#36,#58}` axis these two
+(`#36 probe_write_user`)**: the two new fixtures that invoke a watched helper. Everything else is
+missed (network skb helpers, kill `#109`, output channels, none on the `{#36,#58}` axis these two
 detectors watch) or errors out as a load wall (so it is not in the 79 loadable set).
 
-## Reconciliation — this backs the headline numbers
+## Reconciliation, this backs the headline numbers
 
 Committed matrix caught: bpftool **8**, loadtime **9**. Adding the two new catches: **bpftool 10,
-loadtime 11** — exactly the aggregate `widened-watchlist.md` reports over the 79 loadable set. The
+loadtime 11**: exactly the aggregate `widened-watchlist.md` reports over the 79 loadable set. The
 runtime columns in the figures are therefore **measured, not inferred**.
 
-**Not run on the new fixtures:** tracee (behavioral) — the new fixtures are helper-shaped and tracee
+**Not run on the new fixtures:** tracee (behavioral), the new fixtures are helper-shaped and tracee
 caught none of the original helper-shaped corpus either, so its count is unchanged; a full tracee
 re-run is optional. The `error` rows are load walls (verifier/attach), consistent with their
 exclusion from the 79 loadable set.

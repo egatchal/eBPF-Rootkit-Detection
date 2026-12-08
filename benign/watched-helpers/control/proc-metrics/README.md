@@ -4,12 +4,12 @@ A **legitimate** per-process metrics collector that uses `bpf_get_current_pid_tg
 `bpf_get_current_comm` to attribute a counter to the running task. Reads only the current
 task's own id/name, writes nothing, hides nothing.
 
-These helpers are **ubiquitous and benign on their own** — they appear in nearly every
+These helpers are **ubiquitous and benign on their own**: they appear in nearly every
 eBPF program (including the other benign cases here). This case exists to make that point:
 a single-helper query that treats them as suspicious is almost entirely false positives.
 
-- `src/proc_metrics.bpf.c` — the program (classic-eBPF style, no vmlinux.h).
-- `result.md` — detector outcome.
+- `src/proc_metrics.bpf.c`, the program (classic-eBPF style, no vmlinux.h).
+- `result.md`, detector outcome.
 
 ## Helpers
 

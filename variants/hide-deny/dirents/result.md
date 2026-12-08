@@ -1,4 +1,4 @@
-# hide-deny/dirents — Hide a file from a directory listing (getdents).
+# hide-deny/dirents, Hide a file from a directory listing (getdents).
 
 **Objective:** Hide a file from a directory listing (getdents).
 

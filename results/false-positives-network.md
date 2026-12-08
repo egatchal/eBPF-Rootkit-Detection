@@ -19,27 +19,27 @@ flagged set: `bpf_skb_store_bytes` (#9), `bpf_l3_csum_replace` (#10), `bpf_l4_cs
 `bpf_skb_load_bytes` (#26), `bpf_xdp_adjust_tail` (#65), `bpf_skb_load_bytes_relative` (#68). These
 are the helpers the R1 (substitution) network fixtures use to read/rewrite packet contents.
 
-## Malicious side — the 10 network-tamper fixtures
+## Malicious side, the 10 network-tamper fixtures
 
 Scanned at `D3 + D4_NET`:
 
 | Outcome | Count | Fixtures |
 |---|:--:|---|
-| **Caught** (R1 — uses a packet helper) | 6 | `socket_filter_read` (#26), `tc_loadbytes_relative` (#68), `tc_csum_rewrite` (#9/#11), `tc_split_route_rewrite` (#9), `xdp_adjust_tail` (#65), `tc_tailcall_payload` (#9) |
-| **Missed** (R2 — direct packet access, no helper) | 4 | `tc_ingress_direct_read`, `tc_egress_direct_write`, `xdp_direct_rewrite`, `cgroup_skb_direct_read` |
+| **Caught** (R1, uses a packet helper) | 6 | `socket_filter_read` (#26), `tc_loadbytes_relative` (#68), `tc_csum_rewrite` (#9/#11), `tc_split_route_rewrite` (#9), `xdp_adjust_tail` (#65), `tc_tailcall_payload` (#9) |
+| **Missed** (R2, direct packet access, no helper) | 4 | `tc_ingress_direct_read`, `tc_egress_direct_write`, `xdp_direct_rewrite`, `cgroup_skb_direct_read` |
 
 Widening the list closes only the substitution (helper) network techniques. The direct
 `data`/`data_end` pointer access ones reach the same packet read/write with no call, so no watchlist
-width reaches them — the same structural floor seen on the read axis.
+width reaches them, the same structural floor seen on the read axis.
 
-## Benign side — 30 real datapath objects
+## Benign side, 30 real datapath objects
 
 **Corpus:** 30 kernel-side CO-RE objects compiled (Docker, clang 14, `-O2 -g -target bpf`,
 `-D__TARGET_ARCH_x86`) from two canonical public sources, nothing run:
 
-- **xdp-tutorial** (`github.com/xdp-project/xdp-tutorial` @ `4e2bf5658434e8ae12f281b9b182bb188766a319`) — 16 objects.
+- **xdp-tutorial** (`github.com/xdp-project/xdp-tutorial` @ `4e2bf5658434e8ae12f281b9b182bb188766a319`), 16 objects.
 - **Linux kernel selftests/bpf** (`torvalds/linux` v6.8 @ `e8f897f4afef0031fe618a8e94127a0934896aba`,
-  `tools/testing/selftests/bpf/progs`) — 14 datapath objects (`test_cls_redirect`, `test_l4lb`,
+  `tools/testing/selftests/bpf/progs`), 14 datapath objects (`test_cls_redirect`, `test_l4lb`,
   `xdp_synproxy_kern`, `test_tc_neigh`, the `test_xdp_adjust_tail_*` pair, etc.).
 
 Objects live under `benign/network/`, each group with a `SOURCES.md` (project, pinned commit, build
@@ -60,14 +60,14 @@ The 7 newly flagged by widening are all legitimate packet processors using the w
 
 The network capability reproduces the read-axis result exactly:
 
-1. **Widening catches substitution** — 6 of 10 network fixtures, the helper-using ones.
-2. **Widening cannot reach the structural floor** — the 4 direct-packet-access fixtures call no
+1. **Widening catches substitution**: 6 of 10 network fixtures, the helper-using ones.
+2. **Widening cannot reach the structural floor**: the 4 direct-packet-access fixtures call no
    helper, so they stay missed at every watchlist width.
-3. **Widening floods false positives** — 27% of real benign datapath eBPF is flagged, because the
+3. **Widening floods false positives**: 27% of real benign datapath eBPF is flagged, because the
    packet helpers (`#9`/`#26`/`#65`) are the ordinary vocabulary of every tc/XDP tool.
 
 A helper watchlist is sound for the capabilities the verifier forces through a single helper
-(write/forge/kill); on the capabilities with many routes — read and network — widening the list only
+(write/forge/kill); on the capabilities with many routes, read and network, widening the list only
 chases the substitution slice, at a false-positive cost, and never reaches the direct-access floor.
 
 ## Reproduce

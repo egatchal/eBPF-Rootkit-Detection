@@ -1,4 +1,4 @@
-# naive-helper-scan — the minimal helper-ID baseline (Stage-1 column)
+# naive-helper-scan, the minimal helper-ID baseline (Stage-1 column)
 
 A deliberately **unrefined** static helper-ID detector, kept as a contrast column so the
 measurement can show what `static-helper-scan`'s refinements actually buy. See
@@ -22,7 +22,7 @@ It shares `static-helper-scan`'s raw-byte call parser, so any verdict difference
 `static-scan` is the *hardened* helper-ID detector (D2); `ebpfkit-monitor` watches an even
 narrower set (`{36,58}`, D0). `naive-helper-scan` pins down the **minimal** end of the axis so the
 coverage grid can attribute each catch to a specific refinement rather than to "helper-ID scanning"
-in the abstract. It is **not** a contribution and **not** meant to be good — it is the strawman the
+in the abstract. It is **not** a contribution and **not** meant to be good, it is the strawman the
 refinements improve on, made runnable and honest.
 
 ## Run

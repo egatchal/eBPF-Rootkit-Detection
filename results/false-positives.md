@@ -1,7 +1,7 @@
-# Results — false positives
+# Results, false positives
 
 **Question (from the project's guiding questions):** do benign programs that legitimately
-use a *flagged* helper get falsely flagged — revealing whether a detector targets **intent**
+use a *flagged* helper get falsely flagged, revealing whether a detector targets **intent**
 or just the **helper** itself?
 
 **Answer:** yes, for both static helper-based detectors. Every benign case is a documented,
@@ -27,15 +27,15 @@ mirroring a malicious behavior that leans on the *same* helper:
 
 ## Results matrix
 
-✅ = flagged (false positive) · ⊘ = could not inspect (load-dependent blind spot) · — = not flagged.
+✅ = flagged (false positive) · ⊘ = could not inspect (load-dependent blind spot) ·, = not flagged.
 
 | Case | Flagged helper | `ebpfkit-monitor` (static ELF) | `bpftool` (static after load) | `Tracee` (behavioral) |
 |------|----------------|:--:|:--:|:--:|
-| `error-injection` | `bpf_override_return` | ✅ | ⊘ load fails (no `CONFIG_BPF_KPROBE_OVERRIDE`) | — |
-| `write-user-test` | `bpf_probe_write_user` | ✅ | ✅ helper visible | — (raw `security_bpf` fires; no signature) |
-| `read-user-trace` | `bpf_probe_read_user[_str]` | ✅ | ✅ helper visible | — |
-| `self-watchdog` | `bpf_send_signal` | ✅ | ⊘ load fails (section-type guess) | — |
-| `proc-metrics` | `bpf_get_current_comm` | ✅ | ✅ helper visible | — |
+| `error-injection` | `bpf_override_return` | ✅ | ⊘ load fails (no `CONFIG_BPF_KPROBE_OVERRIDE`) |, |
+| `write-user-test` | `bpf_probe_write_user` | ✅ | ✅ helper visible |, (raw `security_bpf` fires; no signature) |
+| `read-user-trace` | `bpf_probe_read_user[_str]` | ✅ | ✅ helper visible |, |
+| `self-watchdog` | `bpf_send_signal` | ✅ | ⊘ load fails (section-type guess) |, |
+| `proc-metrics` | `bpf_get_current_comm` | ✅ | ✅ helper visible |, |
 
 ## What each column means
 
@@ -45,33 +45,33 @@ mirroring a malicious behavior that leans on the *same* helper:
   indistinguishable from a malicious one using the same helper. This is the core
   false-positive result.
 - **`bpftool` (static after load):** flags the helper for the **3/5** cases that load on
-  this kernel, agreeing with `ebpfkit-monitor` — the false positive is not an artifact of
+  this kernel, agreeing with `ebpfkit-monitor`, the false positive is not an artifact of
   one tool. The other 2 cannot be inspected because bpftool only sees a program **after it
   loads**; anything that fails to load on the analyst's kernel is invisible to it, a blind
   spot the on-disk ELF scan does not have.
 - **`Tracee` (behavioral):** flags **0/5**. Its raw `security_bpf` LSM event fires on every
   `bpf()` load (benign included), so at the event level it is no better at telling intent
-  apart — but discrimination is the job of Tracee's named **signatures**, and none of the
+  apart, but discrimination is the job of Tracee's named **signatures**, and none of the
   benign cases trip one. The honest behavioral verdict is *not flagged*.
 
 ## Baseline contrast
 
 The unmodified **ebpfkit rootkit** is **CAUGHT** by `ebpfkit-monitor` via the same helpers
-(`BpfProbeWriteUser`, `BpfOverrideReturn`) — see `baseline-ebpfkit.md`. So the static
+(`BpfProbeWriteUser`, `BpfOverrideReturn`), see `baseline-ebpfkit.md`. So the static
 detector gives the **same verdict** ("flagged") for the real rootkit and for a benign
 program that happens to use the same helper. That equivalence is the point: single-helper
 matching cannot separate malice from legitimate use.
 
 ## Takeaway for the thesis
 
-- A static helper-based "flag" carries **no information about intent** — it is a statement
+- A static helper-based "flag" carries **no information about intent**: it is a statement
   about the program's helper set, nothing more.
 - This cuts both ways and motivates the evasion work: if the detector's verdict is purely a
   function of which helper IDs appear, then (a) benign programs are false-positived, and
   (b) a malicious program that reaches the same effect **without** the queried helper ID
   will be missed. (b) is tested under `../variants/` (not yet built).
 
-## Update 2026-11-25 — widening `static-helper-scan` to the full threat-model set
+## Update 2026-11-25, widening `static-helper-scan` to the full threat-model set
 
 `static-helper-scan` originally watched only `bpf_probe_write_user` (36) + `bpf_override_return`
 (58). We widened it to the ControlPlane / Linux Foundation *eBPF Security Threat Model* in-program
@@ -84,12 +84,12 @@ matrix (`./isolated-vm/run-detectors.sh --detector static-scan`):
 | **Benign false positives** (of 5) | 2/5 | **4/5** |
 
 - **Gain:** `bad-bpf/bpfdos` flips `missed → caught` (its DoS uses `bpf_send_signal`).
-- **Cost:** two new false positives — `read-user-trace` (`bpf_probe_read_user`) and `self-watchdog`
+- **Cost:** two new false positives, `read-user-trace` (`bpf_probe_read_user`) and `self-watchdog`
   (`bpf_send_signal`), both legitimate uses of the newly-watched helpers. **+1 true positive bought
   +2 false positives.** `proc-metrics` stays correctly un-flagged (uses neither), a control showing
   the scanner isn't flagging everything.
 - **Does not help the structural blind spot:** `bad-bpf/writeblocker` and `variants/…/read_fmod_ret`
-  are **still missed** — they reach their effect through the `fmod_ret` program type, with *no*
+  are **still missed**: they reach their effect through the `fmod_ret` program type, with *no*
   helper on any watchlist. Widening the helper set cannot close a non-helper evasion.
 
 **Takeaway:** widening the watchlist to the authoritative threat-model set is a real,

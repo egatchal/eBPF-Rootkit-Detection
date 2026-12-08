@@ -1,4 +1,4 @@
-# Baseline — bad-bpf vs. the static helper detectors
+# Baseline, bad-bpf vs. the static helper detectors
 
 **Date:** 2026-11-25
 **Sample:** [`bad-bpf`](https://github.com/pathtofile/bad-bpf) (pathtofile), pinned commit
@@ -43,16 +43,16 @@ script); `test-suite.sh` auto-collects them under MALICIOUS, one verdict per pro
 ## Findings
 
 1. **`writeblocker` evades by program type, not by helper choice.** It forces `write()` to look
-   successful via an `fmod_ret` return override — the same *effect* as `bpf_override_return`, but
+   successful via an `fmod_ret` return override, the same *effect* as `bpf_override_return`, but
    through the **program type** instead of a helper, so it calls **no watched helper at all**. A
    helper-set detector is structurally blind to it. This is a distinct evasion axis from the
    write-based variants in `../variants/`: not "swap the flagged helper for an unflagged one" but
    "move the effect out of helpers entirely."
 2. **`bpfdos` reaches a malicious effect through an unwatched helper.** `bpf_send_signal`
    (id 109) is not on the flagged list, so a kill/DoS primitive passes clean. Widening the watch
-   list would catch it — at the cost of flagging benign signal-sending tools.
+   list would catch it, at the cost of flagging benign signal-sending tools.
 3. **`ebpfkit-monitor` cannot parse any bad-bpf object.** Every one errors with
-   `load BTF maps: map rb: missing 'key' in type` — its asset parser predates modern libbpf
+   `load BTF maps: map rb: missing 'key' in type`, its asset parser predates modern libbpf
    BTF-defined maps (e.g. `BPF_MAP_TYPE_RINGBUF` with no key/value). The rootkit-specific tool is
    **inapplicable to current CO-RE objects**, while the independent raw-byte `static-scan` reads
    them fine. Consistent with the earlier kfunc parser-poison finding: brittle structured parser
@@ -64,8 +64,8 @@ script); `test-suite.sh` auto-collects them under MALICIOUS, one verdict per pro
   (PID hide, sudo inject, exec hijack, read falsification) and the first `fmod_ret` and
   `bpf_send_signal` cases.
 - **Evasion catalogue:** `writeblocker` (fmod_ret) and `bpfdos` (send_signal) are two
-  *naturally occurring* evasions of helper-based detection — pulled from a real public tool, not
-  hand-built — that the static helper detector misses by design.
+  *naturally occurring* evasions of helper-based detection, pulled from a real public tool, not
+  hand-built, that the static helper detector misses by design.
 - **Live detection (bpftool / tracee / loadtime) is pending the gated operator step**: load an
   object inside the disposable VM (`../isolated-vm/`) and feed the result back via
   `test.sh`/`test-suite.sh`. Never run outside the isolated guest.

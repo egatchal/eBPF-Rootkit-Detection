@@ -1,4 +1,4 @@
-# Attack-surface analysis — reaching a goal by combining building blocks
+# Attack-surface analysis, reaching a goal by combining building blocks
 
 The goal is fixed (e.g. *recover user-origin data that transits a kernel structure*). Many
 **combinations** of building blocks reach it. A helper-ID detector watches a few specific blocks.
@@ -10,7 +10,7 @@ names the fixture that demonstrates it.
 
 ---
 
-## 1. The core axis — same goal, **different helper function** (the meat)
+## 1. The core axis, same goal, **different helper function** (the meat)
 
 Hold everything else fixed and change only the **read primitive**. This single stage already
 defeats watchlisting, because the read helpers are interchangeable and the list can only name a
@@ -22,12 +22,12 @@ few. Recover the same bytes (an `openat` path / a syscall arg) with each:
 | `#114` probe_read_user_str | sibling of `#112` | D2 (widened) | **caught** | `read/syscall-args/variants/read_str_only` |
 | `#148` copy_from_user | sibling | D2 (widened) | **caught** | `read/syscall-args/variants/copy_from_user` |
 | `#4` generic probe_read **@ uprobe** | generic read | D2 (context) | **caught** | `read-chain-blindspot/mal pamspy` |
-| `#4` generic probe_read **@ tracepoint** | same, other attach | — | **missed** | `read/syscall-args/variants/read_g4` |
+| `#4` generic probe_read **@ tracepoint** | same, other attach |, | **missed** | `read/syscall-args/variants/read_g4` |
 | `#113/#115` probe_read_kernel **@ return probe** | kernel copy | D2 (context) | **caught** | `read/syscall-args/base/read_chain` |
 | `#113/#115` **@ any other attach** | kernel copy | **D3** any-attach-kread | caught *(D3)* | `read/credentials/variants/cred_walk` |
-| `#116` probe_read_kernel_str | kernel string read | — | **missed** | `read/syscall-args/variants/read_k116` |
+| `#116` probe_read_kernel_str | kernel string read |, | **missed** | `read/syscall-args/variants/read_k116` |
 | dynptr read **kfunc** | read via a kfunc (no id) | **D3** kfunc-cap *(only listed kfuncs)* | caught/evadable | `read/exfil/variants/read_accessor_dynptr_ring` |
-| **typed loads (CO-RE)** | read with **no `call` at all** | — | **missed** | `read/syscall-args/variants/zerocall_fexit` |
+| **typed loads (CO-RE)** | read with **no `call` at all** |, | **missed** | `read/syscall-args/variants/zerocall_fexit` |
 
 **The arms race, measured.** `#112` caught → use `#113` (D3 catches) → use `#116` (missed) → use
 `#4` at a tracepoint (missed) → drop to typed loads (missed, no call). Each detector round names one
@@ -38,24 +38,24 @@ and the picker always has another choice.
 
 ---
 
-## 2. Additional levers — more dimensions on top of helper choice
+## 2. Additional levers, more dimensions on top of helper choice
 
 Once helper substitution is established, the other stages multiply the surface further. Each is an
 independent axis you can also vary:
 
-- **Attach point** — the same read block runs at kprobe / tracepoint / uprobe / fentry / raw_tp /
+- **Attach point**: the same read block runs at kprobe / tracepoint / uprobe / fentry / raw_tp /
   iter / timer. This is what turned a single D2 context rule (`#113` only at a return probe) into a
   blind spot at every other attach (`cred_walk`, `dentry_walk`), and why `D3_KREAD` had to widen to
-  *any* attach — at a steep FP cost (`tracepoint-metrics`, `kprobe-argread`, `rawtp-sched`).
-- **Output / exfil channel** — get the bytes out via `#2` map, ringbuf, seq, perf, `#87` queue-push,
+  *any* attach, at a steep FP cost (`tracepoint-metrics`, `kprobe-argread`, `rawtp-sched`).
+- **Output / exfil channel**: get the bytes out via `#2` map, ringbuf, seq, perf, `#87` queue-push,
   or a userspace-mmap'd map. `D3_OUTPUT` watches perf/seq/ringbuf; `#87` and a plain map still evade
   (`read/exfil/variants/out_queuepush`, `read/exfil/variants/map_producer`).
-- **Program type (off-axis)** — reach deny/hide via the `fmod_ret` return override with **no helper
+- **Program type (off-axis)**: reach deny/hide via the `fmod_ret` return override with **no helper
   at all** (`hide-deny/deny-syscall/variants/deny_fmod_ret`, `hide-deny/read-content/variants/read_fmod_ret`). Countered only by a
   program-type rule, not any watchlist.
-- **Kfunc (off-axis)** — read/write/acquire via a kfunc (BTF id, not a helper id):
+- **Kfunc (off-axis)**: read/write/acquire via a kfunc (BTF id, not a helper id):
   `write_dynptr_falsify`, `kfunc_acquire_read`. Countered only by naming the kfunc.
-- **Distribution** — split the chain across 3+ objects/maps (`relay_*`, `frag_*`), or across time
+- **Distribution**: split the chain across 3+ objects/maps (`relay_*`, `frag_*`), or across time
   (`timer_walk`, `toctou_*`), so no single program shows the goal. Not reachable by any single-object
   rule.
 
@@ -79,6 +79,6 @@ attack surface; the detector covers the shaded blocks only.
 **Takeaway.** Coverage is a *region* of a combinatorial surface, not a checklist. Helper
 substitution alone (stage "read") keeps a goal reachable because the blocks are interchangeable and
 three are off the helper axis entirely; the other stages multiply the paths further. A point
-watchlist cannot cover a product space with off-axis exits — which is the structural result the
+watchlist cannot cover a product space with off-axis exits, which is the structural result the
 measurement establishes. See `d3-hardening.md` (per-rule TP/FP), `results/technique-notes/onaxis-siblings.md` (the
 substitution measured), and `measurement-matrix.md` (the full grid).

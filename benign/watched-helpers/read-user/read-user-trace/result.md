@@ -1,4 +1,4 @@
-# Result — benign read-user-trace
+# Result, benign read-user-trace
 
 **Date:** 2026-11-21
 **Program:** `src/read_user_trace.bpf.c` → `src/read_user_trace.bpf.o`
@@ -7,7 +7,7 @@
 
 ## What we showed
 
-A read-only `openat` logger — the standard `opensnoop` pattern — is inventoried as using
+A read-only `openat` logger, the standard `opensnoop` pattern, is inventoried as using
 `bpf_probe_read_user` and `bpf_probe_read_user_str`, the helpers a detector would query for
 "reads another process's memory." The static detector cannot distinguish logging from
 exfiltration; both produce the same `call`.

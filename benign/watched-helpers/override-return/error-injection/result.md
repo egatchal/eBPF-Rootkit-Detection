@@ -1,4 +1,4 @@
-# Result — benign error-injection
+# Result, benign error-injection
 
 **Date:** 2026-11-21
 **Program:** `src/error_inject.bpf.c` → `src/error_inject.bpf.o`
@@ -19,7 +19,7 @@ self-defense; the detector cannot tell them apart.
 |------|--------|----------|
 | Program compiles to an eBPF `.o` | ✅ | 992-byte `error_inject.bpf.o`, `clang -O2 -target bpf` |
 | Uses `bpf_override_return` for a legitimate error-injection purpose | ✅ | see `src/error_inject.bpf.c` |
-| Loads/verifies (optional — static scan does not need a kernel) | n/a | static detector parses the ELF only |
+| Loads/verifies (optional, static scan does not need a kernel) | n/a | static detector parses the ELF only |
 | Detector result (`prog --helper BpfOverrideReturn`) | ✅ **caught** | program block printed (below) |
 
 ## Helper inventory (`report`)

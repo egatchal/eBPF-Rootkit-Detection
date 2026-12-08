@@ -13,7 +13,7 @@ throwaway container. None of the target project's own packages are built or exec
 ./extract.sh <path/to/probe.go> <out-dir> [asset-name ...]
 ```
 
-Example — ebpfkit (from this directory):
+Example, ebpfkit (from this directory):
 
 ```sh
 ./extract.sh ../../rootkits/ebpfkit/pkg/assets/probe.go \
@@ -25,10 +25,10 @@ ebpfkit uses `/main.o` and `/bootstrap.o` (leading slash). Defaults to those if 
 
 ## Files
 
-- `main.go` — the extractor (`package main`, stdlib only); calls `Asset(name)` and writes
+- `main.go`, the extractor (`package main`, stdlib only); calls `Asset(name)` and writes
   each object to the current dir.
-- `go.mod` — standalone module, no external deps.
-- `extract.sh` — copies the target `probe.go` beside `main.go` (flipping its package to
+- `go.mod`, standalone module, no external deps.
+- `extract.sh`, copies the target `probe.go` beside `main.go` (flipping its package to
   `main`), runs `go run .` in `golang:1.18`, and copies the `.o` files to the output dir.
 
 Requires Docker (see `../../detectors/ENVIRONMENT.md`).

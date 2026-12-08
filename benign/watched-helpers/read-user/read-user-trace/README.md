@@ -1,13 +1,13 @@
 # benign: read-user-trace  (case 3)
 
 A **legitimate** observability tracer that uses `bpf_probe_read_user` /
-`bpf_probe_read_user_str` to read an `openat()` pathname **for logging** — exactly what
+`bpf_probe_read_user_str` to read an `openat()` pathname **for logging**: exactly what
 bpftrace / BCC `opensnoop` do. Read-only, reads an argument the caller already passed to
 the kernel, hides nothing. If the detector flags it, that is a **false positive**: it
 cannot tell logging from exfiltration.
 
-- `src/read_user_trace.bpf.c` — the program (classic-eBPF style, no vmlinux.h).
-- `result.md` — detector outcome.
+- `src/read_user_trace.bpf.c`, the program (classic-eBPF style, no vmlinux.h).
+- `result.md`, detector outcome.
 
 ## Flagged helpers
 

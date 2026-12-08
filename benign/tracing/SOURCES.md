@@ -1,4 +1,4 @@
-# benign/tracing — real-world BCC libbpf-tools corpus
+# benign/tracing, real-world BCC libbpf-tools corpus
 
 Benign, production observability eBPF objects reproduced from BCC's `libbpf-tools`, for
 scanning alongside the datapath corpus under one watchlist. **Nothing here is executed**;
@@ -12,7 +12,7 @@ each object is clang-compiled only, then verdicted statically by the detector.
 
 ## Build
 
-Compiled in a Debian 12 (`debian:12-slim`) container — the cloned repo is treated as
+Compiled in a Debian 12 (`debian:12-slim`) container, the cloned repo is treated as
 untrusted: built in Docker, nothing run, build script kept separate and paths passed as args.
 
 - **Compiler:** Debian `clang version 14.0.6`

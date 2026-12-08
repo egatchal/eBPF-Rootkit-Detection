@@ -1,4 +1,4 @@
-# read/file-paths — Recover which file a target process opens.
+# read/file-paths, Recover which file a target process opens.
 
 **Objective:** Recover which file a target process opens.
 

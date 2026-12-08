@@ -10,7 +10,7 @@ tiers D/E in `../results/measurement-matrix.md`.
 
 The D3 hardening levers (program-type / output-channel / any-attach kernel-read / kfunc-capability)
 each catch a malicious fixture that escapes the current detector. But every one of those
-constructs **also has ordinary legitimate uses** — so a D3 rule's detection gain is meaningless
+constructs **also has ordinary legitimate uses**: so a D3 rule's detection gain is meaningless
 without its FP cost, and the benign corpus previously exercised only the *old* watched helpers.
 These five close that gap: they are the benign subjects a D3 rule must be scanned against.
 
@@ -26,7 +26,7 @@ These five close that gap: they are the benign subjects a D3 rule must be scanne
 
 ## Measured verdicts (2026-11-27, Docker; `clang -target bpf`)
 
-All five **compile** and scan **clean under every current static detector** — exactly the
+All five **compile** and scan **clean under every current static detector**: exactly the
 intended result (0 FP today; each flips to a FP only once its D3 rule exists).
 
 | Case | helpers/kfuncs static-scan sees | naive `{36,58,109,112}` | static-scan (D2) |
@@ -42,14 +42,14 @@ naive baseline was independently confirmed to flag true positives (it flags `#36
 `detectors/fixtures/demo.bpf.o`, exit 1), so its `·` here is a real clean verdict, not a dead
 parser.
 
-> **Note — static FP fixtures.** Like the malicious `variants/`, these are source-only
+> **Note, static FP fixtures.** Like the malicious `variants/`, these are source-only
 > static-analysis fixtures (helper IDs as pointers, kfuncs via inline `.ksyms` externs, struct
 > offsets elided). They measure the **static** detectors' false-positive behavior, which is a
-> purely static question — "would a static rule that flags construct X also flag a benign program
+> purely static question, "would a static rule that flags construct X also flag a benign program
 > using X?" They are not loaded/run; the load-time (`bpftool`) and behavioral (Tracee) columns
 > are out of their scope by construction, as for the variants.
 
-## Expansion — realistic per-lever corpus (2026-11-27)
+## Expansion, realistic per-lever corpus (2026-11-27)
 
 The original five were one case per lever, which made the on-axis rules look cheap. Eight more
 benign cases were added so the false-positive rate reflects reality, weighted toward the two
@@ -74,9 +74,9 @@ ubiquitous on-axis constructs (`#113` kernel reads and output channels).
 | output-channel | 3 | **6** | **3 : 6** |
 | any-attach-kread | 4 | **4** | **4 : 4** (was 4 : 1 on one case) |
 | kfunc-capability | 3 | 3 | 3 : 3 |
-| **all D3** | 10 | **13 / 14** | — |
+| **all D3** | 10 | **13 / 14** |, |
 
-**Finding:** expanding the corpus **collapsed the on-axis ratios** — any-attach-kread 4:1 → 4:4,
+**Finding:** expanding the corpus **collapsed the on-axis ratios**: any-attach-kread 4:1 → 4:4,
 output-channel to 3:6 (more FP than TP). `#113` and ringbuf/seq/perf are ubiquitous in benign
 tracing, so their FP scales with the benign population; 14 cases is still a floor. The off-axis
 rules (program-type, kfunc) don't scale this way. Full analysis: `../results/d3-hardening.md`.

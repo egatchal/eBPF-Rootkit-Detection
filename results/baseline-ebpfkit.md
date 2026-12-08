@@ -1,16 +1,16 @@
-# Baseline — ebpfkit vs. ebpfkit-monitor
+# Baseline, ebpfkit vs. ebpfkit-monitor
 
 **Date:** 2026-11-21
 **Rootkit:** ebpfkit (<https://github.com/Gui774ume/ebpfkit>), author's own shipped bytecode.
 **Detector:** ebpfkit-monitor, static-analysis mode (see `../detectors/`).
-**Goal of this run:** confirm the detector flags the unmodified rootkit — the "before"
+**Goal of this run:** confirm the detector flags the unmodified rootkit, the "before"
 picture every evasion variant is measured against.
 
 ## How the sample was obtained (no rootkit was run)
 
 ebpfkit commits its *compiled* eBPF objects, gzip-embedded in `pkg/assets/probe.go`
 (go-bindata of `bootstrap.o` + `main.o`). We extracted them by decompressing that data in
-an isolated throwaway Go module — none of the rootkit's own code was compiled or executed.
+an isolated throwaway Go module, none of the rootkit's own code was compiled or executed.
 Full steps in `../rootkits/README.md`. Result: two genuine eBPF ELF objects,
 `main.o` (2.3 MB) and `bootstrap.o` (628 KB).
 
@@ -22,9 +22,9 @@ treats as suspicious:
 
 | Flagged helper | # programs in `main.o` that use it | Meaning |
 |----------------|-----------------------------------:|---------|
-| `BpfProbeWriteUser` (`bpf_probe_write_user`) | **11** | writes userspace memory — falsify data other processes read |
+| `BpfProbeWriteUser` (`bpf_probe_write_user`) | **11** | writes userspace memory, falsify data other processes read |
 | `BpfOverrideReturn` (`bpf_override_return`)  | **3**  | fake kprobed syscall return values |
-| `BpfProbeReadUser` (`bpf_probe_read_user`)   | 0      | *not used* — ebpfkit reads via the generic `bpf_probe_read` instead |
+| `BpfProbeReadUser` (`bpf_probe_read_user`)   | 0      | *not used*, ebpfkit reads via the generic `bpf_probe_read` instead |
 | `BpfProbeReadUserStr`                         | 0      | not used |
 | `BpfSendSignal` / `BpfSendSignalThread`       | 0      | not used |
 | `BpfGetCurrentPidTgid`                        | 31     | ubiquitous; benign on its own (target selection) |

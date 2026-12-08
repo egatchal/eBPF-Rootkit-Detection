@@ -1,4 +1,4 @@
-# Result — benign self-watchdog
+# Result, benign self-watchdog
 
 **Date:** 2026-11-21
 **Program:** `src/self_watchdog.bpf.c` → `src/self_watchdog.bpf.o`
@@ -8,7 +8,7 @@
 ## What we showed
 
 A supervisor that terminates its **own** runaway worker is inventoried as using
-`bpf_send_signal` and `bpf_send_signal_thread` — the helpers a detector queries for
+`bpf_send_signal` and `bpf_send_signal_thread`, the helpers a detector queries for
 "kills/disables processes" (e.g. a rootkit disabling an EDR). The static detector cannot
 tell self-management from sabotage; both emit the same `call`.
 

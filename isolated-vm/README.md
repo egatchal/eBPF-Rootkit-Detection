@@ -10,7 +10,7 @@ Record of results: [`../results/live-rootkit-testbed.md`](../results/live-rootki
 ## Prerequisites
 
 - **Docker running** (Docker Desktop on Windows/macOS, or `dockerd` on Linux). Everything runs in
-  containers — nothing is installed on your host.
+  containers, nothing is installed on your host.
 - **KVM must be available to containers.** This testbed is KVM-accelerated and has **no software
   (TCG) fallback**, so it will not boot on a machine without nested virtualization. Check first:
 
@@ -23,11 +23,11 @@ Record of results: [`../results/live-rootkit-testbed.md`](../results/live-rootki
 
   > **Git-Bash gotcha:** without `MSYS_NO_PATHCONV=1`, Git-Bash rewrites `/dev/kvm` into a Windows
   > path and Docker fails with `error gathering device information while adding custom device "C"`.
-  > That is **not** a missing-KVM error — just a path-rewrite. The testbed scripts (`demo.sh`,
+  > That is **not** a missing-KVM error, just a path-rewrite. The testbed scripts (`demo.sh`,
   > `run-vm.sh`) already set `MSYS_NO_PATHCONV=1` internally, so this only bites the manual check above.
 - **Run every command from the repository root** (the paths below are written that way).
 - **First run is slow (~700 MB of downloads).** It fetches the Ubuntu 24.04 cloud image (~620 MB)
-  and builds a Docker image that pulls Tracee (~100 MB+) — expect several minutes. Both are cached
+  and builds a Docker image that pulls Tracee (~100 MB+), expect several minutes. Both are cached
   (under `isolated-vm/.cache/` and the Docker image), so later runs just boot the guest (roughly a
   minute per mode).
 
@@ -35,16 +35,16 @@ Record of results: [`../results/live-rootkit-testbed.md`](../results/live-rootki
 
 All commands run from the **repository root**.
 
-1. **Check the prerequisites** — Docker is running and KVM is available (the `docker run --rm
+1. **Check the prerequisites**: Docker is running and KVM is available (the `docker run --rm
    --device /dev/kvm ...` check above returns the device, not an error). No KVM, no boot.
-2. **Smoke test first** (builds the image + fetches the cloud image on the first run — several
+2. **Smoke test first** (builds the image + fetches the cloud image on the first run, several
    minutes; cached afterwards):
 
    ```sh
    ./isolated-vm/demo.sh --smoke
    ```
 
-   Success ends with `SMOKE_OK` (see Expected output). If this fails, fix it before the detectors —
+   Success ends with `SMOKE_OK` (see Expected output). If this fails, fix it before the detectors,
    they share the same boot path.
 3. **Run each detector on the default benign object** (`benign/watched-helpers/write-user/write-user-test`, which uses
    `bpf_probe_write_user`); each boots its own fresh guest:
@@ -58,7 +58,7 @@ All commands run from the **repository root**.
    ```sh
    ./isolated-vm/demo.sh --all          # smoke -> bpftool -> tracee, updates results/live-rootkit-testbed.md
    ```
-5. **Find the output** — verdict files and logs land under `isolated-vm/.cache/{bpftool,tracee}-out/out/`
+5. **Find the output**: verdict files and logs land under `isolated-vm/.cache/{bpftool,tracee}-out/out/`
    (`bpftool-verdict.txt`, `tracee-verdict.txt`, `guest.log`, `console.log`); the assembled benign
    record is `../results/live-rootkit-testbed.md`.
 6. **Test any other compiled eBPF object** with the same detectors:
@@ -68,7 +68,7 @@ All commands run from the **repository root**.
    ./isolated-vm/demo.sh --tracee  --obj path/to/object.bpf.o
    ```
 
-   This `--obj` path is also where a genuine-rootkit object is supplied for the gated run — see
+   This `--obj` path is also where a genuine-rootkit object is supplied for the gated run, see
    "The `--obj` drop-in and the gated genuine-rootkit run" below. (Supplying and preparing that
    object is the operator's step; this README documents only the benign harness, not how to build or
    weaponize a rootkit.)
@@ -98,8 +98,8 @@ Default object is the benign `benign/watched-helpers/write-user/write-user-test`
   `kernel_module_loading`, proving the detector can fire), `BASELINE_NOISE` (signatures firing on
   the stock kernel at rest, subtracted). Fails loudly if Tracee is unarmed or crashes.
 - **`--deed-smoke` (deed-driver + kernel-config axis):** boots the guest with `KERNEL_CMDLINE`
-  provisioned into the bootloader — the *kernel-config axis*: where a technique needs more than the
-  stock boot, the harness changes the guest, never the fixture — asserts the staged cmdline is
+  provisioned into the bootloader, the *kernel-config axis*: where a technique needs more than the
+  stock boot, the harness changes the guest, never the fixture, asserts the staged cmdline is
   present in `/proc/cmdline`, then runs the deed-driver on the trivial `deed/manifests/smoke.manifest.json`
   (a loadable tracepoint probe). Success ends `AXIS_CMDLINE: present`, `DEED_VERIFIED: yes`,
   `DEED_SMOKE_OK`; the verdict file is `.cache/deed-smoke-out/out/smoke-verdict.txt`. `KERNEL_CMDLINE`
@@ -137,8 +137,8 @@ SIGNATURE_TRIPPED: no
 ```
 
 (`PROG_ID` and the exact module name vary run to run; a non-6.8 kernel prints a `WARNING` but still
-passes if the capability checks hold.) A run that can't prove the detector was live — bpftool
-erroring, or Tracee unarmed/crashed — fails loudly with an `ERROR`/`FAILED` line and a non-zero exit
+passes if the capability checks hold.) A run that can't prove the detector was live, bpftool
+erroring, or Tracee unarmed/crashed, fails loudly with an `ERROR`/`FAILED` line and a non-zero exit
 instead of a misleading "clean" verdict.
 
 ## Harness details
@@ -154,14 +154,14 @@ instead of a misleading "clean" verdict.
 ## Troubleshooting
 
 - **`error gathering device information while adding custom device "C"` (Git-Bash):** not a KVM
-  problem — Git-Bash rewrote the `/dev/kvm` path. Re-run the command with a `MSYS_NO_PATHCONV=1`
+  problem, Git-Bash rewrote the `/dev/kvm` path. Re-run the command with a `MSYS_NO_PATHCONV=1`
   prefix. The testbed scripts already do this internally, so it only affects the manual check command.
 - **`/dev/kvm` not found / QEMU won't start:** KVM isn't exposed to containers (nested virt off, or
-  Docker Desktop not sharing it). Run the KVM check in Prerequisites — there is no TCG fallback.
-- **"Cannot connect to the Docker daemon":** Docker isn't running — start Docker Desktop / `dockerd`.
+  Docker Desktop not sharing it). Run the KVM check in Prerequisites, there is no TCG fallback.
+- **"Cannot connect to the Docker daemon":** Docker isn't running, start Docker Desktop / `dockerd`.
 - **First run looks stuck:** it's downloading the cloud image and building the image; watch the
   Docker build output, give it a few minutes.
-- **A detector exits non-zero with `ERROR`/`FAILED` and no verdict line:** that's intentional — the
+- **A detector exits non-zero with `ERROR`/`FAILED` and no verdict line:** that's intentional, the
   detector couldn't prove it was live (e.g. object failed to load, Tracee didn't arm), so it refuses
   to emit a misleading verdict. The `guest.log` / `console.log` in the out dir show why.
 - **Reclaiming space:** `isolated-vm/.cache/` (cached base image + per-run outputs) is gitignored and
@@ -254,9 +254,9 @@ signature. `error` (exit 2) means no verdict could be produced, e.g. the object 
 ## Adding a program to test (compile + where to put it)
 
 The **compile step is identical** for benign and malicious programs; only where you keep the source
-and how you feed it differ. `.bpf.o` files are gitignored build artifacts — commit only `.bpf.c`.
+and how you feed it differ. `.bpf.o` files are gitignored build artifacts, commit only `.bpf.c`.
 
-**Compile (Docker-only, no host toolchain)** — from the directory holding your `.bpf.c`:
+**Compile (Docker-only, no host toolchain)**: from the directory holding your `.bpf.c`:
 
 ```sh
 docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
@@ -264,13 +264,13 @@ docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
 ```
 (`test.sh` runs exactly this for you when a benign case's `.o` is missing.)
 
-**Benign program** — a legitimate use of a flagged helper (a false-positive test):
+**Benign program**: a legitimate use of a flagged helper (a false-positive test):
 - Store the source at `benign/<name>/src/<name>.bpf.c` (committed).
-- Run one detector: `./isolated-vm/test.sh <detector> <name>` — the `.o` is auto-compiled if missing.
+- Run one detector: `./isolated-vm/test.sh <detector> <name>`, the `.o` is auto-compiled if missing.
 - The suite collects it automatically: `./run-detectors.sh` → it shows under **BENIGN** (caught = false positive).
 
-**Malicious program** — a rootkit / evasion variant (a detection test):
-- Keep the source/object wherever you like — it is **not committed** (untrusted; `*.o` is gitignored).
+**Malicious program**: a rootkit / evasion variant (a detection test):
+- Keep the source/object wherever you like, it is **not committed** (untrusted; `*.o` is gitignored).
   A tidy convention is a gitignored `mal/<name>/` you create, parallel to `benign/`.
 - Run one detector: `./isolated-vm/test.sh <detector> /path/to/mal.bpf.o`
 - Auto-collected: anything in `mal/<name>/` shows under **MALICIOUS** on the next `./run-detectors.sh`
@@ -285,7 +285,7 @@ Target resolution: an existing file path always wins; otherwise the target is tr
 ## Run everything: `test-suite.sh` (grouped benign/malicious summary)
 
 Runs detector(s) across **all benign cases** (and any malicious objects you supply) and prints a
-caught/missed summary **grouped by class** — the thesis evaluation view (benign caught = false
+caught/missed summary **grouped by class**: the thesis evaluation view (benign caught = false
 positive; malicious caught = detection).
 
 ```sh
@@ -312,7 +312,7 @@ Example summary (static detectors over the benign suite):
   ebpfkit-monitor: benign caught 2/5 (false positives, 0 error)  |  mal caught 0/0 (detections, 0 error)
 ```
 
-With no `--mal` the MALICIOUS group is empty — those objects are supplied by path (the genuine rootkit
+With no `--mal` the MALICIOUS group is empty, those objects are supplied by path (the genuine rootkit
 is the gated, operator-run step; see the `--obj` section above and `../rootkits/CANDIDATES.md` for
 sample candidates).
 
@@ -338,28 +338,28 @@ every verdict row backed by a real boot: a **deed boot** (the manifest's trigger
 ```
 
 - **Verdict record** per fixture and detector: `fixture <TAB> detector <TAB> caught|missed|error <TAB> detail`.
-  `error` is a **recorded wall** — a kernel/verifier wall (the deed manifest exists, the driver
-  records the kernel's rejection verbatim, and the detector load fails the same way) — a finding,
+  `error` is a **recorded wall**: a kernel/verifier wall (the deed manifest exists, the driver
+  records the kernel's rejection verbatim, and the detector load fails the same way), a finding,
   never a silent skip. The driver hosts every attach type in the corpus (`perf_event` via a
-  driver-owned cpu-clock carrier event, `bpf_iter` via link pin — the `driver-iter-perf-attach`
+  driver-owned cpu-clock carrier event, `bpf_iter` via link pin, the `driver-iter-perf-attach`
   follow-up), so the former attach-gap class no longer occurs in this run
   (`../results/runtime-corpus.md` splits the classes per fixture).
 - **Resume:** partials append to `isolated-vm/.cache/runtime-matrix/{bpftool,loadtime,tracee}.tsv`
   (+ `deed-status.tsv`); a fixture with a row is skipped on re-invocation, so an interrupted run just
   re-invokes the same command. `--force` re-runs; `--generate` merges (last row wins).
 - **Batching:** bpftool/loadtime boot once per fixture object; tracee boots once per
-  fixture-or-family manifest (its baseline is per-run, so it never batches legs — the manifest's
+  fixture-or-family manifest (its baseline is per-run, so it never batches legs, the manifest's
   trigger + verify run *inside* the capture window via the extended `guest/detect-tracee.sh`);
   the deed stream batches <=6 manifests per boot, keeps `netsetup` ahead of `tc_skb_rewrite`, and
   gives `lsm_deny` a solo boot under its recorded kernel-config axis.
 - **Kernel-config axis:** `--kernel-cmdline` (or `KERNEL_CMDLINE`) provisions the guest cmdline;
-  with `expected-cmdline` staged, the guest asserts `/proc/cmdline` contains it (exit 5 otherwise) —
+  with `expected-cmdline` staged, the guest asserts `/proc/cmdline` contains it (exit 5 otherwise),
   the same data-driven assert as `deed/run-deed.sh`.
 - Boot logs and per-run guest verdict files: `isolated-vm/.cache/runtime-matrix/logs/`.
 
 ## Deed harness: `deed/deed-driver.c`, manifests, `deed/run-deed.sh`
 
-The matrix's **deed boot** runs a generic manifest-driven driver — harness code, living in `deed/`,
+The matrix's **deed boot** runs a generic manifest-driven driver, harness code, living in `deed/`,
 never in `variants/` (same harness/fixture separation as ever). One driver process loads every object
 a manifest lists, attaches each program per its attach spec, runs the manifest's trigger command,
 then its verify command:
@@ -371,24 +371,24 @@ KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' \
 ```
 
 - **Driver verdict contract** (final stdout line, mirrored to stderr):
-  `DEED_VERIFIED: yes` (exit 0 — attach ok, trigger ran, the verify command's stdout contains
-  `DEED_OK`), `DEED_FAILED: <reason>` (exit 4 — loaded and attached, but the deed effect was not
-  verified), `DEED_DRIVER_ERROR: <reason>` (exit 2 — manifest invalid, or a load/attach failure;
+  `DEED_VERIFIED: yes` (exit 0, attach ok, trigger ran, the verify command's stdout contains
+  `DEED_OK`), `DEED_FAILED: <reason>` (exit 4, loaded and attached, but the deed effect was not
+  verified), `DEED_DRIVER_ERROR: <reason>` (exit 2, manifest invalid, or a load/attach failure;
   this is what a **recorded wall** looks like). `run-deed.sh` exit 3 means the kernel-config
   axis assert failed. Per-manifest verdict files: `.cache/deed-run/out/deed-<name>-verdict.txt`.
 - **Manifest conventions** (schema: `deed/manifest.schema.json`): `objects[].path` is a
-  **basename** (`<fixture>.bpf.o`), resolved against the manifest's own directory — the runner
+  **basename** (`<fixture>.bpf.o`), resolved against the manifest's own directory, the runner
   finds the source as the unique `variants/**/<fixture>.bpf.c`, builds it in Docker under the
   corpus compile contract, and stages the object beside the manifest's copy. `attach` specs name
   the program plus its symbol/tracepoint/category (never two specs at the same hook in one
-  manifest — schema validation rejects it before any object is opened). `trigger`/`verify`
+  manifest, schema validation rejects it before any object is opened). `trigger`/`verify`
   commands run through `/bin/sh -c` as root with the manifest's `env` map set on top of the
   inherited environment; family trigger scripts are referenced by their in-guest absolute path
   `/root/deed/triggers/<name>.sh`, and canary values (plant paths and contents, `comm` canaries,
   fixed buffer addresses) ride that `env` map.
 - **Kernel-config axis:** `KERNEL_CMDLINE` (or `--kernel-cmdline` on `runtime-matrix.sh`) is
   staged into the data ISO as `expected-cmdline`; the guest asserts `/proc/cmdline` contains it
-  and fails the boot otherwise — the same data-driven assert as `--deed-smoke`, and the recorded
+  and fails the boot otherwise, the same data-driven assert as `--deed-smoke`, and the recorded
   axis for `lsm_deny` is `lsm=apparmor,integrity,bpf` (BPF-LSM is off on the stock boot).
 
 ## Full workflow at a glance

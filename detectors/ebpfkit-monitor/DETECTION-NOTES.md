@@ -1,4 +1,4 @@
-# ebpfkit-monitor — detection method & "flagged" helpers
+# ebpfkit-monitor, detection method & "flagged" helpers
 
 Analysis of <https://github.com/Gui774ume/ebpfkit-monitor> as cloned into this directory.
 Author: Guillaume Fournier (Datadog, but not an official Datadog product). License:
@@ -8,16 +8,16 @@ Go code Apache-2.0, eBPF programs GPL-2.0.
 
 > "`ebpfkit-monitor` is an utility that you can use to statically analyse eBPF bytecode
 > or monitor suspicious eBPF activity at runtime. It was specifically designed to detect
-> `ebpfkit`." — README
+> `ebpfkit`.", README
 
 Two independent modes:
 
 | Mode | Subcommands | Needs kernel/root? | What it does |
 |------|-------------|--------------------|--------------|
-| **Static analysis** | `prog`, `map`, `report`, `graph` | No — just parses an ELF `.o` | Disassembles each program and reports which **helpers** and **maps** each one uses |
-| **Runtime monitor** | `start` | Yes — loads its own eBPF, needs root | Hooks the `bpf()` syscall and enforces a **process allowlist** (`--allowed-processes`) |
+| **Static analysis** | `prog`, `map`, `report`, `graph` | No, just parses an ELF `.o` | Disassembles each program and reports which **helpers** and **maps** each one uses |
+| **Runtime monitor** | `start` | Yes, loads its own eBPF, needs root | Hooks the `bpf()` syscall and enforces a **process allowlist** (`--allowed-processes`) |
 
-For our project the **static-analysis mode is the helper-based detector** — it is what
+For our project the **static-analysis mode is the helper-based detector**: it is what
 inspects "which helpers a program calls." The runtime mode is *process*-based (who may
 call `bpf()`), not *helper*-based, so it is out of scope for helper-evasion.
 
@@ -43,8 +43,8 @@ for _, ins := range p.Instructions {
 *helper* call (not a `PseudoCall` to another BPF function), and reads the helper number
 from the call instruction's immediate constant. It then builds two indexes:
 
-- `programHelpers[section][helper]` — helpers used by each program.
-- `helpers[helper][section]` — programs that use each helper.
+- `programHelpers[section][helper]`, helpers used by each program.
+- `helpers[helper][section]`, programs that use each helper.
 
 `prog --helper BpfProbeWriteUser` just filters programs through that second index
 (`ShowProgram`, monitor.go ~162). `report` dumps both indexes.
@@ -60,15 +60,15 @@ design and docs treat these as the suspicious ones to look for:
 
 | Helper (kernel name) | `HelperFunc` constant / CLI name | Why it's the one to watch |
 |----------------------|----------------------------------|---------------------------|
-| `bpf_probe_write_user` | `BpfProbeWriteUser` | Writes into **userspace** memory — the README's headline example (`--helper BpfProbeWriteUser`). Primitive for falsifying syscall results / data read by other processes. |
-| `bpf_override_return` | `BpfOverrideReturn` | Overrides a kprobed function's return value — redirect/block syscalls. The tool's *own* access control uses it; future-work note says to replace it with LSM. |
+| `bpf_probe_write_user` | `BpfProbeWriteUser` | Writes into **userspace** memory, the README's headline example (`--helper BpfProbeWriteUser`). Primitive for falsifying syscall results / data read by other processes. |
+| `bpf_override_return` | `BpfOverrideReturn` | Overrides a kprobed function's return value, redirect/block syscalls. The tool's *own* access control uses it; future-work note says to replace it with LSM. |
 
 Other helpers a helper-based detector of this kind would reasonably query (present in
 `const.go`, relevant to rootkit behaviors in our baselines):
 
-- `bpf_probe_read_user` / `bpf_probe_read_user_str` (`BpfProbeReadUser`, `BpfProbeReadUserStr`) — read another process's memory.
-- `bpf_send_signal` / `bpf_send_signal_thread` (`BpfSendSignal`, `BpfSendSignalThread`) — kill/signal processes (e.g. disable security tools).
-- `bpf_get_current_pid_tgid` / `bpf_get_current_comm` (`BpfGetCurrentPidTgid`, `BpfGetCurrentComm`) — target selection for hiding.
+- `bpf_probe_read_user` / `bpf_probe_read_user_str` (`BpfProbeReadUser`, `BpfProbeReadUserStr`), read another process's memory.
+- `bpf_send_signal` / `bpf_send_signal_thread` (`BpfSendSignal`, `BpfSendSignalThread`), kill/signal processes (e.g. disable security tools).
+- `bpf_get_current_pid_tgid` / `bpf_get_current_comm` (`BpfGetCurrentPidTgid`, `BpfGetCurrentComm`), target selection for hiding.
 
 ## Why this matters for our evasion work
 
@@ -112,7 +112,7 @@ caught/missed evidence for our evaluation table.
 ## Build / environment note
 
 The static-analysis subcommands only call `ebpf.LoadCollectionSpecFromReader` on the ELF
-— **no kernel, no root, no BTF** required. The committed `pkg/assets/probe.go` (go-bindata
+,  **no kernel, no root, no BTF** required. The committed `pkg/assets/probe.go` (go-bindata
 of the runtime probe) lets `go build ./cmd/ebpfkit-monitor` succeed **without** clang or
 kernel headers; those are only needed to rebuild the runtime probe for `start`. See
 `../ENVIRONMENT.md` for the Docker setup.

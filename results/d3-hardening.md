@@ -1,7 +1,7 @@
-# D3 hardening — measured TP-gain vs FP-cost, per lever
+# D3 hardening, measured TP-gain vs FP-cost, per lever
 
 The four Stage-3 (D3) rules, implemented as **opt-in toggles** in
-`detectors/static-helper-scan/scan.sh` (default off — D2 stays the default), then measured in
+`detectors/static-helper-scan/scan.sh` (default off, D2 stays the default), then measured in
 Docker against a representative set of malicious fixtures (the tier-D/E evasions the rules target)
 and the benign D3-lever probes (`benign/D3-PROBES.md`) plus a clean control.
 
@@ -13,10 +13,10 @@ Verdict = scanner exit code (1 caught / 0 missed). `caught` on a malicious row i
 
 | Toggle | Rule | Closes (spine tier) |
 |--------|------|---------------------|
-| `D3_PROGTYPE` | flag the `fmod_ret` return-override program type (no helper) | E — off-axis |
-| `D3_KFUNC` | flag dangerous kfuncs by name (`bpf_dynptr_write`, `bpf_dynptr_from_mem`, `bpf_task_from_pid`) | E — off-axis |
-| `D3_OUTPUT` | flag output/exfil channels (perf `#25`, seq `#126/#127`, ringbuf `#130/#131/#132`) | D — on-axis, ubiquitous |
-| `D3_KREAD` | flag kernel reads `#113/#115` at **any** attach, not just return probes | D — on-axis, ubiquitous |
+| `D3_PROGTYPE` | flag the `fmod_ret` return-override program type (no helper) | E, off-axis |
+| `D3_KFUNC` | flag dangerous kfuncs by name (`bpf_dynptr_write`, `bpf_dynptr_from_mem`, `bpf_task_from_pid`) | E, off-axis |
+| `D3_OUTPUT` | flag output/exfil channels (perf `#25`, seq `#126/#127`, ringbuf `#130/#131/#132`) | D, on-axis, ubiquitous |
+| `D3_KREAD` | flag kernel reads `#113/#115` at **any** attach, not just return probes | D, on-axis, ubiquitous |
 
 `D3=1` enables all four. Run e.g. `D3_OUTPUT=1 ./detectors/static-helper-scan/demo.sh <obj>`.
 
@@ -39,18 +39,18 @@ Overlaps: on the malicious side, `read_accessor_dynptr_ring` is caught by both o
 kfunc-capability and `kfunc_acquire_read` by both any-attach-kread *and* kfunc-capability (so the
 per-lever TPs sum to 12, union 10); on the benign side `fentry-fileopen` trips both output-channel
 and any-attach-kread, `dynptr-ringbuf` both output-channel and kfunc-capability. The `proc-metrics`
-control stays **clean under every rule** — FP 13/14, not 14/14 — confirming the rules aren't
+control stays **clean under every rule**: FP 13/14, not 14/14, confirming the rules aren't
 flagging everything.
 
-### The corpus size matters — the on-axis FP was a floor
+### The corpus size matters, the on-axis FP was a floor
 
 The first measurement used one benign case per lever and made the on-axis rules look cheap
 (any-attach-kread was **4 : 1**). Expanding to realistic benign users **collapsed it to 4 : 4**,
-and pushed **output-channel to 3 : 6 — more false positives than true positives.** That is not
+and pushed **output-channel to 3 : 6, more false positives than true positives.** That is not
 noise: `#113/#115` kernel reads and ringbuf/seq/perf output are *ubiquitous* in benign tracing, so
 their FP scales with the (large) population of legitimate observability tools. Even 14 cases is a
 small corpus; the real-world on-axis FP rate is **worse still**. The off-axis rules (program-type,
-kfunc) do not scale this way — `fmod_ret` and these kfuncs are comparatively rare in benign code —
+kfunc) do not scale this way, `fmod_ret` and these kfuncs are comparatively rare in benign code,
 which is the measurable half of why off-axis is the structural win and on-axis is a losing arms race.
 
 ## What it means (ties to the spine)
@@ -58,30 +58,30 @@ which is the measurable half of why off-axis is the structural win and on-axis i
 - **Off-axis rules are the structural wins.** `program-type` and `kfunc-capability` catch evasions
   that **no helper watchlist, however long, could** (tier E): a `fmod_ret` return override and a
   `bpf_dynptr_write`/`bpf_task_from_pid` kfunc carry no helper id. D3 closes them because it stops
-  being a pure id watchlist — it reasons about program type and kfunc identity. This is the
+  being a pure id watchlist, it reasons about program type and kfunc identity. This is the
   qualitative jump the measurement was built to show.
 - **On-axis-ubiquitous rules do NOT work as deployable detectors (tier D).** `any-attach-kread`
-  runs **4 : 4** on the realistic corpus — it false-positives an ordinary metrics kprobe, a sched
-  raw-tracepoint, a file-open fentry auditor, all doing a `#113` read — because kernel reads are
+  runs **4 : 4** on the realistic corpus, it false-positives an ordinary metrics kprobe, a sched
+  raw-tracepoint, a file-open fentry auditor, all doing a `#113` read, because kernel reads are
   ubiquitous in benign tracing. `output-channel` is worse at **3 : 6** (more FP than TP): perf,
   ringbuf and seq_write/seq_printf are *the* normal telemetry channels, so the rule collides with
   essentially every legitimate exporter. These rules catch the measured evasions but cannot be
-  turned on without drowning in false positives — and **they don't even close the axis**: this is
+  turned on without drowning in false positives, and **they don't even close the axis**: this is
   now measured, not asserted. `../results/technique-notes/onaxis-siblings.md ` builds matched pairs where the *same*
-  effect, via a *sibling* helper, evades the *same* full-D3 scan — read via `#116`/`#4` instead of
+  effect, via a *sibling* helper, evades the *same* full-D3 scan, read via `#116`/`#4` instead of
   `#113` (missed), exfil via `#87` queue-push instead of ringbuf (missed), and dropping to typed
   loads (`zerocall_fexit`, no call) evades everything. The off-axis rules have no such sibling-slide.
 - **Every FP is a genuine legitimate-use collision**, not a strawman: opt-in fault injection,
   telemetry export, iterator output, per-event metrics, refcount-safe task lookup. That is exactly
-  why the benign probes exist — the FP column is now real, not vacuous.
+  why the benign probes exist, the FP column is now real, not vacuous.
 
 ## Honest limits
 
 - **Representative, not exhaustive.** The 10 malicious rows are the tier-D/E fixtures these rules
   target, not the whole `variants/` corpus. The claim is "these rules close these evasions at this
-  FP cost," measured — not a corpus-wide rate.
+  FP cost," measured, not a corpus-wide rate.
 - **Tier F (distribution) is untouched by design.** `relay_*`, `frag_*`, `timer_walk`, `toctou_*`,
-  `tailcall_*` stay missed under full D3 — none of the four rules follows cross-object/-time
+  `tailcall_*` stay missed under full D3, none of the four rules follows cross-object/-time
   dataflow. Closing those needs an architecturally different analyzer, not another flag (see
   `measurement-matrix.md` tier F).
 - **Static only.** Verdicts are the static scanner's; runtime viability of the malicious fixtures

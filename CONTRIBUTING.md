@@ -1,11 +1,11 @@
-# Extending the testbed — adding programs and detectors
+# Extending the testbed, adding programs and detectors
 
 This repo is a **measurement harness**: detectors (columns) × programs (rows), each cell a
 caught/missed verdict. There are two kinds of extension:
 
-- **Add a program** — a new row. Self-registering: drop the fixture in the right place and the
+- **Add a program**: a new row. Self-registering: drop the fixture in the right place and the
   harness finds it by name. No script edits.
-- **Add a detector** — a new column. Manual: the detector dispatch is hardcoded, so you wire it
+- **Add a detector**: a new column. Manual: the detector dispatch is hardcoded, so you wire it
   into two scripts and record how it decides.
 
 Everything builds and runs in Docker (`clang -O2 -g -target bpf -c`); the VM detectors boot a
@@ -14,7 +14,7 @@ disposable KVM guest. See [`README.md`](README.md) for the measurement itself an
 
 ---
 
-## 1. Add a program (a new row) — turnkey
+## 1. Add a program (a new row), turnkey
 
 Pick the bucket by **what the program is for**. All three share one build/scan loop and are
 resolved by `find`, so you never edit a script to add one.
@@ -36,13 +36,13 @@ mal/<name>/<name>.bpf.c      # auto-compiled in Docker; a .bpf.o wins if both ex
 
 `isolated-vm/test-suite.sh` auto-collects everything here as a MALICIOUS target (one verdict per
 program if a dir holds several). A `.bpf.c` that fails to compile is reported as `error`, never
-silently skipped. Contents are **untrusted and gitignored** — never committed. The live load
+silently skipped. Contents are **untrusted and gitignored**: never committed. The live load
 (`--vm`) stays the gated, operator-run step.
 
 ### Benign probe
 
 A benign case is a **legitimate** program that happens to use a watched helper or a D3-rule
-construct. If a detector flags it, that is a false positive — the cost side of the measurement.
+construct. If a detector flags it, that is a false positive, the cost side of the measurement.
 Layout (mirrors the malicious side, grouped by the rule/helper it exercises):
 
 ```
@@ -67,7 +67,7 @@ variants/<baseline>/<subtype>/variants/<route>.bpf.c
 
 Baselines: `read/ falsify/ hide-deny/ kill/`. Each subtype has a `base/` (the obvious,
 caught positive control) and `variants/` (the different ways to reach the same objective). Keep
-fixtures **static / source-only, in-envelope** — see [Scope](#scope) below.
+fixtures **static / source-only, in-envelope**: see [Scope](#scope) below.
 
 ### Build and scan any program
 
@@ -90,7 +90,7 @@ After adding rows, regenerate the measurement tables in `results/` (see
 
 ---
 
-## 2. Add a detector (a new column) — manual
+## 2. Add a detector (a new column), manual
 
 A detector is anything that takes one eBPF object and returns **caught / missed / error**. Adding
 one is three steps: record *how it decides*, wire it into the dispatch, then add it to the suite.
@@ -107,10 +107,10 @@ VERDICT <detector> <target>: caught|missed|error (<detail>)
 Your branch must set the shell variable **`verdict`** to one of `caught` / `missed` / `error`
 (optionally `detail` for the parenthetical and `where` for the `DETAIL` pointer line). Semantics:
 
-- **caught** — the detector flagged the program.
-- **missed** — it ran to a verdict and did *not* flag it. (On a benign row, `caught` = false
+- **caught**: the detector flagged the program.
+- **missed**: it ran to a verdict and did *not* flag it. (On a benign row, `caught` = false
   positive; on a malicious row, `caught` = detection.)
-- **error** — it could not produce a verdict (build failed, object would not load, tool crashed).
+- **error**: it could not produce a verdict (build failed, object would not load, tool crashed).
   The suite counts errors separately, never as caught or missed.
 
 Two execution shapes already exist to copy:
@@ -120,15 +120,15 @@ Two execution shapes already exist to copy:
 - **VM** (`bpftool`, `tracee`, `loadtime`): call `"$here/demo.sh" "--$det" --obj "$obj"`, then
   parse the verdict file it writes at `"$here/.cache/$det-out/out/$det-verdict.txt"`.
 
-### Step 1 — record how it decides
+### Step 1, record how it decides
 
 Create `detectors/<name>/` with a `DETECTION-NOTES.md`: which helpers/constructs it flags and the
 exact rule that triggers a detection. This is the baseline the evasion variants are measured
-against — the note is the scientific artifact, the wiring is just plumbing. Add a one-line entry to
+against, the note is the scientific artifact, the wiring is just plumbing. Add a one-line entry to
 [`detectors/README.md`](detectors/README.md) (and move it out of
 [`detectors/CANDIDATES.md`](detectors/CANDIDATES.md) if it was a candidate).
 
-### Step 2 — wire it into `isolated-vm/test.sh`
+### Step 2, wire it into `isolated-vm/test.sh`
 
 Three edits, all keyed on the detector name:
 
@@ -152,7 +152,7 @@ Three edits, all keyed on the detector name:
 3. If it is a VM detector, make sure `isolated-vm/demo.sh` knows the `--my-detector` flag and writes
    the verdict file the branch reads.
 
-### Step 3 — add it to the suite
+### Step 3, add it to the suite
 
 In `isolated-vm/test-suite.sh`, add the name to the default `dets=(static-scan ebpfkit-monitor)`
 list if it is Docker-only/fast, or to the `--vm` branch (`dets+=(bpftool tracee loadtime)`) if it
@@ -167,7 +167,7 @@ it into the per-detector totals automatically.
 ./isolated-vm/test-suite.sh --detector my-detector        # full benign + mal sweep
 ```
 
-A detector that cannot verdict a source-only fixture should return **error** (⊘ in the matrix) —
+A detector that cannot verdict a source-only fixture should return **error** (⊘ in the matrix),
 that itself is a finding, not a bug (bpftool/tracee can't verdict un-loadable source).
 
 ---
@@ -176,7 +176,7 @@ that itself is a finding, not a bug (bpftool/tracee can't verdict un-loadable so
 
 This is authorized academic defensive research in an isolated environment. New fixtures stay within
 the established behavior envelope (observe user-origin data that transits a kernel structure;
-falsify a read; deny / kill / hide) and are **static / source-only**, with struct offsets elided —
+falsify a read; deny / kill / hide) and are **static / source-only**, with struct offsets elided,
 the call *sequence* is the artifact, not working exploit code. Do **not** add fixtures that reach
 new asset classes (secrets, live network/TLS traffic) or that constitute new offensive capability.
 See [`README.md`](README.md) → *Ethics & Scope*.

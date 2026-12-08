@@ -5,14 +5,14 @@ samples confirms each detector flags them before we attempt any evasion.
 
 > Treat these as untrusted. In the project workspace they are only **statically analyzed**; a
 > rootkit is run live **only** inside the isolated disposable VM (`../isolated-vm/`) and never on
-> the host/WSL2 kernel — see **Safety policy: live execution** below. Cloned source and extracted
+> the host/WSL2 kernel, see **Safety policy: live execution** below. Cloned source and extracted
 > objects are gitignored (regenerate with the steps below); the committed record of a baseline run
 > lives in `../results/`.
 
-> **Candidate samples to test beyond `ebpfkit`** — modern CO-RE rootkits that (unlike ebpfkit) load
+> **Candidate samples to test beyond `ebpfkit`**: modern CO-RE rootkits that (unlike ebpfkit) load
 > on the 6.8 guest, plus what each adds to the matrix: see [`CANDIDATES.md`](CANDIDATES.md).
 
-## ebpfkit — done (baseline confirmed)
+## ebpfkit, done (baseline confirmed)
 
 - Source: <https://github.com/CKLinuxProject/ebpfkit> (mirror of `Gui774ume/ebpfkit`).
 - It targets the detector we set up (`ebpfkit-monitor` was built specifically to catch it).
@@ -44,7 +44,7 @@ docker run --rm -v "$PWD/rootkits/ebpfkit/extracted:/samples:ro" \
 The two objects we get: `main.o` (~2.3 MB, the bulk of the rootkit) and
 `bootstrap.o` (~628 KB, the loader stub).
 
-## bad-bpf — static baseline done
+## bad-bpf, static baseline done
 
 - Source: <https://github.com/pathtofile/bad-bpf> (pinned `0fd3cd0`). Seven small malicious
   CO-RE demos (not a full rootkit): PID hide, sudo inject, exec hijack, read falsification, a
@@ -53,11 +53,11 @@ The two objects we get: `main.o` (~2.3 MB, the bulk of the rootkit) and
   `../mal/bad-bpf/` (gitignored), auto-collected by `test-suite.sh` under MALICIOUS,
   one verdict per program.
 - Baseline: **5/7 caught** by `static-scan` (all via `bpf_probe_write_user`). The two misses are
-  real evasions of helper-based detection — `writeblocker` (`fmod_ret` return hijack, no helper)
+  real evasions of helper-based detection, `writeblocker` (`fmod_ret` return hijack, no helper)
   and `bpfdos` (`bpf_send_signal`). `ebpfkit-monitor` can't parse any of them (modern libbpf BTF
   maps). Details: [`bad-bpf/README.md`](bad-bpf/README.md), [`../results/bad-bpf-baseline.md`](../results/bad-bpf-baseline.md).
 
-## TripleCross — not yet
+## TripleCross, not yet
 
 - Source: <https://github.com/h3xduck/TripleCross> (reference [10]).
 - Uses libbpf/CO-RE; getting its `.o` likely needs a real libbpf build (vmlinux.h). Queue

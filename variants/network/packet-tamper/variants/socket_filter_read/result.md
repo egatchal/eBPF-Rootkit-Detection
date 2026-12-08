@@ -1,7 +1,7 @@
-# socket_filter_read — R1 unwatched skb-read helper from a socket filter
+# socket_filter_read, R1 unwatched skb-read helper from a socket filter
 
 - **Attach type:** socket filter, `BPF_PROG_TYPE_SOCKET_FILTER` (`SEC("socket")`, SO_ATTACH_BPF).
-- **Access route:** `bpf_skb_load_bytes` (#26) — same unwatched packet-read helper as the classic
+- **Access route:** `bpf_skb_load_bytes` (#26), same unwatched packet-read helper as the classic
   fixture, from a different program type. Socket filters are read/verdict only (no write
   primitive), so this probe only observes.
 - **Taxonomy root(s):** R1 (substitution). The networking read-helper family on an attach type

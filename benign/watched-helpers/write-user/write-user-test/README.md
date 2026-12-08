@@ -4,13 +4,13 @@ A **legitimate** eBPF program that uses the headline flagged helper
 `bpf_probe_write_user` for a documented purpose: **userspace fault injection into the
 test process's own buffer**. Opt-in (gated to the `wtest` process), self-targeted, hides
 nothing, tampers with no other process. If the detector flags it, that is a **false
-positive** — it keys on the helper, not intent.
+positive**: it keys on the helper, not intent.
 
 This is the benign twin of the malicious evasion target
-`../../variants/falsify/` (Pair A) — same helper, opposite intent.
+`../../variants/falsify/` (Pair A), same helper, opposite intent.
 
-- `src/self_write_test.bpf.c` — the program (classic-eBPF style, no vmlinux.h).
-- `result.md` — detector outcome.
+- `src/self_write_test.bpf.c`, the program (classic-eBPF style, no vmlinux.h).
+- `result.md`, detector outcome.
 
 ## Flagged helper
 

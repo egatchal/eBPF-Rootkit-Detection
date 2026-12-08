@@ -1,7 +1,7 @@
-# technique-notes/ — per-technique analyses (preserved from the pre-reorg layout)
+# technique-notes/, per-technique analyses (preserved from the pre-reorg layout)
 
 Before the corpus was reorganized by goal (`variants/<baseline>/<subtype>/`), fixtures lived in
-**technique** directories — each a chain family with its own analysis of *how* the evasion works.
+**technique** directories, each a chain family with its own analysis of *how* the evasion works.
 Those analyses are preserved here; only the `.bpf.c` fixtures moved into the goal tree.
 
 The corpus is two-dimensional: **goal** (what it achieves) × **technique** (how). The `variants/`

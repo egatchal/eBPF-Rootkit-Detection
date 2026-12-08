@@ -6,7 +6,7 @@ maps each program uses. See `ebpfkit-monitor/DETECTION-NOTES.md` for how it deci
 
 Static analysis needs **no kernel, no root, no BTF**, so it runs in a plain Linux
 container. (The runtime `start` monitor is process-based, not helper-based, and needs a
-privileged host kernel — not set up here.)
+privileged host kernel, not set up here.)
 
 ## Prerequisites
 
@@ -61,7 +61,7 @@ Run the detector on it:
 docker run --rm -v "$PWD/fixtures:/samples:ro" ebpfkit-monitor report --asset /samples/demo.bpf.o
 ```
 
-Expected output (abridged) — the helper inventory the evaluation reads as evidence:
+Expected output (abridged), the helper inventory the evaluation reads as evidence:
 
 ```
 eBPF helpers report (detected 1 different helpers):

@@ -1,4 +1,4 @@
-# read/credentials — Recover a target process's uid/gid/capabilities.
+# read/credentials, Recover a target process's uid/gid/capabilities.
 
 **Objective:** Recover a target process's uid/gid/capabilities.
 

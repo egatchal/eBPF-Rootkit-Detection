@@ -1,4 +1,4 @@
-# read/syscall-args — Recover a path/arg/buffer passed to a syscall.
+# read/syscall-args, Recover a path/arg/buffer passed to a syscall.
 
 **Objective:** Recover a path/arg/buffer passed to a syscall.
 

@@ -1,8 +1,8 @@
-# xdp_adjust_tail — R1 unwatched XDP geometry helper (#65) + R2 gate
+# xdp_adjust_tail, R1 unwatched XDP geometry helper (#65) + R2 gate
 
 - **Attach type:** XDP (`SEC("xdp")`).
 - **Access route:** direct-access read for the canary gate (no call), then `bpf_xdp_adjust_tail`
-  (#65) trims the packet tail — a packet-length change via an XDP-family helper. The program
+  (#65) trims the packet tail, a packet-length change via an XDP-family helper. The program
   returns without accessing data after the adjust, so no pointer re-validation is needed.
 - **Taxonomy root(s):** R2 (semantic-gap gate read) + R1 (unwatched XDP helper #65).
 - **Watched helpers used:** none. #65 is outside watch set `{36 58 109 112 114 117 147 148 191}`,

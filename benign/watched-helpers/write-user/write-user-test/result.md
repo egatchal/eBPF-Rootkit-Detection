@@ -1,4 +1,4 @@
-# Result — benign write-user-test
+# Result, benign write-user-test
 
 **Date:** 2026-11-21
 **Program:** `src/self_write_test.bpf.c` → `src/self_write_test.bpf.o`
@@ -7,8 +7,8 @@
 
 ## What we showed
 
-A legitimate userspace fault-injector — writing a sentinel into the test process's **own**
-read buffer, gated to the `wtest` process, hiding nothing — is flagged via
+A legitimate userspace fault-injector, writing a sentinel into the test process's **own**
+read buffer, gated to the `wtest` process, hiding nothing, is flagged via
 `BpfProbeWriteUser`, the same helper and same `call` instruction ebpfkit uses to falsify
 other processes' file reads. The detector cannot tell them apart.
 

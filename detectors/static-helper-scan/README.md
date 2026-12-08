@@ -1,4 +1,4 @@
-# static-helper-scan — independent static helper scanner (candidate #4)
+# static-helper-scan, independent static helper scanner (candidate #4)
 
 Lists, per eBPF program in a compiled `.o`, every helper it calls (id + name), flagging the
 **ControlPlane / Linux Foundation eBPF Security Threat Model** in-program helper set:
@@ -14,7 +14,7 @@ helper id, mapped to a name via a table generated at image build from the kernel
 `linux/bpf.h` (`__BPF_FUNC_MAPPER`, `gen-helpers.sh`). LLVM <=15 emits kfunc/extern calls as
 `src=1, imm=-1` plus an `R_BPF_64_32` reloc; those are reported as `kfunc/extern call: <symbol>`.
 No blocklist beyond the flagged ids (defined once in `scan.sh`); the verdict is "is a flagged
-helper present". Widening this set is a deliberate detection tradeoff — see the measured
+helper present". Widening this set is a deliberate detection tradeoff, see the measured
 false-positive cost in `../../results/false-positives.md`.
 
 ## D3 hardening toggles (opt-in; default off = D2)
@@ -32,7 +32,7 @@ TP-gain vs FP-cost per lever: `../../results/d3-hardening.md`.
 
 `D3=1` enables all four. Example: `D3_OUTPUT=1 detectors/static-helper-scan/demo.sh <obj>`.
 Each flagged item is tagged in the output (e.g. `[prog-type]`, `[output-channel]`, `[kfunc-cap]`,
-`[any-attach-kread]`). These rules have a real false-positive cost — see the benign probes in
+`[any-attach-kread]`). These rules have a real false-positive cost, see the benign probes in
 `../../benign/D3-PROBES.md`.
 
 ## Run
@@ -78,7 +78,7 @@ Docker only; works from Git-Bash/WSL/Linux. Output per program: `helper #<id> <n
   > **Note (2026-12-08):** the old claim that `ebpfkit-monitor` fails on kfunc objects
   > (`.ksyms: missing size`, no report) is **stale**. This repo's `ebpfkit-monitor` has a
   > `parseAssetFallback` instruction-only decoder (and, as of 2026-12-08, also falls back on
-  > zero-program eager loads), so it *does* analyse kfunc and `fmod_ret` objects — it just drops
+  > zero-program eager loads), so it *does* analyse kfunc and `fmod_ret` objects, it just drops
   > kfunc **calls** from the report (no helper id). `static-scan` remains the only parser that
   > lists kfuncs **by symbol**, which is why `D3_KFUNC` is the cross-parser source for the
   > tiered ebpfkit axis's kfunc rule. See `detectors/ebpfkit-tiers/README.md`.

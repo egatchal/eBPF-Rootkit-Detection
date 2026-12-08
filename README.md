@@ -4,7 +4,7 @@
 
 A research project investigating whether a malicious eBPF program can reach the same
 kernel-level effect as a known rootkit while using only the helper functions that
-static, helper-based detectors do not watch — and therefore evade detection.
+static, helper-based detectors do not watch, and therefore evade detection.
 
 **Group:** Einar Gatchalian (`egatchal`), Jason Nguyen (`jasonqn`), Tarek Hariri (`haririt`)
 
@@ -17,7 +17,7 @@ helper-based detector on each, printing a caught/missed table:
 ./demo.sh
 ```
 
-Every benign case is a legitimate use of a flagged helper, yet the detector flags it —
+Every benign case is a legitimate use of a flagged helper, yet the detector flags it,
 showing it keys on the helper, not intent (false positives). See `benign/CASES.md`. The
 real rootkit baseline (ebpfkit = CAUGHT) is in `results/baseline-ebpfkit.md`.
 
@@ -36,7 +36,7 @@ For the benign matrix in one command (`--vm` adds the VM detectors):
 ```
 
 It regenerates the table in `benign/CASES.md` from scratch. Runs in Docker from Git-Bash,
-WSL, or Linux — nothing is installed on the host.
+WSL, or Linux, nothing is installed on the host.
 
 > `./demo.sh` covers the static detector only. The "visible before/after effect" demo
 > (load a program, attach it, watch a victim `read()` return falsified bytes) is built:
@@ -45,7 +45,7 @@ WSL, or Linux — nothing is installed on the host.
 
 ## Try a different detector or program
 
-Any detector takes **any program** — a benign case **name**, or a **path** to any `.o` (a variant
+Any detector takes **any program**: a benign case **name**, or a **path** to any `.o` (a variant
 under `variants/`, a rootkit sample, or your own).
 
 | Detector | Kind | Needs | How to run |
@@ -77,14 +77,14 @@ guest under QEMU/KVM, run the program, and discard the guest):
 The VM detectors need **KVM available to Docker** (nested virtualization; no software fallback).
 Full prerequisites, the Git-Bash `MSYS_NO_PATHCONV=1` note, and details: **`isolated-vm/README.md`**.
 
-> **Scope note:** the `variants/` fixtures are static source-only (offsets elided) — they scan
+> **Scope note:** the `variants/` fixtures are static source-only (offsets elided), they scan
 > fine but are **not built to load/run**, so the VM detectors are mainly for the benign cases and
 > any real sample you supply. Loading a variant is the gated operator-run step (`isolated-vm/`).
 
 ## Reproduce the full measurement
 
 Build every evasion fixture and scan it under the detector **as it is today (D2)** and with the
-four **hardening rules on (D3)**. Docker only — nothing is installed on the host.
+four **hardening rules on (D3)**. Docker only, nothing is installed on the host.
 
 ```sh
 # 1. build all fixtures
@@ -113,23 +113,23 @@ D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 
 
 | Detector | Caught | |
 |----------|:------:|--|
-| **D2** — today's watchlist | **22 / 82** | the obvious evasions slip past |
-| **D3** — + 4 hardening rules | **50 / 82** | catches the on-helper evasions, at a false-positive cost |
-| **survive D3** | **32 / 82** | off-helper-axis — no watchlist can reach them |
+| **D2**: today's watchlist | **22 / 82** | the obvious evasions slip past |
+| **D3**: + 4 hardening rules | **50 / 82** | catches the on-helper evasions, at a false-positive cost |
+| **survive D3** | **32 / 82** | off-helper-axis, no watchlist can reach them |
 
 Where to read the results: **`variants/README.md`** (the corpus), **`results/corpus-index.md`**
 (every fixture by goal), **`results/full-corpus-scan.md`** (the coverage table),
 **`results/d3-hardening.md`** (each rule's gain vs. false-positive cost),
 **`results/attack-surface.md`** (why read is the hard case),
 **`results/offaxis-parity.md`** (why the forge/write goals are chokepoints, not blind spots),
-**`results/cross-detector.md`** (same corpus through ebpfkit-monitor vs D2 vs D3 — strict nesting 9⊂22⊂50).
+**`results/cross-detector.md`** (same corpus through ebpfkit-monitor vs D2 vs D3, strict nesting 9⊂22⊂50).
 
 ## Findings
 
 Measured across 82 evasion/control fixtures and a 14-case benign corpus:
 
 1. **Today's detector misses most evasions.** The baseline helper watchlist (**D2**) catches only
-   **22/82** — the majority reach their effect without ever calling a watched helper.
+   **22/82**: the majority reach their effect without ever calling a watched helper.
 
 2. **Hardening helps but cannot win.** Four added rules (**D3**) raise coverage to **50/82**, but
    **32 survive**, and the gains carry a real false-positive cost: on a realistic benign corpus the
@@ -137,17 +137,17 @@ Measured across 82 evasion/control fixtures and a 14-case benign corpus:
    tracers and normal ringbuf/seq telemetry).
 
 3. **On-axis vs off-axis is the structural result.** Evasions that swap one watched helper for an
-   unwatched sibling (`#112`→`#113`→`#116`→`#4`→typed loads) are an *endless arms race* — the list
+   unwatched sibling (`#112`→`#113`→`#116`→`#4`→typed loads) are an *endless arms race*, the list
    can always be widened, but there is always another route, at rising FP cost. Evasions that leave
    the helper axis entirely (`fmod_ret` program type, kfuncs, direct typed loads, plain-map output)
-   are **unreachable by any watchlist** — 13 of the 20 survivors.
+   are **unreachable by any watchlist**: 13 of the 20 survivors.
 
 4. **Detectability tracks how many primitives a goal has.** **read** has many interchangeable routes
    → widely evadable; **falsify** has a single user-write helper (`#36`) → a genuine chokepoint;
    **exfil** has *no* watched output helper → zero baseline coverage; **kill** is a hard chokepoint
    → no evasion exists at all.
 
-**Bottom line:** static helper-ID detection — the field's standard approach — covers **under a third
+**Bottom line:** static helper-ID detection, the field's standard approach, covers **under a third
 of the evasion space as deployed**, and hardening it is a false-positive-laden arms race on-axis and
 powerless off-axis. *A point watchlist cannot cover a combinatorial attack surface that has off-axis
 exits.* Full detail: `results/attack-surface.md`, `results/full-corpus-scan.md`, `results/d3-hardening.md`.
@@ -158,15 +158,15 @@ exits.* Full detail: `results/attack-surface.md`, `results/full-corpus-scan.md`,
 
 eBPF lets users run sandboxed programs inside the Linux kernel without modifying kernel
 source or loading kernel modules. These programs act through kernel-defined **helper
-functions**. The tracing helpers — such as those that read or write userspace memory —
+functions**. The tracing helpers, such as those that read or write userspace memory,
 let a program observe and alter the rest of the system. That power makes eBPF useful but
 also dangerous: a malicious program in the kernel can hide an attacker, read other
-processes' data, and disable security tools. This threat is not hypothetical — the
+processes' data, and disable security tools. This threat is not hypothetical, the
 **LinkPro** rootkit discovered on AWS infrastructure in 2025 realized it in practice
 (mapped onto our framework in `docs/linkpro.md`).
 
 The **eBPF verifier** analyzes programs before runtime. It does not guarantee that a
-program is *not malicious* — only that it is *safe*: that it always terminates, cannot
+program is *not malicious*, only that it is *safe*: that it always terminates, cannot
 read arbitrary memory, cannot access memory outside packet bounds, and so on. Once
 verified, a program runs freely, which makes the verifier a single point of failure for
 safety. A verified-but-malicious program can then abuse helpers against other processes
@@ -186,7 +186,7 @@ rely on.
 
 1. Run existing helper-based detectors on known rootkits (e.g. `ebpfkit`, `TripleCross`)
    to establish a baseline and confirm they are flagged.
-2. Pick a few rootkit behaviors — hiding a process, falsifying a file read — and identify
+2. Pick a few rootkit behaviors, hiding a process, falsifying a file read, and identify
    the flagged helper each one depends on.
 3. Rewrite each program to reach the same kernel-level effect using only **unflagged**
    helpers.
@@ -206,10 +206,10 @@ still pass a **static, helper-based** detector. That is the question our variant
 
 A successful evasion must satisfy three requirements:
 
-1. **Stays malicious** — it still performs its effect (hides a process from a listing,
+1. **Stays malicious**: it still performs its effect (hides a process from a listing,
    returns altered contents from a file read), not merely compiles.
-2. **Accepted by the verifier** — it loads into the kernel.
-3. **Missed by the detector** — the detector that caught the original now misses it.
+2. **Accepted by the verifier**: it loads into the kernel.
+3. **Missed by the detector**: the detector that caught the original now misses it.
 
 Each variant faces three checks in order: functional equivalence, successful kernel load,
 then the detector run (recorded as *caught* or *missed*). The main measurement is the
@@ -220,21 +220,21 @@ verifier-accepted**.
 
 - What malicious behaviors can be achieved from the *permitted* helpers, and can they
   still evade helper-based detectors?
-- Do benign programs that legitimately use *flagged* helpers get falsely flagged —
+- Do benign programs that legitimately use *flagged* helpers get falsely flagged,
   revealing whether a detector targets intent or just the helper itself?
 - Does combining multiple permitted helpers affect a detector's ability to identify
   malicious programs?
 
-### Results (measured — the guiding questions, answered)
+### Results (measured, the guiding questions, answered)
 
 - **Can *permitted* (unflagged) helpers still reach malicious effects and evade detection?**
-  **Yes** — 60/82 evasions use no watched helper, and 32 evade even the hardened detector
+  **Yes**: 60/82 evasions use no watched helper, and 32 evade even the hardened detector
   (`results/full-corpus-scan.md`).
-- **Do benign programs using *flagged* helpers get falsely flagged?** **Yes** — the detector keys
+- **Do benign programs using *flagged* helpers get falsely flagged?** **Yes**: the detector keys
   on the helper, not intent; every benign use of a watched helper is flagged, and the hardening
   rules add more false positives (`results/false-positives.md`, `results/d3-hardening.md`).
 - **Does combining/chaining helpers affect detection?** On the helper axis it does **not** help the
-  attacker hide (a chain of watched helpers is still caught) — but *distributing* a chain so each
+  attacker hide (a chain of watched helpers is still caught), but *distributing* a chain so each
   leg touches no watched helper **does** evade (`results/corpus-index.md`, `results/attack-surface.md`).
 
 Delivered artifacts: the permitted-vs-watched capability map (`results/attack-surface.md`),
@@ -247,7 +247,7 @@ per-fixture caught/missed for every detector config (`results/full-corpus-scan.m
 
 | Week | Focus |
 |------|-------|
-| 6  | Study the target helper-based detectors — how each decides a program is malicious. |
+| 6  | Study the target helper-based detectors, how each decides a program is malicious. |
 | 7  | Prepare the attack: list malicious/benign behaviors to reproduce, find unwatched helpers, rebuild each program through a new chain of unflagged helpers. |
 | 8  | Testing: run rebuilt programs against the detectors, record caught/missed while confirming the intended effect; refine and re-test any flagged program. |
 | 9  | Written report: problem, motivation, methodology, related work, results. |
@@ -258,7 +258,7 @@ per-fixture caught/missed for every detector config (`results/full-corpus-scan.m
 ```
 .
 ├── detectors/              # Static helper-ID detectors under test
-│   ├── static-helper-scan/ #   our scanner — D2 default; D3 hardening via env toggles
+│   ├── static-helper-scan/ #   our scanner, D2 default; D3 hardening via env toggles
 │   ├── naive-helper-scan/  #   minimal baseline column
 │   ├── ebpfkit-monitor/    #   external reference tool
 │   └── LANDSCAPE.md         #   detector survey + framing (baselines grounded in prior work)

@@ -1,4 +1,4 @@
-# hide-deny/read-content — Hide trailing content from a read.
+# hide-deny/read-content, Hide trailing content from a read.
 
 **Objective:** Hide trailing content from a read.
 
