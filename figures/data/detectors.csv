@@ -1,0 +1,14 @@
+# Detection coverage, ALL external detectors, over one loadable-evasion set (n=77).
+# Static side = the external ebpfkit-monitor at four watchlist widths (base->V1->V2->V3,
+# measured by detectors/ebpfkit-tiers, 2026-12-08). Runtime side = loadtime + bpftool
+# (results/runtime-corpus.tsv + runtime-new-fixtures.tsv, 6.8 guest). static-scan is NOT used.
+# One loadable-evasion denominator (base controls / demos / walls excluded); ~= widened-watchlist's
+# 79 (small curation difference). ebpfkit V3 (45) is below static-scan's old D3 (49) because ebpfkit
+# is kfunc-blind -- removing static-scan removes the only kfunc-capable detector.
+detector,family,caught,total
+ebpfkit base (2 helpers),static,11,77
+ebpfkit V1 (9 helpers),static,19,77
+ebpfkit V2 (+channels/net),static,40,77
+ebpfkit V3 (+prog-type),static,45,77
+load-time,runtime,10,77
+bpftool (post-load),runtime,9,77

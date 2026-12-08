@@ -21,6 +21,7 @@ figures/render.sh    # build pinned image, render out/*.pdf + out/*.png
 | `fig2_coverage` | RQ2 | Detection coverage per detector — the static helper list at three widths **and** the two runtime detectors (load-time, bpftool), all of 79 |
 | `fig3_tradeoff` | RQ3 | Coverage (substitution evasions detected) vs. benign false-positive cost as the list widens |
 | `fig4_structural_floor` | RQ2/RQ3 | Programs still missed at each width, split into the shrinkable substitution pool vs. the flat structural floor (18) no width reaches |
+| `fig5_detectors` | RQ2 | **External detectors only** — the external `ebpfkit-monitor` at four watchlist widths (base→V1→V2→V3) + the two runtime detectors (load-time, bpftool), one loadable-evasion denominator (n=77). No in-repo `static-scan`. ebpfkit V3=45 < static-scan's old D3=49 because ebpfkit is kfunc-blind (data: `detectors/ebpfkit-tiers` + `results/runtime-*`). |
 
 ## Data provenance
 

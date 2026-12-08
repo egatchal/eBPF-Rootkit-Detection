@@ -157,10 +157,39 @@ def fig_floor():
     save(fig, "fig4_structural_floor")
 
 
+# --- Fig 5: all external detectors (ebpfkit x4 widths + runtime) ---------------
+def fig_detectors():
+    rows = read_csv("detectors.csv")
+    labels = [wrap(r["detector"]) for r in rows]
+    caught = [int(r["caught"]) for r in rows]
+    total = int(rows[0]["total"])
+    colors = [style.BLUE if r["family"] == "static" else style.GRAY for r in rows]
+    x = range(len(labels))
+
+    fig, ax = plt.subplots(figsize=(8.4, 4.3))
+    style.value_grid(ax, "y")
+    ax.bar(x, caught, color=colors, width=0.66, zorder=3)
+    for i, c in enumerate(caught):
+        ax.text(i, c + total * 0.012, f"{c}\n{c/total*100:.0f}%", ha="center",
+                va="bottom", fontsize=8.5, color=style.INK, linespacing=1.15)
+    nstat = sum(1 for r in rows if r["family"] == "static")
+    ax.axvline(nstat - 0.5, color=style.MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    ax.set_xticks(list(x)); ax.set_xticklabels(labels, fontsize=8)
+    ax.set_ylabel(f"Evasions detected (of {total})")
+    ax.set_ylim(0, total * 0.82)
+    ax.set_title("Detection coverage — external detectors only, one loadable set", pad=16)
+    ax.legend(handles=[Patch(color=style.BLUE, label="ebpfkit (static, widening list)"),
+                       Patch(color=style.GRAY, label="runtime detector")],
+              loc="upper left")
+    style.despine(ax)
+    save(fig, "fig5_detectors")
+
+
 if __name__ == "__main__":
     print("Rendering figures ->", OUT)
     fig_capability()
     fig_coverage()
     fig_tradeoff()
     fig_floor()
+    fig_detectors()
     print("done.")
