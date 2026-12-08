@@ -1,9 +1,14 @@
-# Programs still missed at each widening stage (of 79), split into the shrinkable
+# Programs still missed at each ebpfkit widening tier (of 77), split into the shrinkable
 # substitution pool vs. the flat structural floor (semantic-gap + fragmentation + mixed).
-# Source: results/widened-watchlist.md, 2026-12-02. missed = 79 - caught.
-#   structural floor = 18 (semantic-gap 6 + fragmentation 9 + mixed 3) -- flat at every width.
-#   substitution_missed = missed - 18  (49 / 37 / 12).
+# Source: missed = 77 - caught (ebpfkit base/V1/V2/V3 = 11/19/40/45, results/ebpfkit-tiers.md);
+# structural floor = 18 is the corpus taxonomy constant (semantic-gap 6 + fragmentation 9 + mixed 3,
+# results/widened-watchlist.md) -- uncatchable by ANY helper watchlist width.
+#   substitution_missed = missed - 18  (48 / 40 / 19 / 14).
+# NB V3's residual 14 includes ~2 kfunc-by-name programs that are substitution-reachable in
+# principle but invisible to ebpfkit's helper axis (kfunc-blind); a kfunc-capable scanner could
+# still chase them, so they sit above the true structural floor.
 stage,substitution_missed,structural_floor
-ebpfkit-monitor (2 helpers),49,18
-core list (9 helpers),37,18
-extended (+hardening),12,18
+base (2 helpers),48,18
+V1 (9 helpers),40,18
+V2 (+output/kread/net),19,18
+V3 (+prog-type/attach),14,18

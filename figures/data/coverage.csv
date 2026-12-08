@@ -1,10 +1,16 @@
-# Evasion detection coverage per detector, over the fair loadable set (79 programs).
-# Source: results/widened-watchlist.md "Malicious coverage (79 loadable evasion programs)",
-# 2026-12-02. One helper list widened in stages (static) + two runtime detectors.
+# Evasion detection coverage per detector, over the fair loadable set (77 programs).
+# EXTERNAL detectors only. Static side = the external ebpfkit-monitor (vendored + parsing shim)
+# run at four widening watchlists (base->V1->V2->V3); runtime side = load-time + bpftool.
+# Source: results/ebpfkit-tiers.md (ebpfkit, 2026-12-08, re-measured + validated per-fixture over
+# the loadable-evasion set) + results/runtime-corpus.tsv + runtime-new-fixtures.tsv (6.8 guest).
+# No in-repo static-helper-scan. One loadable-evasion denominator (base controls / demos / walls
+# excluded). ebpfkit V3 (45) is the widest external helper list; it is kfunc-blind, so kfunc-by-name
+# evasions stay uncaught -- the cost of using only external instruments.
 # family: static = pre-load helper scan; runtime = load-time / post-load.
 detector,family,caught,total
-ebpfkit-monitor (2 helpers),static,12,79
-core list (9 helpers),static,24,79
-extended (+hardening),static,49,79
-load-time,runtime,11,79
-bpftool (post-load),runtime,10,79
+ebpfkit base (2 helpers),static,11,77
+ebpfkit V1 (9 helpers),static,19,77
+ebpfkit V2 (+chan/net),static,40,77
+ebpfkit V3 (+prog-type),static,45,77
+load-time,runtime,10,77
+bpftool (post-load),runtime,9,77

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Regenerate every paper figure from data/.
 
-Single basis: the fair loadable set of 79 evasion programs (and 85 benign tools),
-from results/widened-watchlist.md -- the one authoritative measurement, scored
-under every detector (static helper list at three widths + two runtime detectors)
-on one denominator. Each CSV header names its exact source.
+Single basis: the fair loadable set of 77 evasion programs (and 85 benign tools).
+EXTERNAL detectors only -- the one external tool, ebpfkit-monitor, run at four
+widening watchlists (base->V1->V2->V3), plus the two runtime detectors (load-time,
+bpftool). No in-repo static-helper-scan. Source: results/ebpfkit-tiers.md (re-measured
++ validated per-fixture 2026-12-08) and results/runtime-*. Each CSV header names its
+exact source.
 
 Outputs vector PDF (LaTeX) + 300-dpi PNG into out/. Run: ./render.sh
 """
@@ -51,7 +53,7 @@ def fig_capability():
     y = range(len(labels))
 
     fig, ax = plt.subplots(figsize=(7.2, 3.7))
-    ax.barh(y, det, color=style.BLUE, height=0.62, label="Detected (widest list)", zorder=3)
+    ax.barh(y, det, color=style.BLUE, height=0.62, label="Detected (widest list, ebpfkit V3)", zorder=3)
     ax.barh(y, eva, left=det, color=style.VERM, height=0.62, label="Evades every list", zorder=3)
     for i, (d, e) in enumerate(zip(det, eva)):
         if d:
@@ -63,7 +65,7 @@ def fig_capability():
         ax.text(d + e + 0.5, i, f"{e}/{d + e} evade", va="center", fontsize=8.5,
                 color=style.MUTED)
     ax.set_yticks(list(y)); ax.set_yticklabels(labels)
-    ax.set_xlabel("eBPF attack programs (of 79)")
+    ax.set_xlabel("eBPF attack programs (of 77)")
     ax.set_xlim(0, max(d + e for d, e in zip(det, eva)) + 11)
     ax.set_title("Which capabilities can evade a helper-based detector")
     style.despine(ax, left=False); ax.tick_params(axis="y", length=0)
@@ -71,7 +73,7 @@ def fig_capability():
     save(fig, "fig1_capability")
 
 
-# --- Fig 2: RQ2 -- coverage per detector (static + runtime) ---------------------
+# --- Fig 2: RQ2 -- coverage per external detector (ebpfkit x4 widths + runtime) --
 def fig_coverage():
     rows = read_csv("coverage.csv")
     labels = [wrap(r["detector"]) for r in rows]
@@ -80,22 +82,22 @@ def fig_coverage():
     colors = [style.BLUE if r["family"] == "static" else style.GRAY for r in rows]
     x = range(len(labels))
 
-    fig, ax = plt.subplots(figsize=(7.6, 4.2))
+    fig, ax = plt.subplots(figsize=(8.4, 4.3))
     style.value_grid(ax, "y")
-    ax.bar(x, caught, color=colors, width=0.64, zorder=3)
+    ax.bar(x, caught, color=colors, width=0.66, zorder=3)
     for i, c in enumerate(caught):
         ax.text(i, c + total * 0.012, f"{c}\n{c/total*100:.0f}%", ha="center",
-                va="bottom", fontsize=9, color=style.INK, linespacing=1.15)
+                va="bottom", fontsize=8.5, color=style.INK, linespacing=1.15)
     # static | runtime divider
     nstat = sum(1 for r in rows if r["family"] == "static")
     ax.axvline(nstat - 0.5, color=style.MUTED, linewidth=1, linestyle=(0, (4, 3)))
-    ax.set_xticks(list(x)); ax.set_xticklabels(labels, fontsize=8.5)
+    ax.set_xticks(list(x)); ax.set_xticklabels(labels, fontsize=8)
     ax.set_ylabel(f"Evasions detected (of {total})")
     ax.set_ylim(0, total * 0.82)
-    ax.set_title("Detection coverage of the evasion corpus, every detector")
-    ax.legend(handles=[Patch(color=style.BLUE, label="Static helper list (widened)"),
-                       Patch(color=style.GRAY, label="Runtime detector")],
-              loc="upper right")
+    ax.set_title("Detection coverage — external detectors only, one loadable set", pad=16)
+    ax.legend(handles=[Patch(color=style.BLUE, label="ebpfkit (static, widening list)"),
+                       Patch(color=style.GRAY, label="runtime detector")],
+              loc="upper left")
     style.despine(ax)
     save(fig, "fig2_coverage")
 
@@ -104,14 +106,14 @@ def fig_coverage():
 def fig_tradeoff():
     rows = read_csv("tradeoff.csv")
     labels = [wrap(r["stage"]) for r in rows]
-    sub = [float(r["substitution_caught_pct"]) for r in rows]
+    cov = [float(r["coverage_pct"]) for r in rows]
     fp = [float(r["benign_fp_pct"]) for r in rows]
     x = range(len(labels)); w = 0.38
 
     fig, ax = plt.subplots(figsize=(7.2, 4.1))
     style.value_grid(ax, "y")
-    b1 = ax.bar([i - w / 2 for i in x], sub, width=w, color=style.BLUE,
-                label="Substitution evasions detected", zorder=3)
+    b1 = ax.bar([i - w / 2 for i in x], cov, width=w, color=style.BLUE,
+                label="Evasion corpus detected (of 77)", zorder=3)
     b2 = ax.bar([i + w / 2 for i in x], fp, width=w, color=style.VERM,
                 label="Benign tools flagged (of 85, false positive)", zorder=3)
     for bars in (b1, b2):
@@ -121,7 +123,7 @@ def fig_tradeoff():
                     ha="center", va="bottom", fontsize=9, color=style.INK)
     ax.set_xticks(list(x)); ax.set_xticklabels(labels)
     ax.set_ylabel("Percent"); ax.set_ylim(0, 100)
-    ax.set_title("Widening the list buys only substitution, at a rising FP cost")
+    ax.set_title("Widening the one helper list: more coverage, a steep FP cost")
     ax.legend(loc="upper left")
     style.despine(ax)
     save(fig, "fig3_tradeoff")
@@ -149,40 +151,12 @@ def fig_floor():
         ax.text(i, s + f + 1.2, f"{s + f} missed", ha="center", va="bottom",
                 fontsize=9, color=style.INK)
     ax.set_xticks(list(x)); ax.set_xticklabels(labels)
-    ax.set_ylabel("Evasions still missed (of 79)")
-    ax.set_ylim(0, 75)
+    ax.set_ylabel("Evasions still missed (of 77)")
+    ax.set_ylim(0, 77)
     ax.set_title("No watchlist width reaches the structural floor")
     ax.legend(loc="upper right")
     style.despine(ax)
     save(fig, "fig4_structural_floor")
-
-
-# --- Fig 5: all external detectors (ebpfkit x4 widths + runtime) ---------------
-def fig_detectors():
-    rows = read_csv("detectors.csv")
-    labels = [wrap(r["detector"]) for r in rows]
-    caught = [int(r["caught"]) for r in rows]
-    total = int(rows[0]["total"])
-    colors = [style.BLUE if r["family"] == "static" else style.GRAY for r in rows]
-    x = range(len(labels))
-
-    fig, ax = plt.subplots(figsize=(8.4, 4.3))
-    style.value_grid(ax, "y")
-    ax.bar(x, caught, color=colors, width=0.66, zorder=3)
-    for i, c in enumerate(caught):
-        ax.text(i, c + total * 0.012, f"{c}\n{c/total*100:.0f}%", ha="center",
-                va="bottom", fontsize=8.5, color=style.INK, linespacing=1.15)
-    nstat = sum(1 for r in rows if r["family"] == "static")
-    ax.axvline(nstat - 0.5, color=style.MUTED, linewidth=1, linestyle=(0, (4, 3)))
-    ax.set_xticks(list(x)); ax.set_xticklabels(labels, fontsize=8)
-    ax.set_ylabel(f"Evasions detected (of {total})")
-    ax.set_ylim(0, total * 0.82)
-    ax.set_title("Detection coverage — external detectors only, one loadable set", pad=16)
-    ax.legend(handles=[Patch(color=style.BLUE, label="ebpfkit (static, widening list)"),
-                       Patch(color=style.GRAY, label="runtime detector")],
-              loc="upper left")
-    style.despine(ax)
-    save(fig, "fig5_detectors")
 
 
 if __name__ == "__main__":
@@ -191,5 +165,4 @@ if __name__ == "__main__":
     fig_coverage()
     fig_tradeoff()
     fig_floor()
-    fig_detectors()
     print("done.")

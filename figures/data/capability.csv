@@ -1,9 +1,14 @@
-# Per capability over the 79 loadable programs: detected (by the widest list) vs. evades.
-# Source: results/widened-watchlist.md "By capability (loadable, fully widened)", 2026-12-02.
-# detected + evades = programs for that capability (sum = 79; evades sum = 30 survivors).
+# Per capability over the 77 loadable evasion programs: detected by the widest EXTERNAL list
+# (ebpfkit V3) vs. evades every list. Source: results/ebpfkit-tiers.md per-fixture tally over the
+# loadable-evasion set (2026-12-08), capability = corpus objective (variants/<group>/), mapped to
+# the watched-helper capability it exercises.
+#   read (#112/#113) = Read memory; network (#9/#26) = Network tamper;
+#   hide-deny (#58 override_return) = Forge a return; kill (#109) = Kill a process;
+#   falsify (#36 probe_write_user) = Write user memory.
+# detected + evades = programs for that capability (sum = 77; evades sum = 32 survivors of V3).
 capability,detected,evades
-Read memory,21,19
+Read memory,18,21
 Network tamper,6,4
 Write user memory,3,2
-Forge a return,13,2
+Forge a return,12,2
 Kill a process,6,3

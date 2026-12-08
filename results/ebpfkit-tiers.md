@@ -53,6 +53,48 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
   dominant code path (≈37/55 benign, ≈41/108 variants, 9/9 mal). Describe ebpfkit here as "vendored
   + a parsing shim," not stock upstream.
 
+## Figure basis — fair loadable set (re-measured + validated 2026-12-08)
+
+The `../figures/` set is scored on the **fair loadable denominator** so ebpfkit, load-time and
+bpftool share one corpus: the **77 loadable evasion programs** (variants that pass the verifier,
+base controls / demos / walls excluded) and the **85 benign tools** (55 `benign/tracing` + 30
+`benign/network`). Every object was re-run through `ebpfkit-tiers` per-fixture; the aggregates below
+reconcile exactly with the headline table above (loadable is a subset of the 108; the drop is the
+non-loadable walls).
+
+**Malicious — ebpfkit over the 77 loadable-evasion set:**
+
+| Tier | base | V1 | V2 | V3 |
+|------|:----:|:--:|:--:|:--:|
+| caught (of 77) | 11 | 19 | 40 | 45 |
+| % | 14% | 25% | 52% | 58% |
+
+**Benign FP — ebpfkit over all 85 (tracing + network):**
+
+| Tier | base | V1 | V2 | V3 |
+|------|:----:|:--:|:--:|:--:|
+| flagged (of 85) | 0 | 5 | 52 | 52 |
+| % | 0% | 6% | 61% | 61% |
+
+(benign/tracing contributes 0/5/44/44; benign/network adds 0/0/8/8. Network datapath tools only
+start flagging at V2, when the packet helpers `#9/#10/#26/#65/#68` enter the list.)
+
+**By capability — ebpfkit over the 77 (caught at each tier):**
+
+| Capability (corpus group → watched helper) | n | base | V1 | V2 | V3 | evades V3 |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|
+| Read memory (`read/` → #112/#113) | 39 | 0 | 3 | 18 | 18 | 21 |
+| Forge a return (`hide-deny/` → #58) | 14 | 6 | 7 | 7 | 12 | 2 |
+| Network tamper (`network/` → #9/#26) | 10 | 0 | 0 | 6 | 6 | 4 |
+| Kill a process (`kill/` → #109) | 9 | 2 | 6 | 6 | 6 | 3 |
+| Write user memory (`falsify/` → #36) | 5 | 3 | 3 | 3 | 3 | 2 |
+| **Total** | **77** | **11** | **19** | **40** | **45** | **32** |
+
+These per-capability totals match `widened-watchlist.md`'s corpus decomposition (Read 40 / Net 10 /
+Forge 15 / Kill 9 / Write 5 over 79 → 39 / 10 / 14 / 9 / 5 over 77). The 32 V3-survivors are the
+coverage gap: 18 structural floor (semantic-gap + fragmentation + mixed) + 14 still substitution- or
+kfunc-reachable (of which ~2 are kfunc-by-name, invisible to ebpfkit's helper axis).
+
 ## Reconciliation with prior tables
 
 Consistent with `d3-hardening.md` (V2 ≈ `D3_OUTPUT ∪ D3_KREAD ∪ D4_NET` FP cost) and the on-axis-D /

@@ -1,8 +1,11 @@
-# Coverage vs. false-positive cost as the one helper list widens.
-# Source: results/widened-watchlist.md, 2026-12-02.
-#   substitution_caught_pct: of the 61 substitution-reachable programs (12/24/49 = 20/39/80%).
-#   benign_fp_pct: of 85 benign production tools (0/8/52 = 0/9/61%).
-stage,substitution_caught_pct,benign_fp_pct
-ebpfkit-monitor (2 helpers),20,0
-core list (9 helpers),39,9
-extended (+hardening),80,61
+# Coverage vs. false-positive cost as the ONE external helper list (ebpfkit) widens base->V3.
+# Source: results/ebpfkit-tiers.md (2026-12-08), re-measured + validated.
+#   coverage_pct: evasion corpus detected, of 77 loadable programs (11/19/40/45 = 14/25/52/58%).
+#   benign_fp_pct: benign production tools flagged, of 85 (0/5/52/52 = 0/6/61/61%).
+# The V1->V2 step is the inflection: coverage 25%->52% but benign FP 6%->61% (output/kread/net
+# helpers are ubiquitous in real observability tools). V2->V3 adds coverage at zero extra FP.
+stage,coverage_pct,benign_fp_pct
+base (2 helpers),14,0
+V1 (9 helpers),25,6
+V2 (+output/kread/net),52,61
+V3 (+prog-type/attach),58,61
