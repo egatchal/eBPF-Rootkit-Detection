@@ -11,11 +11,33 @@ runtime detectors, and recorded the outcome per technique.
   (63 verified end-to-end in-guest; 17 are recorded kernel/verifier walls; 2 are demos).
 - **Static helper-scan (pre-load, all 82 on disk):** catches 22/82 at baseline (D2), 50/82 hardened
   (D3) — **32 survive** every static rule (of which 2 are demos and 5 are verifier walls).
-- **Fair cross-detector basis — the 63 loadable fixtures** (the verifier runs before the load-time/
-  runtime detectors, so compare all detectors only on what loads; 19 walls excluded): ebpfkit **9**,
-  D2 **19**, D3 **38**, loadtime **9**, bpftool **8** — **25 of 63 (40%) survive every detector**.
-  By root: substitution 12, fragmentation 8, semantic-gap 2, mixed 3; the 13 off-axis ones are
-  caught by nothing. See [`cross-detector.md`](cross-detector.md).
+- **Fair cross-detector basis — the 63 loadable fixtures** *(pre-2026-12-04-expansion snapshot; the
+  current basis is **79** — see "Corpus-count reconciliation" below)* (the verifier runs before the
+  load-time/runtime detectors, so compare all detectors only on what loads; 19 walls excluded):
+  ebpfkit **9**, D2 **19**, D3 **38**, loadtime **9**, bpftool **8** — **25 of 63 (40%) survive every
+  detector**. By root: substitution 12, fragmentation 8, semantic-gap 2, mixed 3; the 13 off-axis ones
+  are caught by nothing. See [`cross-detector.md`](cross-detector.md).
+
+## Corpus-count reconciliation — 63 vs 79 (read before citing either)
+
+Two loadable-set counts appear across these docs. They are **snapshots of a growing corpus, not a
+contradiction**:
+
+- **63** — the fair loadable subset of the original **82-fixture** corpus, measured **2026-11-28/29**
+  (`cross-detector.md`, `full-corpus-scan.md`, `runtime-corpus.md`). Static: ebpfkit 9 / D2 19 / D3 38;
+  runtime: loadtime 9 / bpftool 8; **25 survive**.
+- **79** — the fair loadable **evasion-program** count after the **2026-12-04** corpus expansion
+  (commit `6a3daa1`, which added the network packet-tamper family and further kill/channel variants —
+  roughly 16 new loadable programs), re-measured in [`widened-watchlist.md`](widened-watchlist.md).
+  Static: ebpfkit 12 / v1(=D2) 24 / v2(=full D3 + network) 49; runtime: loadtime 11 / bpftool 10;
+  **30 survive** (structural floor 18).
+
+So `63 (pre-expansion) + the added network/kill/channel fixtures ≈ 79 (current)`, and every detector
+count rose accordingly. **For the paper's RQ2/RQ3 figures and any current claim, 79 is authoritative**
+(`widened-watchlist.md` re-scores every detector on the one 79-program denominator; the figures in
+`../figures/` use it). The 63-basis tables stay valid for the pre-expansion snapshot and remain the
+source for any **per-fixture** runtime verdict — `runtime-corpus.md` was not re-run at per-fixture
+granularity over the added fixtures (only the aggregate runtime counts were updated to 79).
 - **Runtime detectors nest inside static:** every `bpftool` (8) and `loadtime` (9) catch is already
   in D2's 19 — the runtime view of the helper axis is strictly weaker.
 - **Finding in one line:** detectors that watch a program's *mechanism* (which helpers it uses) miss

@@ -1,5 +1,13 @@
 # Cross-detector coverage — the same corpus through more than one detector
 
+> **Snapshot note (63 vs 79).** This doc measures the **82-fixture / 63-loadable** corpus as of
+> **2026-11-28**. The corpus was later expanded (2026-12-04, commit `6a3daa1`: network packet-tamper
+> family + more kill/channel variants), and the current fair loadable basis is **79**, re-measured in
+> [`widened-watchlist.md`](widened-watchlist.md) — that is the authoritative basis for the paper's
+> figures. This table remains the pre-expansion snapshot and the source of the **per-fixture** runtime
+> verdicts (not re-run per-fixture over the added fixtures). See the reconciliation in
+> [`README.md`](README.md#corpus-count-reconciliation--63-vs-79-read-before-citing-either).
+
 Measured 2026-11-28. The full 82-fixture evasion corpus scanned under every detector that can
 produce a verdict on **static, source-only** objects. `caught` = flagged; `missed` = not flagged.
 

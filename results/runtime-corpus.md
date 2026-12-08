@@ -11,6 +11,12 @@ This doc runs the corpus through the three **runtime** detectors that
 `cross-detector.md` had to leave as unmeasured (the static-scan verdicts there
 predate the loadable corpus).
 
+> **Snapshot note.** This is the **82-fixture / 63-loadable** runtime matrix (2026-11-29), **before**
+> the 2026-12-04 network/kill/channel expansion. It is the authoritative **per-fixture** runtime
+> source; the current **aggregate** basis is **79** ([`widened-watchlist.md`](widened-watchlist.md)),
+> which updated the runtime counts (loadtime 11, bpftool 10) but not this per-fixture table. See
+> [`README.md`](README.md#corpus-count-reconciliation--63-vs-79-read-before-citing-either).
+
 Every verdict row is backed by a real boot: the detector run, and (where a deed manifest
 exists) a deed boot whose driver verified the deed under the same staging. Verdicts:
 `caught` flagged / `missed` loaded clean and not flagged / `error` = a recorded wall (the
