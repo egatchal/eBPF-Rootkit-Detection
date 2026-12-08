@@ -1,4 +1,4 @@
-# Per capability over the 60 DEED-POSITIVE attack-units: detected by the widest EXTERNAL list
+# Per capability over the 60 EXECUTION-VERIFIED attack-units: detected by the widest EXTERNAL list
 # (ebpfkit V3) vs. evades. Source: results/ebpfkit-tiers.md. Network tamper spans tc + XDP datapaths
 # and the rewrite / checksum / geometry / censor(drop) / truncate goals; the no-helper and
 # unwatched-helper tampers evade. detected + evades = attacks for that capability (sum = 60; evades = 21).

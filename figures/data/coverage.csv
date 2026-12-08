@@ -1,7 +1,7 @@
-# Evasion detection coverage per detector, over the DEED-POSITIVE evasion set (60 attack-units:
+# Evasion detection coverage per detector, over the EXECUTION-VERIFIED evasion set (60 attack-units:
 # every attack verified to perform its malicious goal in-guest; multi-program chains scored as ONE
 # attack -- evades iff every leg evades; see results/deed-positive-corpus.md).
-# EXTERNAL detectors only. ALL four read the same signal -- which helpers a program calls -- differing
+# EXTERNAL detectors only. all three read the same signal -- which helpers a program calls -- differing
 # only in VANTAGE, not in static-vs-behavioral: ebpfkit scans the on-disk ELF pre-load; load-time reads
 # the program as the kernel loads it; bpftool reads the loaded program's xlated dump post-load. None
 # observes runtime behavior (that is tracee, excluded). Source: results/ebpfkit-tiers.md +

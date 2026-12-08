@@ -1,4 +1,4 @@
-# Tiered ebpfkit detector axis — measured coverage (2026-12-08)
+# Tiered ebpfkit detector axis, measured coverage (2026-12-08)
 
 One tool (`ebpfkit-monitor`, vendored + parsing shim) run at four widening watchlists, so each
 tier isolates *what counts as dangerous* with the parser held fixed. Detector:
@@ -8,17 +8,17 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
 
 | Set | n | What it is | Good verdict |
 |-----|---|-----------|--------------|
-| benign | 55 | `benign/tracing/` — real bcc/libbpf observability tools | **not** flagged (flag = false positive) |
-| variants | 108 | `variants/` — our evasion corpus (malicious intent, built to slip the helper axis) | flagged (miss = successful evasion) |
-| mal | 9 | `mal/bad-bpf/` + `mal/triplecross/` — real public rootkits | flagged (true positive) |
+| benign | 55 | `benign/tracing/`, real bcc/libbpf observability tools | **not** flagged (flag = false positive) |
+| variants | 108 | `variants/`, our evasion corpus (malicious intent, built to slip the helper axis) | flagged (miss = successful evasion) |
+| mal | 9 | `mal/bad-bpf/` + `mal/triplecross/`, real public rootkits | flagged (true positive) |
 
-> **Baselines expanded 2026-12-08** to **13 scanned objects** (+ pamspy, hide_ebpf, boopkit×2 — see
+> **Baselines expanded 2026-12-08** to **13 scanned objects** (+ pamspy, hide_ebpf, boopkit×2, see
 > [`baseline-rootkits.md`](baseline-rootkits.md)). The headline `mal 9` table below is the original
 > snapshot; all 13 are re-scored on the external `ebpfkit-tiers` instrument (the shim's
-> `parseAssetFallback` decodes the modern CO-RE objects stock `ebpfkit-monitor` cannot) — **no
+> `parseAssetFallback` decodes the modern CO-RE objects stock `ebpfkit-monitor` cannot), **no
 > `static-scan` is used**. Coverage: base 9 / V1 10 / V2 12 / V3 12 of the 12 parseable programs; the
 > one off-axis blind spot is an XDP backdoor (boopkit `pr0be.xdp`, like TripleCross's XDP C2). Key new
-> result: **pamspy (credential exfil) evades base/V1** — its generic `#4` read in a uprobe is caught
+> result: **pamspy (credential exfil) evades base/V1**: its generic `#4` read in a uprobe is caught
 > only at V2 (ringbuf output) / V3 (uprobe-context read), the read/exfil substitution the synthetic
 > corpus predicts.
 
@@ -34,14 +34,14 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
 ## Findings
 
 1. **"Wider list doesn't pay."** base→V1 is a fair trade (bpfdos's `send_signal` caught; ~9% benign
-   FP). V1→V2 catches only a few more rootkits/variants while benign FP jumps **9% → 80%** — perf,
+   FP). V1→V2 catches only a few more rootkits/variants while benign FP jumps **9% → 80%**: perf,
    ringbuf, seq, kernel-read and tc/XDP helpers are ubiquitous in benign observability. V2→V3 adds
    zero benign FP.
 2. **The evasion corpus holds.** Even the widest tier (V3) catches only **57%** of 108 variants, so
-   **43% evade the entire helper-ID axis** — this is the coverage gap the study measures.
+   **43% evade the entire helper-ID axis**: this is the coverage gap the study measures.
 3. **V3's off-axis gain is real but small.** V3 > V2 by 5 on the variants: the `fmod_ret`
    program-type catches (e.g. `deny_fmod_ret`, `read_fmod_ret`) that became visible after the
-   parsing fix. `fmod_ret` is a program type, not a helper — unreachable by any helper list.
+   parsing fix. `fmod_ret` is a program type, not a helper, unreachable by any helper list.
 4. **mal baselines:** only `writeblocker` (fmod_ret, incidental V2 catch via its ringbuf logging)
    and `bpfdos` (send_signal, caught at V1) are not base-tier TPs; the other 7 are caught at base.
 
@@ -50,7 +50,7 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
 - **kfunc-by-name is unobservable on this axis.** The fallback decoder drops kfunc call
   instructions (no helper id, no relocation), so kfunc-based variants (`kfunc_kill`,
   `write_dynptr_falsify`, dynptr/task kfuncs) are caught only if they also use a watched
-  helper/channel. The kfunc true positives are a **cross-parser** result — `static-helper-scan`
+  helper/channel. The kfunc true positives are a **cross-parser** result, `static-helper-scan`
   with `D3_KFUNC=1` (the `llvm-objdump` parser). This is the one place the two-parser distinction is
   unavoidable, and it is named as such.
 - **Parsing fix (fairness, not detection).** `ebpfkit-monitor`'s eager loader (`DataDog/ebpf` 2021
@@ -63,16 +63,16 @@ tier isolates *what counts as dangerous* with the parser held fixed. Detector:
   dominant code path (≈37/55 benign, ≈41/108 variants, 9/9 mal). Describe ebpfkit here as "vendored
   + a parsing shim," not stock upstream.
 
-## Figure basis — deed-positive, attack-level corpus (2026-12-08)
+## Figure basis, execution-verified, attack-level corpus (2026-12-08)
 
-The `../figures/` set is scored on the **deed-positive attack-level corpus**: **60 attacks**, each
+The `../figures/` set is scored on the **execution-verified attack-level corpus**: **60 attacks**, each
 verified to perform its malicious goal in-guest, with multi-program fragmentation chains collapsed to
 one attack that evades only if *every* leg evades. Full definition, the 8 newly VM-verified deeds,
 the exclusions, and the per-attack taxonomy are in
 [`deed-positive-corpus.md`](deed-positive-corpus.md). (The per-fixture `ebpfkit-tiers-perfixture.tsv`
-and the 108-variant headline table above are unchanged; the figures use this deed-positive subset.)
+and the 108-variant headline table above are unchanged; the figures use this execution-verified subset.)
 
-**Malicious — ebpfkit over the 60 attack-units:**
+**Malicious, ebpfkit over the 60 attack-units:**
 
 | Tier | base | V1 | V2 | V3 |
 |------|:----:|:--:|:--:|:--:|
@@ -82,7 +82,7 @@ and the 108-variant headline table above are unchanged; the figures use this dee
 Runtime over the same 60: **load-time 8, bpftool 7** (the 10 new deeds use net #9/#11/#26 or signal
 #109/#117, not the #36/#58 axis, so both miss them).
 
-**Benign FP — ebpfkit over all 85 (tracing + network), UNCHANGED by the deed restriction:**
+**Benign FP, ebpfkit over all 85 (tracing + network), UNCHANGED by the deed restriction:**
 
 | Tier | base | V1 | V2 | V3 |
 |------|:----:|:--:|:--:|:--:|
@@ -92,7 +92,7 @@ Runtime over the same 60: **load-time 8, bpftool 7** (the 10 new deeds use net #
 (benign/tracing 0/5/44/44 + benign/network 0/0/8/8. ebpfkit static-scans every benign tool regardless
 of any deed, so this is identical to the loadable-set measurement.)
 
-**By capability — ebpfkit over the 60 (detected by the widest list V3 / evades):**
+**By capability, ebpfkit over the 60 (detected by the widest list V3 / evades):**
 
 | Capability (→ watched helper) | n | detected (V3) | evades |
 |---|:--:|:--:|:--:|
@@ -103,7 +103,7 @@ of any deed, so this is identical to the loadable-set measurement.)
 | Network tamper (→ #9/#26) | 8 | 4 | 4 |
 | **Total** | **60** | **39** | **21** |
 
-**By attack type (evasion-taxonomy root — detected / evades at V3):**
+**By attack type (evasion-taxonomy root, detected / evades at V3):**
 
 | Root | detected | evades | total |
 |---|:--:|:--:|:--:|
@@ -121,5 +121,5 @@ attack level, a chain is caught whenever any leg uses a watched helper.
 
 Consistent with `d3-hardening.md` (V2 ≈ `D3_OUTPUT ∪ D3_KREAD ∪ D4_NET` FP cost) and the on-axis-D /
 off-axis-E spine. V1 ≈ `static-scan` D2 core; base ≈ `ebpfkit-monitor` D0. Benign V2 rose vs the
-pre-fix count (39→44) because newly-visible benign `seq`/`iter` tools now flag on output channels —
+pre-fix count (39→44) because newly-visible benign `seq`/`iter` tools now flag on output channels,
 an honest increase, not a regression.

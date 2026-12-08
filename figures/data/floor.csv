@@ -1,4 +1,4 @@
-# Programs still missed at each ebpfkit tier (of 60 DEED-POSITIVE attack-units), split into the
+# Programs still missed at each ebpfkit tier (of 60 EXECUTION-VERIFIED attack-units), split into the
 # shrinkable substitution pool vs. the flat structural floor (semantic-gap + fragmentation + mixed).
 # Source: missed = 60 - caught (9/17/34/39). structural_floor = 10: the 21 V3-survivors are
 # 11 R1 substitution + 5 R2 semantic-gap + 2 R3 fragmentation + 3 mixed; floor = R2+R3+mixed = 10,

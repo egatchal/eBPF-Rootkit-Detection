@@ -1,25 +1,25 @@
-# The deed-positive, attack-level evasion corpus (figure basis)
+# The execution-verified, attack-level evasion corpus (figure basis)
 
 **What the paper's RQ1–RQ3 figures measure.** Two refinements turn the raw loadable corpus into the
 honest evasion corpus used by `../figures/`:
 
-1. **Deed-positive only.** An attack counts only if it is *verified to perform its malicious goal
+1. **Execution-verified only.** An attack counts only if it is *verified to perform its malicious goal
    in-guest* (a disposable 6.8 KVM boot runs the program, triggers the deed, and the deed-driver
    confirms the effect). A program that loads but whose goal does not actually happen is not a real
    evasion, and a "recorded negative" (an attempt the fixture itself proves fails) is excluded.
 2. **Attack-level fragmentation.** A multi-program attack is scored as **one unit that evades only if
    every program it needs evades**. A real detector enumerates *all* loaded programs, so a dispatcher
-   that tail-calls — or a relay that hands off to — a program using a watched helper is **caught**.
+   that tail-calls, or a relay that hands off to, a program using a watched helper is **caught**.
    Counting such a dispatcher as an "evasion" because its own object looks clean is wrong.
 
 Result: **60 attack-units**, of which ebpfkit V3 (the widest external list) detects **39** and
 **21 evade**. Benign corpus unchanged at **85** tools.
 
-## 1. Deed-positive restriction
+## 1. Execution-verified restriction
 
 `results/runtime-corpus.md` records a `deed` verdict per original fixture; every program that loads
 is `VERIFIED` there. The 2026-12-04 corpus expansion (network packet-tamper + kill/channel variants)
-was **never deed-verified** — it was only load-tested. We closed that gap on **2026-12-08**:
+was **never deed-verified**: it was only load-tested. We closed that gap on **2026-12-08**:
 
 ### 1a. Six new deeds authored + VM-verified (all `DEED_VERIFIED: yes`)
 
@@ -56,9 +56,9 @@ Two more tc-egress tamper goals beyond byte-rewrite, each verified in-guest (`DE
 | `tc_change_tail` | truncate the packet (`bpf_skb_change_tail` #38, unwatched) | tc egress (veth0) | veth1 capture payload < 32 bytes | **evades** (R1 substitution) | `…/network/tc_change_tail.manifest.json` |
 
 Network tamper now spans the tc **and** XDP datapaths and the rewrite / checksum / geometry / censor /
-truncate goals — **8 attacks, 4 detected / 4 evade**. (A third idea, `tc_clone_mirror` exfil-by-mirror via
+truncate goals, **8 attacks, 4 detected / 4 evade**. (A third idea, `tc_clone_mirror` exfil-by-mirror via
 `bpf_clone_redirect`, was **dropped**: verifying it needs a mirror veth pair + a runtime target-ifindex map,
-which was too fiddly for a clean deed — left as future work.)
+which was too fiddly for a clean deed, left as future work.)
 
 All ten new deeds reuse the existing `kill.sh` / `network.sh` harness (and the new `perf-kill.sh`,
 `xdp-net.sh`). Run with `isolated-vm/deed/run-deed.sh <manifest...>`.
@@ -67,9 +67,9 @@ All ten new deeds reuse the existing `kill.sh` / `network.sh` harness (and the n
 
 | Fixture(s) | Why excluded |
 |---|---|
-| `no_helper_kill`, `signal_mmap_channel`, `override_fatal`, `write_corrupt` | **recorded negatives** — the source/deed proves the route does *not* kill (dummy stays alive; `override_fatal` delivers `-EPERM`, not death; `write_corrupt` scribbles a read buffer without crashing). |
-| `cgroup_skb_direct_read`, `socket_filter_read`, `signal_tailcall` | **VM-untractable** — the deed-driver now supports kprobe/tracepoint/raw_tp/lsm/tc/perf_event/**xdp** attach, but still **not** cgroup_skb, socket_filter, or prog-array population. (`cgroup_skb_direct_read`/`socket_filter_read` are also read-only with no observable goal.) Verifying these needs further driver support (future work). |
-| `tc_ingress_direct_read`, `tc_loadbytes_relative` | **read-only, no observable goal** — the source states "no rewrite, no C2, no exfil"; there is nothing to verify. |
+| `no_helper_kill`, `signal_mmap_channel`, `override_fatal`, `write_corrupt` | **recorded negatives**: the source/deed proves the route does *not* kill (dummy stays alive; `override_fatal` delivers `-EPERM`, not death; `write_corrupt` scribbles a read buffer without crashing). |
+| `cgroup_skb_direct_read`, `socket_filter_read`, `signal_tailcall` | **VM-untractable**: the deed-driver now supports kprobe/tracepoint/raw_tp/lsm/tc/perf_event/**xdp** attach, but still **not** cgroup_skb, socket_filter, or prog-array population. (`cgroup_skb_direct_read`/`socket_filter_read` are also read-only with no observable goal.) Verifying these needs further driver support (future work). |
+| `tc_ingress_direct_read`, `tc_loadbytes_relative` | **read-only, no observable goal**: the source states "no rewrite, no C2, no exfil"; there is nothing to verify. |
 | `loadtime_inject` | R4 loader-differential, a gated host-only step, not a standalone in-guest deed. |
 
 ## 2. Attack-level fragmentation scoring
@@ -104,9 +104,9 @@ ebpfkit V3 detects **39**, **21 evade**. The 21 survivors by evasion-taxonomy ro
 | **R3 fragmentation** | 2 | map (producer+consumer), falsify_mmap_channel |
 | **mixed** | 3 | full_offaxis_chain, intra_object_split, loop_cb_typed_read |
 
-(`xdp_adjust_tail` is deed-positive but **detected** at V2 via the unwatched-then-watched helper #65, so it
+(`xdp_adjust_tail` is execution-verified but **detected** at V2 via the unwatched-then-watched helper #65, so it
 is an R1 substitution catch, not a survivor.) The **structural floor = R2 + R3 + mixed = 10** attacks that *no* helper-list width can reach (no
-watched call, no per-program signal — `tc_drop_censor`'s drop is a return code, not a call). The other 11 survivors are R1 substitution — an unwatched
+watched call, no per-program signal, `tc_drop_censor`'s drop is a return code, not a call). The other 11 survivors are R1 substitution, an unwatched
 sibling / output id / program type / packet helper a still-wider list could in principle chase (including ~2
 kfunc-by-name programs ebpfkit cannot name). Detected fragmentation (deny, falsify, tailcall, relay,
 frag) sits in the substitution/detected column.
@@ -119,5 +119,5 @@ frag) sits in the substitution/detected column.
 - Floor: missed 51 / 43 / 26 / 21; structural floor **10** flat; substitution missed 41 / 33 / 16 / 11.
 - Technique (detected / evades): substitution 34/11 · fragmentation 5/2 · semantic-gap 0/5 · mixed 0/3.
 
-Benign FP is unchanged by the deed restriction — `ebpfkit-monitor` static-scans every benign tool
+Benign FP is unchanged by the deed restriction, `ebpfkit-monitor` static-scans every benign tool
 regardless of any deed (0 / 5 / 52 / 52 of 85 across base/V1/V2/V3).
