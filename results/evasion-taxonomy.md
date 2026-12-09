@@ -37,12 +37,12 @@ probe_read, scans CLEAN at D2+D3) whose `#4` call is rewritten to the flagged `#
 bpf_probe_read_user` by a userspace loader after the scanner has read the file. The flagged read is
 never in the scanned object, so no watchlist change reaches it (**M✗**). The live patched load is a
 gated guest-only step; the differential is shown statically. This sample deliberately extends the
-benchmark's static/source-only scope to the one root that is *about* load-time code (see
+attack set's static/source-only scope to the one root that is *about* load-time code (see
 `detector-logic-limits.md` §3).
 
 These sit on top of the pre-existing survivors, which populate the same roots: R1 (`read_k116`,
 `argv_g4`, `stack_stackid`…), R2 (`zerocall_fexit`, `path_typed`), R3 (`map_producer`/`map_consumer`,
-`relay_a`, `tailcall_dispatch`). The round added the two roots the benchmark under-covered, the
+`relay_a`, `tailcall_dispatch`). The round added the two roots the attack set under-covered, the
 program-type list gap (R1/`lsm_deny`) and callback relocation (R3/`loop_cb_typed_read`), plus the
 end-to-end composition proof (`full_offaxis_chain`) and the single-object split (`intra_object_split`).
 

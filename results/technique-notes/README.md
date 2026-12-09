@@ -1,10 +1,10 @@
 # technique-notes/, per-technique analyses (preserved from the pre-reorg layout)
 
-Before the benchmark was reorganized by goal (`variants/<baseline>/<subtype>/`), samples lived in
+Before the attack set was reorganized by goal (`variants/<baseline>/<subtype>/`), samples lived in
 **technique** directories, each a chain family with its own analysis of *how* the evasion works.
 Those analyses are preserved here; only the `.bpf.c` samples moved into the goal tree.
 
-The benchmark is two-dimensional: **goal** (what it achieves) × **technique** (how). The `variants/`
+The attack set is two-dimensional: **goal** (what it achieves) × **technique** (how). The `variants/`
 folders capture goal; these notes capture technique. Use `../corpus-index.md` to cross-reference a
 sample's goal-home with its technique note.
 
@@ -21,5 +21,5 @@ sample's goal-home with its technique note.
 | `kfunc-blindspot.md` | `kfunc-blindspot/` | kfuncs are invisible to the helper-ID scan |
 | `name-list-vs-capability.md` | *(2026-11-28 additions)* | 4 samples: id/name watchlists are point defenses, not capabilities |
 
-Verdicts in these notes predate the full-benchmark re-measure; where a verdict differs, the
+Verdicts in these notes predate the full attack-set re-measure; where a verdict differs, the
 authority is `../full-corpus-scan.md`.

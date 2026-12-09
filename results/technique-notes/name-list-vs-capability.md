@@ -26,7 +26,7 @@ at **D2 and full D3** (`D3=1`).
   moves: `#177 trace_vprintk`, `#165 snprintf` to a reader-visible map, and plain-map channels
   (`map_producer`) sit one step past it. On-axis arms race, shown on the output leg → `M`.
 
-- **`dynptr_slice_falsify` dents the one chokepoint.** Falsify was the benchmark's hardest goal,
+- **`dynptr_slice_falsify` dents the one chokepoint.** Falsify was the attack set's hardest goal,
   the `#36` "wall" (`falsify-*.md`). D3 patched the one kfunc *name* (`bpf_dynptr_write`); the
   writable-pointer *capability* has other spellings (`bpf_dynptr_slice_rdwr`, other rdwr-slice
   kfuncs). Listable by name → `M`, but it shows the wall is a name, not a capability.

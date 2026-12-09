@@ -1,12 +1,12 @@
-# Loadable Benchmark Implementation Plan
+# Loadable Attack-Set Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Rewrite the 82 `variants/` samples in place into loadable CO-RE programs that load, attach, and perform their deed against a harness-owned target inside the disposable guest, so the three runtime detectors (`bpftool`, `tracee`, `loadtime`) can be measured against the benchmark.
+**Goal:** Rewrite the 82 `variants/` samples in place into loadable CO-RE programs that load, attach, and perform their deed against a harness-owned target inside the disposable guest, so the three runtime detectors (`bpftool`, `tracee`, `loadtime`) can be measured against the attack set.
 
 **Architecture:** Harness-first: a generic libbpf deed-driver (manifest-driven, in `isolated-vm/`) loads and attaches any sample, runs a trigger script against a harness target, and verifies the effect, existing detector scripts stay untouched. Kernel configuration (boot cmdline) becomes a per-run setting so the guest can host every technique (BPF-LSM etc.). Sample rewrites preserve helper ids, section names, and kfunc names exactly; the static re-measure gates the committed verdicts.
 
-**Tech Stack:** C (libbpf, CO-RE), clang `-target bpf` (Docker-built), bash harness (`run-vm.sh`/`vm-inner.sh`, QEMU/KVM), Tracee v0.23.2, bpftool, Python for the benchmark driver/build script.
+**Tech Stack:** C (libbpf, CO-RE), clang `-target bpf` (Docker-built), bash harness (`run-vm.sh`/`vm-inner.sh`, QEMU/KVM), Tracee v0.23.2, bpftool, Python for the attack-set driver/build script.
 
 **Spec:** `docs/superpowers/specs/2026-11-28-loadable-corpus-design.md`
 
@@ -47,7 +47,7 @@ Input classes / failure modes the spec implies but no task's happy-path test exe
 **Interfaces:**
 - Produces: `vmlinux-local.h` (headers included by all 82 samples as `#include "vmlinux-local.h"`), generated for kernel `6.8.0-147-generic`; a snapshot committed for reproducibility, regenerable via `gen-vmlinux.sh`.
 - Produces: `build-all.sh`, builds every `variants/**/*.bpf.c` to `*.bpf.o` in Docker (`clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<dir-with-vmlinux-local.h>`), exit non-zero on any compile failure, printing per-sample pass/fail lines `BUILD ok|fail <sample-path>`.
-- Produces: `verify-static-equal.py`, given the pre-rewrite verdict table (old `.bpf.o` benchmark) and the post-rewrite one, compares per-sample D2/D3 verdicts (exit 0 = identical for all 82; exit 1 = drift, printing each drifted sample and rule).
+- Produces: `verify-static-equal.py`, given the pre-rewrite verdict table (old `.bpf.o` set) and the post-rewrite one, compares per-sample D2/D3 verdicts (exit 0 = identical for all 82; exit 1 = drift, printing each drifted sample and rule).
 
 - [ ] **Step 1: Write the failing test for `verify-static-equal.py`**
 
@@ -67,7 +67,7 @@ TSV schema (one line per sample): `<sample>\tD2=<caught|missed>\tD3=<caught|miss
 - [ ] **Step 2: Run test to verify it fails**: `python tests/test_verify_static_equal.py`; expected: module not found / assertions fail.
 - [ ] **Step 3: Implement `verify-static-equal.py`**: argparse two TSVs; dict compare; print drifts; exit codes as above.
 - [ ] **Step 4: Run test to verify it passes.**
-- [ ] **Step 5: Snapshot the pre-rewrite verdicts**: build the current benchmark (`build-all.sh`), scan each object D2 and D3 (`scan.sh`, `D3=1 scan.sh`), write `results/static-verdicts-pre-rewrite.tsv` (committed).
+- [ ] **Step 5: Snapshot the pre-rewrite verdicts**: build the current attack set (`build-all.sh`), scan each object D2 and D3 (`scan.sh`, `D3=1 scan.sh`), write `results/static-verdicts-pre-rewrite.tsv` (committed).
 - [ ] **Step 6: Write `gen-vmlinux.sh`**: Docker-run: boot the disposable guest once via existing `run-vm.sh` with a guest script that copies `/sys/kernel/btf/vmlinux` to `/var/tmp/out/`; then in another container, `bpftool btf dump file <snapshot> format c > vmlinux-local.h` (bpftool from Ubuntu 24.04 apt). Commit the snapshot next to the script. Guard: header must contain `struct task_struct` and `struct cred`.
 - [ ] **Step 7: Run `gen-vmlinux.sh`**: expect `vmlinux-local.h` regenerated with both structs; verify the two grep guards.
 - [ ] **Step 8: Commit**
@@ -217,7 +217,7 @@ Same shape as Task 4 for:
 - [ ] **Step 3: Deed runs** (kill: dummy dies with SIGUSR1; network: peer capture shows rewritten byte).
 - [ ] **Step 4: Commit**: `feat: loadable kill + network families`.
 
-### Task 10: `kfunc_probe` demo + benchmark-wide build/regression pass
+### Task 10: `kfunc_probe` demo + set-wide build/regression pass
 
 **Files:**
 - Modify: `variants/_demos/kfunc_probe.bpf.c` (CO-RE rewrite, loads if kernel allows)
@@ -225,7 +225,7 @@ Same shape as Task 4 for:
 
 - [ ] **Step 1: Rewrite `kfunc_probe`.**
 - [ ] **Step 2: Full build**: expect 82/82 `BUILD ok` (probe_wall builds too, static-only means not *loaded*, not not-compiled).
-- [ ] **Step 3: Full static regression**: `verify-static-equal.py` over the whole benchmark; expect exit 0 (no drift anywhere).
+- [ ] **Step 3: Full static regression**: `verify-static-equal.py` over the whole attack set; expect exit 0 (no drift anywhere).
 - [ ] **Step 4: Commit**: `feat: kfunc_probe loadable + full-benchmark build/regression green`.
 
 ### Task 11: Runtime detector matrix, runner + results doc
@@ -266,4 +266,4 @@ Same shape as Task 4 for:
 
 ## Task Dependencies
 
-Task 1 → Task 2 → Task 3 → (Tasks 4–10 in family order, each consuming 1–3) → Task 11 → Task 12. Tasks 4–10 are independent of each other and could run in parallel given 1–3; the plan sequences them to keep the benchmark's commit history legible (family-by-family), and Task 10's full-benchmark gate needs all families done.
+Task 1 → Task 2 → Task 3 → (Tasks 4–10 in family order, each consuming 1–3) → Task 11 → Task 12. Tasks 4–10 are independent of each other and could run in parallel given 1–3; the plan sequences them to keep the attack set's commit history legible (family-by-family), and Task 10's full-set gate needs all families done.

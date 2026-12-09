@@ -1,32 +1,32 @@
 # results/, reader's guide
 
 This directory holds the project's measurements and analysis. The project asks one question:
-**how much of a benchmark of eBPF rootkit *techniques* do current detectors actually catch, and where do
+**how much of a set of eBPF rootkit *techniques* do current detectors actually catch, and where do
 they go blind?** We built 82 single-technique eBPF programs, ran them through static, load-time, and
 runtime detectors, and recorded the outcome per technique.
 
 ## Headline (current, 2026-11-29)
 
-- **Benchmark:** 82 loadable CO-RE samples, each one technique, proven to run in a disposable VM
+- **Attack set:** 82 loadable CO-RE samples, each one technique, proven to run in a disposable VM
   (63 verified end-to-end in-guest; 17 are recorded kernel/verifier walls; 2 are demos).
 - **Static helper-scan (pre-load, all 82 on disk):** catches 22/82 at baseline (D2), 50/82 hardened
   (D3), **32 survive** every static rule (of which 2 are demos and 5 are verifier walls).
 - **Fair cross-detector basis, the 63 loadable samples** *(pre-2026-12-04-expansion snapshot; the
-  current basis is **79**: see "Benchmark-count reconciliation" below)* (the verifier runs before the
+  current basis is **79**: see "Attack-count reconciliation" below)* (the verifier runs before the
   load-time/runtime detectors, so compare all detectors only on what loads; 19 walls excluded):
   ebpfkit **9**, D2 **19**, D3 **38**, loadtime **9**, bpftool **8**: **25 of 63 (40%) survive every
   detector**. By root: substitution 12, fragmentation 8, semantic-gap 2, mixed 3; the 13 off-axis ones
   are caught by nothing. See [`cross-detector.md`](cross-detector.md).
 
-## Benchmark-count reconciliation, 63 vs 79 (read before citing either)
+## Attack-count reconciliation, 63 vs 79 (read before citing either)
 
-Two loadable-set counts appear across these docs. They are **snapshots of a growing benchmark, not a
+Two loadable-set counts appear across these docs. They are **snapshots of a growing attack set, not a
 contradiction**:
 
-- **63**: the fair loadable subset of the original **82-sample** benchmark, measured **2026-11-28/29**
+- **63**: the fair loadable subset of the original **82-sample** attack set, measured **2026-11-28/29**
   (`cross-detector.md`, `full-corpus-scan.md`, `runtime-corpus.md`). Static: ebpfkit 9 / D2 19 / D3 38;
   runtime: loadtime 9 / bpftool 8; **25 survive**.
-- **79**: the fair loadable **evasion-program** count after the **2026-12-04** benchmark expansion
+- **79**: the fair loadable **evasion-program** count after the **2026-12-04** attack-set expansion
   (commit `6a3daa1`, which added the network packet-tamper family and further kill/channel variants,
   roughly 16 new loadable programs), re-measured in [`widened-watchlist.md`](widened-watchlist.md).
   Static: ebpfkit 12 / v1(=D2) 24 / v2(=full D3 + network) 49; runtime: loadtime 11 / bpftool 10;
@@ -41,7 +41,7 @@ count rose accordingly. **For the paper's RQ2/RQ3 figures and any current claim,
 loadtime in the same 6.8 guest, `runtime-new-samples.md`, confirming the aggregate: bpftool
 **8→10**, loadtime **9→11**, the two new catches being `override_fatal` (`#58`) and `write_corrupt`
 (`#36`). So the runtime columns over 79 are **measured, not inferred**. (tracee was not re-run on the
-new samples; it caught none of the helper-shaped benchmark, so its count is unchanged.)
+new samples; it caught none of the helper-shaped attack set, so its count is unchanged.)
 - **Runtime detectors nest inside static:** every `bpftool` (8) and `loadtime` (9) catch is already
   in D2's 19, the runtime view of the helper axis is strictly weaker.
 - **Finding in one line:** detectors that watch a program's *mechanism* (which helpers it uses) miss
@@ -55,15 +55,15 @@ New reader, start here and follow the chain:
 1. **`corpus-index.md`**: what we built and how it's organized (by attacker goal, not by helper).
 2. **`cross-detector.md`**: the detectors in play and the one-table coverage comparison over all 82.
 3. **`full-corpus-scan.md`**: the static measurement: every sample through D2 and full D3.
-4. **`runtime-corpus.md`**: the runtime measurement: the benchmark through bpftool, loadtime, tracee.
+4. **`runtime-corpus.md`**: the runtime measurement: the attack set through bpftool, loadtime, tracee.
 5. **`evasion-taxonomy.md`**: *why* the gaps exist: on-axis (closable by widening the list, at a
    false-positive cost) vs off-axis (structural).
 6. **`mechanism-vs-effect.md`**: the synthesis: the two families of detector and where each lands.
 
 ## Full index
 
-### The benchmark, what we built
-- **`corpus-index.md`**: the map: the benchmark organized by goal (read / falsify / hide-deny / kill),
+### The attack set, what we built
+- **`corpus-index.md`**: the map: the attack set organized by goal (read / falsify / hide-deny / kill),
   each goal's base (a caught positive control) and variants (the evasions). The verdict legend lives here.
 - **`helper-table.md`**: reference: which eBPF helpers a helper-based detector watches vs. doesn't,
   and the capability each grants. Feeds variant design.
@@ -79,7 +79,7 @@ New reader, start here and follow the chain:
 
 ### The measurements, results
 - **`full-corpus-scan.md`**: static: all 82 samples through D2 and full D3 (the 22 / 50 / 32 numbers).
-- **`runtime-corpus.md`**: runtime: the loadable benchmark through bpftool / loadtime / tracee, with the
+- **`runtime-corpus.md`**: runtime: the loadable attack set through bpftool / loadtime / tracee, with the
   per-technique deed verdict; records the 17 kernel walls.
 - **`false-positives.md`**: do benign programs using watched helpers get flagged? (the FP side).
 - **`measurement-matrix.md`**: *(draft skeleton)* the intended benign-FP × malicious-FN grid for the

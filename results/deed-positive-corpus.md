@@ -1,7 +1,7 @@
-# The execution-verified, attack-level evasion benchmark (figure basis)
+# The execution-verified, attack-level evasion set (figure basis)
 
 **What the paper's RQ1–RQ3 figures measure.** Two refinements turn the raw loadable set into the
-honest evasion benchmark used by `../figures/`:
+honest evasion set used by `../figures/`:
 
 1. **Execution-verified only.** An attack counts only if it is *verified to perform its malicious goal
    in-guest* (a disposable 6.8 KVM boot runs the program, triggers the deed, and the deed-driver
@@ -66,14 +66,14 @@ All ten new deeds reuse the existing `kill.sh` / `network.sh` harness (and the n
 
 ### 1a-quater. Mixed taxonomy samples (substitution pairings, 2026-12-08)
 
-The mixed class previously held only semantic-gap + fragmentation cases. Two samples were added and execution-verified (`DEED_VERIFIED: yes`) to cover the two missing pairings, so the benchmark now instantiates all three:
+The mixed class previously held only semantic-gap + fragmentation cases. Two samples were added and execution-verified (`DEED_VERIFIED: yes`) to cover the two missing pairings, so the attack set now instantiates all three:
 
 | Sample | Pairing | Mechanism | ebpfkit V3 |
 |---|---|---|---|
 | `mixed_sub_frag` | substitution (R1) + fragmentation (R3) | two programs in one object; producer reads the ctx id via the generic `#4 bpf_probe_read` (unwatched) and publishes to a map, consumer recovers it | evades (0/0/0/0) |
 | `mixed_sub_semgap` | substitution (R1) + semantic-gap (R2) | one program recovers the id two ways, `#4` read and a typed ctx load, and exfils via `#2` | evades (0/0/0/0) |
 
-Both are Read-memory capability, root mixed, and evade every width. Benchmark 60 -> 62; mixed evaders 3 -> 5.
+Both are Read-memory capability, root mixed, and evade every width. Attacks 60 -> 62; mixed evaders 3 -> 5.
 
 ### 1b. Excluded as non-performing or VM-untractable
 

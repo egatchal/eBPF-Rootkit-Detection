@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate every paper figure from data/.
 
-Single basis: the EXECUTION-VERIFIED ATTACK-LEVEL benchmark of 62 attacks (and 85 benign tools) --
+Single basis: the EXECUTION-VERIFIED ATTACK-LEVEL set of 62 attacks (and 85 benign tools) --
 every attack verified to perform its malicious goal in-guest, with multi-program fragmentation
 chains scored as ONE attack that evades only if every leg evades (results/deed-positive-corpus.md).
 EXTERNAL detectors only -- the one external tool, ebpfkit-monitor, run at four

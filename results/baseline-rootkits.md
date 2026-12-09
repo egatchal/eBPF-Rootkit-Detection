@@ -2,7 +2,7 @@
 
 Public eBPF rootkits scanned as **positive controls** for the paper's instrument: do the external
 `ebpfkit-monitor` tiers (base → V1 → V2 → V3) catch real malware the way they catch the synthetic
-evasion benchmark? Objects are built kernel-side (`clang -target bpf`) in a throwaway Docker container
+evasion set? Objects are built kernel-side (`clang -target bpf`) in a throwaway Docker container
 from the 6.8 BTF; **nothing is executed** (live loading is the gated operator step). Samples live in
 the gitignored `mal/`; only results and the pinned build scripts are committed.
 
@@ -40,8 +40,8 @@ of the 12 parseable programs; the XDP backdoor is the one off-axis blind spot.**
    (`#36`: exechijack, pidhide, sudoadd, textreplace×2, hide_ebpf, boopkit `pr0be.safe`, TripleCross
    hooks) is caught at **base**. Process killing (`bpfdos`, `#109`) needs **V1**; the `fmod_ret`
    return hijack (`writeblocker`) and the credential read (`pamspy`) need **V2**. The widening story
-   the synthetic benchmark tells on samples replays on published malware.
-2. **pamspy confirms the read/exfil evasion the benchmark predicts.** A real credential stealer reads
+   the synthetic attack set tells on samples replays on published malware.
+2. **pamspy confirms the read/exfil evasion the attack set predicts.** A real credential stealer reads
    secrets with the *generic* `#4 bpf_probe_read` inside a uprobe, exactly the substitution route our
    `argv_g4`/`path_g4` samples model. The base and core lists **miss it**; it is caught only once the
    watchlist widens to the output channel. Read-based malice is genuinely harder for a narrow helper
@@ -96,4 +96,4 @@ for o in mal/triplecross/kit.bpf.o mal/bad-bpf/*.bpf.o; do
 
 **Baseline positive-control set: 13 scanned programs** (bad-bpf 7 + TripleCross 2 + pamspy 1 +
 hide_ebpf 1 + boopkit 2), plus the pre-CO-RE `ebpfkit` baseline. These do **not** change the 60-attack
-/ 85-benign evasion-benchmark figures, baselines are a separate positive-control set.
+/ 85-benign evasion-set figures, baselines are a separate positive-control set.

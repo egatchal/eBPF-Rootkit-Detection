@@ -57,7 +57,7 @@ probes** (each exercises the construct a *proposed* Stage-3 rule would flag). `N
 > **flips to a false positive under its D3 rule** (`●m`); the `proc-metrics` control stays clean
 > under full D3. The benign set was then **expanded to 14 cases** (realistic legitimate users of
 > each construct) to measure the true FP rate, see `d3-hardening.md`. Key finding: the on-axis
-> rules' FP was a *floor*, with the fuller benchmark **any-attach-kread collapsed from 4:1 to 4:4 and
+> rules' FP was a *floor*, with the fuller benign set **any-attach-kread collapsed from 4:1 to 4:4 and
 > output-channel to 3:6** (more FP than TP). Off-axis rules (prog-type, kfunc) don't scale that way.
 > (New rows' `D0` cells are *derived*, no `#36/#58`; Tracee(B) not-yet-run.) Full list:
 > `../benign/D3-PROBES.md`.
@@ -240,7 +240,7 @@ Full analysis: `d3-hardening.md`.
 3. ~~**Per-lever increments.** Split D3 into one column per lever~~, **done 2026-11-27** (the
    "Per-lever breakdown" tables above, TP gain beside FP cost, per rule).
 4. **Add the naive baseline to Table 2** (malicious), as it now is in Table 1.
-5. ~~**Extend the measurement** to the full `variants/` benchmark~~, **done 2026-11-27**
+5. ~~**Extend the measurement** to the full `variants/` attack set~~, **done 2026-11-27**
    (`full-corpus-scan.md`: all 67 samples through D2/D3, **D2 19/67, D3 47/67, 20 survive**).
 
 ### Benign D3-lever probes, **built + scanned 2026-11-27** (`benign/D3-PROBES.md`)

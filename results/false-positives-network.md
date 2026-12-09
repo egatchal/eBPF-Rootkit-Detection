@@ -1,4 +1,4 @@
-# False positives on a real-world network-datapath benchmark
+# False positives on a real-world network-datapath benign set
 
 **What this adds.** `false-positives-realworld.md` measured the false-positive cost of the D3
 hardening on 55 production *tracing* tools (`libbpf-tools`). This note does the same for the
@@ -34,7 +34,7 @@ width reaches them, the same structural floor seen on the read axis.
 
 ## Benign side, 30 real datapath objects
 
-**Benchmark:** 30 kernel-side CO-RE objects compiled (Docker, clang 14, `-O2 -g -target bpf`,
+**Benign set:** 30 kernel-side CO-RE objects compiled (Docker, clang 14, `-O2 -g -target bpf`,
 `-D__TARGET_ARCH_x86`) from two canonical public sources, nothing run:
 
 - **xdp-tutorial** (`github.com/xdp-project/xdp-tutorial` @ `4e2bf5658434e8ae12f281b9b182bb188766a319`), 16 objects.
@@ -80,7 +80,7 @@ for o in variants/network/packet-tamper/variants/*/*.bpf.o; do
     && echo "missed $o" || echo "caught $o"
 done
 
-# benign datapath benchmark, baseline vs widened
+# benign datapath set, baseline vs widened
 for o in $(find benign/network -name '*.o'); do
   D3=1        docker run --rm -e D3          -v "$(dirname "$(pwd -W)/$o"):/samples:ro" static-helper-scan "/samples/$(basename "$o")" >/dev/null 2>&1; echo "base=$?  $o"
   D3=1 D4_NET=1 docker run --rm -e D3 -e D4_NET -v "$(dirname "$(pwd -W)/$o"):/samples:ro" static-helper-scan "/samples/$(basename "$o")" >/dev/null 2>&1; echo "wide=$?  $o"

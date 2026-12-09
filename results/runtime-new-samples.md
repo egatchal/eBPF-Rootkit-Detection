@@ -1,6 +1,6 @@
 # Runtime verdicts for the post-expansion samples (airtight completion)
 
-Measured **2026-12-08**. The 2026-12-04 benchmark expansion (network packet-tamper family + kill /
+Measured **2026-12-08**. The 2026-12-04 attack-set expansion (network packet-tamper family + kill /
 channel variants) was never put through the runtime detectors in the committed per-sample matrix
 (`runtime-corpus.md`, 2026-11-29). This run closes that gap: every evasion sample **not** already in
 `runtime-corpus.tsv` was run through **bpftool** and **loadtime** in the same disposable 6.8 guest
@@ -32,6 +32,6 @@ loadtime 11**: exactly the aggregate `widened-watchlist.md` reports over the 79 
 runtime columns in the figures are therefore **measured, not inferred**.
 
 **Not run on the new samples:** tracee (behavioral), the new samples are helper-shaped and tracee
-caught none of the original helper-shaped benchmark either, so its count is unchanged; a full tracee
+caught none of the original helper-shaped attack set either, so its count is unchanged; a full tracee
 re-run is optional. The `error` rows are load walls (verifier/attach), consistent with their
 exclusion from the 79 loadable set.

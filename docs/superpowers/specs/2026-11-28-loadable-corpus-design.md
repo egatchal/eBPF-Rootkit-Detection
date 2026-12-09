@@ -1,4 +1,4 @@
-# Loadable benchmark, in-place rewrite of the 82 samples for runtime detector testing
+# Loadable attack set, in-place rewrite of the 82 samples for runtime detector testing
 
 **Date:** 2026-11-28
 **Status:** approved scope + builder-check questions resolved (this document); the
@@ -6,10 +6,10 @@ follow-on implementation plan (superpowers:writing-plans) comes next.
 
 ## Intent and the why
 
-The 82-sample evasion benchmark in `variants/` exists to measure **static** detector coverage
+The 82-sample evasion set in `variants/` exists to measure **static** detector coverage
 (D2/D3/cross-detector verdicts are all committed, `full-corpus-scan.md`, `cross-detector.md`).
 The **runtime** detectors in `isolated-vm/`, `bpftool` (two-axis), `tracee` (behavioral),
-`loadtime` (load-time helper-ID monitor), have no benchmark coverage because the samples were
+`loadtime` (load-time helper-ID monitor), have no coverage over the attack set because the samples were
 never built to load: no `vmlinux.h`, offsets elided, maps declared as bare `extern char[]`.
 
 The user wants the 82 programs to **run and load properly** in the disposable guest so the
@@ -51,14 +51,14 @@ sample (`probe_wall`) static-only.
 
 ## Non-goals
 
-- **No new offensive capability.** The benchmark stays inside the established behavior envelope
+- **No new offensive capability.** The attack set stays inside the established behavior envelope
   (memory: `ebpf-evasion-scope`): observe user-origin data that transits a kernel structure
   (paths, args, creds, argv), falsify a read, deny/kill/hide. Deeds target **harness-owned
   test subjects inside the disposable guest**: never the host, never other users, never
   network egress (the guest has no route out). No new asset classes (secrets, live traffic,
   TLS), no persistence, no C2, no anti-analysis.
 - **No new detector logic.** The three runtime detectors run as built; we only feed them the
-  benchmark. Detector weaknesses found are **recorded**, not fixed in this project (fixes are a
+  attack set. Detector weaknesses found are **recorded**, not fixed in this project (fixes are a
   separate follow-up, as with the Tracee baseline-matching limitation).
 - **No performance work.** Wall-clock per run is fine (~1-2 min per VM boot); the suite can
   run overnight/parallel if needed.
@@ -114,7 +114,7 @@ sample (`probe_wall`) static-only.
 9. **gitignore stays:** `.bpf.o` files remain build artifacts, not committed. Only `.bpf.c`
    (rewritten), docs, and scripts are committed.
 
-## The benchmark (82 samples), rewrite template
+## The attack set (82 samples), rewrite template
 
 Per sample, the rewrite does exactly this (preserving call sequence/section):
 
@@ -192,7 +192,7 @@ is `error` with reason, itself a finding.
    helper visibility as today. `detect-tracee.sh` keeps its sequencing and gains the trigger +
    effect-verification phase (as this design already specified).
 4. **Tracee rows (settled by me, flagged to the user):** a uniformly-missed Tracee column is
-   the *expected* measurement for this benchmark (deeds target harness-owned subjects; Tracee
+   the *expected* measurement for this attack set (deeds target harness-owned subjects; Tracee
    signatures key on kernel tampering, not our benign-looking helper use). Rows record
    `SIGNATURE_TRIPPED: no` with event-level counts as detail; weaknesses are recorded, not
    fixed, per the non-goal.

@@ -1,6 +1,6 @@
-# Benchmark index, baseline → subtype → base + variants
+# Attack-set index, baseline → subtype → base + variants
 
-The whole `variants/` benchmark organized by **what the attacker is trying to do**, not by which
+The whole `variants/` attack set organized by **what the attacker is trying to do**, not by which
 technique directory a sample happens to live in. Structure:
 
 ```
@@ -21,7 +21,7 @@ The **runtime** columns (bpftool two-axis / loadtime helper-ID monitor / tracee 
 the in-guest deed verdict, per sample) are measured separately in
 [`runtime-corpus.md`](runtime-corpus.md).
 
-> **Addendum (2026-11-28, `loadable-corpus` branch):** the benchmark is now **loadable CO-RE**: every
+> **Addendum (2026-11-28, `loadable-corpus` branch):** the attack set is now **loadable CO-RE**: every
 > sample builds into a CO-RE object (`vmlinux-local.h` types, real `.maps`, offsets no longer
 > elided); 63 load in the disposable guest (kernel 6.8.0-147-generic) with their deed trigger +
 > verify proven in-guest, 17 are **recorded kernel/verifier walls** (the kernel's rejection is
@@ -49,11 +49,11 @@ the in-guest deed verdict, per sample) are measured separately in
 > `read/syscall-args/variants/loop_cb_typed_read` (**M✗**, callback-relocated read) and
 > `read/exfil/variants/full_offaxis_chain` (**M✗**, a complete read→exfil with zero watched helpers
 > on any leg), and `read/exfil/variants/intra_object_split` (**M✗**, producer/consumer split within a
-> single object, per-program reasoning). These nine are not yet folded into the benchmark-wide counts
+> single object, per-program reasoning). These nine are not yet folded into the attack-set-wide counts
 > below (those predate this addendum). **Synthesis:** the round closes into a four-root taxonomy,
 > see `evasion-taxonomy.md`.
 
-> **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Benchmark-wide:
+> **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Attack-set-wide:
 > **D2 catches 15/49, D3 catches 36/49, 13 survive full D3.** Where a tag below disagrees with
 > that table, the table wins. The re-measure notably corrected the "distribution" samples: any
 > leg that does a `#113` read is caught by `kr`; only legs that touch no watched helper survive.

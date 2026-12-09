@@ -1,26 +1,26 @@
-# Cross-detector coverage, the same benchmark through more than one detector
+# Cross-detector coverage, the same attack set through more than one detector
 
-> **Snapshot note (63 vs 79).** This doc measures the **82-sample / 63-loadable** benchmark as of
-> **2026-11-28**. The benchmark was later expanded (2026-12-04, commit `6a3daa1`: network packet-tamper
+> **Snapshot note (63 vs 79).** This doc measures the **82-sample / 63-loadable** attack set as of
+> **2026-11-28**. The attack set was later expanded (2026-12-04, commit `6a3daa1`: network packet-tamper
 > family + more kill/channel variants), and the current fair loadable basis is **79**, re-measured in
 > [`widened-watchlist.md`](widened-watchlist.md), that is the authoritative basis for the paper's
 > figures. This table remains the pre-expansion snapshot and the source of the **per-sample** runtime
 > verdicts (not re-run per-sample over the added samples). See the reconciliation in
-> [`README.md`](README.md#benchmark-count-reconciliation--63-vs-79-read-before-citing-either).
+> [`README.md`](README.md#attack-count-reconciliation--63-vs-79-read-before-citing-either).
 
-Measured 2026-11-28. The full 82-sample evasion benchmark scanned under every detector that can
+Measured 2026-11-28. The full 82-sample evasion set scanned under every detector that can
 produce a verdict on **static, source-only** objects. `caught` = flagged; `missed` = not flagged.
 
-## Which detectors can verdict this benchmark
+## Which detectors can verdict this attack set
 
-| Detector | Kind | Verdicts this benchmark? | Why |
+| Detector | Kind | Verdicts this set? | Why |
 |---|---|---|---|
 | **ebpfkit-monitor** (G. Fournier) | static ELF helper scan, external | **yes** | disassembles the object; no load needed |
 | **static-helper-scan D2** (ours) | static helper scan + context rules | **yes** | our instrument, baseline watchlist |
 | **static-helper-scan D3** (ours) | D2 + 4 hardening rules | **yes** | our instrument, hardened |
 | **bpftool / tracee / loadtime** | runtime / load-time, in-VM | **yes, since the `loadable-corpus` branch** | every sample now builds into a CO-RE object; 63 load with their deed verified in-guest and 17 are recorded kernel/verifier walls (the finding; the 3 former driver attach gaps were closed by the `driver-iter-perf-attach` follow-up); measured in [`runtime-corpus.md`](runtime-corpus.md) |
 
-The runtime detectors were **not** a coverage column over this benchmark as originally measured (2026-11-28,
+The runtime detectors were **not** a coverage column over this attack set as originally measured (2026-11-28,
 static, source-only): a real runtime measurement needs *loadable* programs, and that gap, ⊘ by
 construction, was itself recorded as a finding. The `loadable-corpus` branch (Tasks 4–11) closed it:
 all 82 samples build (kernel 6.8.0-147-generic); of the 80 deed manifests, 63 verify their trigger +
@@ -35,7 +35,7 @@ now have measured verdicts, [`runtime-corpus.md`](runtime-corpus.md)
 (demonstrated, `isolated-vm/demo.sh`); the live rootkit is the gated, operator-run step. See
 `live-rootkit-testbed.md`.
 
-## Coverage over the 82-sample benchmark
+## Coverage over the 82-sample attack set
 
 | Detector | Watch set | Caught | of 82 |
 |---|---|:--:|:--:|
@@ -47,7 +47,7 @@ now have measured verdicts, [`runtime-corpus.md`](runtime-corpus.md)
 | **loadtime** (runtime) | helper id seen at `BPF_PROG_LOAD` | **9** | 11% |
 | **tracee** (runtime) | a signature / anti-rootkit pair fires beyond the run's at-rest baseline | **2** | 2% |
 
-The runtime rows are measured over the **loadable** benchmark ([`runtime-corpus.md`](runtime-corpus.md));
+The runtime rows are measured over the **loadable** attack set ([`runtime-corpus.md`](runtime-corpus.md));
 their remaining rows split missed / `error`, where `error` is a recorded wall, kernel/verifier for
 every wall in this run, since the `driver-iter-perf-attach` follow-up closed the former
 deed-driver attach-gap class, bpftool
@@ -126,7 +126,7 @@ Every detector's catches are a **proper subset** of the next-wider one's. That m
    two "write/override" helpers, so it catches only the most obvious 11%, it is effectively the
    **D0** baseline. Our baseline D2 already more than doubles that (22) just by widening the watch
    set and adding attach-point context; D3's rules roughly double it again (50).
-2. **More watching = more coverage, on the same benchmark, with no detector winning.** The curve rises
+2. **More watching = more coverage, on the same attack set, with no detector winning.** The curve rises
    9 → 22 → 50 but never reaches 82. The 32 survivors are off the helper axis entirely, so *no*
    watchlist on this axis, however wide, reaches them (`full-corpus-scan.md`, `offaxis-parity.md`).
 3. **The gains are not free.** Each widening step adds false positives on the benign set
@@ -134,7 +134,7 @@ Every detector's catches are a **proper subset** of the next-wider one's. That m
    and D3's coverage is bought with ordinary-tracer flags. The cross-detector curve is really a
    cost/coverage trade, not a free ride up and to the right.
 4. **The runtime detectors do not extend the helper-axis curve** (measured over the loadable
-   benchmark, [`runtime-corpus.md`](runtime-corpus.md)). bpftool's 8 and loadtime's 9 catches sit
+   attack set, [`runtime-corpus.md`](runtime-corpus.md)). bpftool's 8 and loadtime's 9 catches sit
    **inside** D2's 22, the runtime view of the same helper axis is strictly weaker, and the
    runtime view loses samples no static scan ever can: each detector's `error` rows (the
    recorded walls) include three D2 catches (`copy_from_user`, `fd_to_path`, `toctou_reader`),
@@ -146,15 +146,15 @@ Every detector's catches are a **proper subset** of the next-wider one's. That m
 ## Reproduce
 
 ```sh
-# ebpfkit-monitor over the whole benchmark (Docker, no VM)
+# ebpfkit-monitor over the whole attack set (Docker, no VM)
 docker run --rm -v "$(pwd -W):/w:ro" -w /w --entrypoint sh ebpfkit-monitor -c '
   for o in $(find variants -name "*.bpf.o"); do
     r=$(ebpfkit-monitor report --asset "/w/$o" 2>/dev/null)
     echo "$(echo "$r" | grep -qE "BpfProbeWriteUser|BpfOverrideReturn" && echo caught || echo missed) $(basename "${o%.bpf.o}")"
   done'
 
-# static-scan D2 / D3 over the whole benchmark: see full-corpus-scan.md → Reproduce
-# the runtime detectors over the loadable benchmark (VM boots): ./isolated-vm/runtime-matrix.sh
+# static-scan D2 / D3 over the whole attack set: see full-corpus-scan.md → Reproduce
+# the runtime detectors over the loadable attack set (VM boots): ./isolated-vm/runtime-matrix.sh
 #  , see runtime-corpus.md → Reproduce
 # one detector vs one target, uniform verdict:  ./isolated-vm/test.sh <detector> <target>
 ```

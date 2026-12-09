@@ -3,13 +3,13 @@
 Publication-grade figures, rendered from data by one script so the set is **uniform** (one style
 module) and **reproducible** (one command, in Docker, no host Python).
 
-**One basis for every figure, external detectors only.** The **execution-verified attack-level benchmark**:
+**One basis for every figure, external detectors only.** The **execution-verified attack-level set**:
 **62 attacks** that are each verified to perform their malicious goal in-guest, and **85 benign
 tools**. Multi-program fragmentation chains are scored as **one attack that evades only if every leg
 evades**: a real detector enumerates all loaded programs, so a dispatcher whose payload uses a
 watched helper is caught. The only "static" instrument is the *external* tool `ebpfkit-monitor`
 (vendored + a parsing shim) run at four widening watchlists, **base → V1 → V2 → V3**: plus the two in-kernel
-helper-ID inspectors (**load-time**, post-load **bpftool**). No in-repo `static-helper-scan`. Full benchmark
+helper-ID inspectors (**load-time**, post-load **bpftool**). No in-repo `static-helper-scan`. Full basis
 definition: [`../results/deed-positive-corpus.md`](../results/deed-positive-corpus.md).
 
 ## Regenerate
@@ -30,7 +30,7 @@ figures/render.sh    # build pinned image, render out/*.pdf + out/*.png
 
 ## Data provenance
 
-Every number is from the external-instrument measurement over the execution-verified attack-level benchmark,
+Every number is from the external-instrument measurement over the execution-verified attack-level set,
 re-measured and validated on **2026-12-08** (see
 [`../results/deed-positive-corpus.md`](../results/deed-positive-corpus.md) and
 [`../results/ebpfkit-tiers.md`](../results/ebpfkit-tiers.md)). Each CSV header names its exact source.
