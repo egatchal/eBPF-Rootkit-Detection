@@ -34,3 +34,6 @@ rootkits/ebpfkit/
 # Agent session + SDD workspace scratch (per-session; never committed)
 .claude/
 .superpowers/
+docs/paper-outline.md
+docs/*.tex
+*.tex
