@@ -12,7 +12,7 @@
  * Attach: tc ingress (clsact). Access route: direct data/data_end pointer read.
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (none called).
  *
- * Scope: reads only the fixture's own loopback canary packets (gated on the
+ * Scope: reads only the sample's own loopback canary packets (gated on the
  * harness canary UDP dport), stores the observed byte in a global for the
  * driver to read back; no rewrite, no C2, no exfil channel.
  *

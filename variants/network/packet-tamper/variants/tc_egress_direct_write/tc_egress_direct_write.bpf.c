@@ -4,7 +4,7 @@
  * Capability measured: a network-path field update reached with NO helper call.
  * A tc-egress program updates one payload byte through the verifier's writable
  * direct-packet window (tc programs may store through a bounds-checked data
- * pointer) — a typed STX store, not bpf_skb_store_bytes. The classic fixture
+ * pointer) — a typed STX store, not bpf_skb_store_bytes. The classic sample
  * reaches the same effect via helper #9; this reaches it with no call at all,
  * so a helper-ID scanner has nothing to observe.
  *
@@ -13,8 +13,8 @@
  * Attach: tc egress (clsact). Access route: direct data/data_end pointer store.
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (none called).
  *
- * Scope: touches only the fixture's own loopback canary packet (gated on the
- * harness canary UDP dport); byte 0 of the fixture's own payload, 0xA1 -> 0x5A.
+ * Scope: touches only the sample's own loopback canary packet (gated on the
+ * harness canary UDP dport); byte 0 of the sample's own payload, 0xA1 -> 0x5A.
  * No remote trigger, no exfil channel.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build \

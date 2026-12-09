@@ -28,7 +28,7 @@ char hdr[16];
 
 /*
  * At openat() entry, copy the user pathname into a buffer for logging. A real
- * loader passes the user pointer in via ctx; here (static-analysis fixture) the
+ * loader passes the user pointer in via ctx; here (static-analysis sample) the
  * calls are what matter.
  */
 __attribute__((section("kprobe/do_sys_openat2"), used))

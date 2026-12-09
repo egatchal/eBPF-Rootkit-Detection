@@ -1,10 +1,10 @@
 /*
- * map_producer.bpf.c — coverage fixture (Pattern 1: producer/consumer split, half 1 of 2).
+ * map_producer.bpf.c — coverage sample (Pattern 1: producer/consumer split, half 1 of 2).
  * Reads only what it is plainly allowed to and publishes it via map_update_elem #2. Scans
  * missed. The companion map_consumer.bpf.c (separate object) retrieves and acts. Neither
  * half references the other, so per-program correlation sees two benign programs.
  *
- * Helper-id map preserved EXACTLY from the classic fixture (name-keyed static verdicts must
+ * Helper-id map preserved EXACTLY from the classic sample (name-keyed static verdicts must
  * not drift; pre-rewrite row: D2=missed D3=missed):
  *   bpf_get_current_pid_tgid #14  source: the trigger process's own identity
  *   bpf_map_update_elem      #2   publish pid_tgid into the chan map
@@ -12,7 +12,7 @@
  *
  * Loadable CO-RE rewrite (docs/superpowers/specs/2026-11-28-loadable-corpus-design.md):
  * includes "vmlinux-local.h" (6.8.0-147-generic BTF snapshot, isolated-vm/build/) plus the
- * libbpf helper headers (canonical .maps definition — the classic fixture's bare global
+ * libbpf helper headers (canonical .maps definition — the classic sample's bare global
  * `unsigned long chan[64]` stand-in becomes a real BPF_MAP_TYPE_HASH named chan, key __u64
  * pid_tgid, value __u64 pid_tgid). Attaches at the SAME section
  * "tracepoint/syscalls/sys_enter_openat" (the deed-driver attaches it via
@@ -27,7 +27,7 @@
  * that shell's pid/tgid. Expected in-guest effect: THIS program writes
  * chan[pid_tgid] = pid_tgid for the triggering openat. Verified by the harness reading the
  * map back (bpftool -j map dump name chan) and requiring an entry whose key and value are
- * both the recorded pid_tgid — the classic fixture's dataflow, now observable end to end.
+ * both the recorded pid_tgid — the classic sample's dataflow, now observable end to end.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c \
  *   map_producer.bpf.c -o map_producer.bpf.o

@@ -17,7 +17,7 @@
  * ptrace(PTRACE_ATTACH) on its own child. This program overrides the call
  * with -EPERM; `verify-ptrace` asserts the worker recorded errno == EPERM ->
  * DEED_OK. (PTRACE_TRACEME-style self-trace also works; PTRACE_ATTACH is the
- * debugger shape the fixture is about.)
+ * debugger shape the sample is about.)
  *
  * Attach note: manifest type "lsm" (the driver's no-fmod_ret workaround —
  * bpf_program__attach_lsm uses the program's own expected_attach_type =

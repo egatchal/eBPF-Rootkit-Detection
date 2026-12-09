@@ -69,7 +69,7 @@ The `../figures/` set is scored on the **execution-verified attack-level benchma
 verified to perform its malicious goal in-guest, with multi-program fragmentation chains collapsed to
 one attack that evades only if *every* leg evades. Full definition, the 8 newly VM-verified deeds,
 the exclusions, and the per-attack taxonomy are in
-[`deed-positive-corpus.md`](deed-positive-corpus.md). (The per-fixture `ebpfkit-tiers-perfixture.tsv`
+[`deed-positive-corpus.md`](deed-positive-corpus.md). (The per-sample `ebpfkit-tiers-persample.tsv`
 and the 108-variant headline table above are unchanged; the figures use this execution-verified subset.)
 
 **Malicious, ebpfkit over the 62 attack-units:**

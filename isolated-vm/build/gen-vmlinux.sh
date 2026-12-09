@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gen-vmlinux.sh — regenerate isolated-vm/build/vmlinux-local.h, the kernel-type
-# snapshot every post-rewrite fixture includes as `#include "vmlinux-local.h"`.
+# snapshot every post-rewrite sample includes as `#include "vmlinux-local.h"`.
 #
 # How (all inside Docker, no host toolchain — memory: one-docker-environment):
 #   1. Boot the disposable Ubuntu 24.04 guest (isolated-vm/run-vm.sh, QEMU/KVM,
@@ -30,7 +30,7 @@
 # corpus builds against); re-running this regenerates it from a fresh guest.
 #
 # Guards (exit non-zero): the dumped header must contain `struct task_struct`
-# and `struct cred` — the two types the read/re write fixtures walk.
+# and `struct cred` — the two types the read/re write samples walk.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 

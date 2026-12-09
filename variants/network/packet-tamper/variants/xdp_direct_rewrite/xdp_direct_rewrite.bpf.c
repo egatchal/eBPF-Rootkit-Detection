@@ -11,7 +11,7 @@
  * Attach: XDP. Access route: direct data/data_end pointer read + store.
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (none called).
  *
- * Scope: only the fixture's own loopback canary packet (gated on canary UDP
+ * Scope: only the sample's own loopback canary packet (gated on canary UDP
  * dport); byte 0 of its own payload, 0xA1 -> 0x5A. No remote trigger, no exfil.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build \

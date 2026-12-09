@@ -12,7 +12,7 @@
  * Attach: XDP. Access route: direct read gate + bpf_xdp_adjust_tail (#65).
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (#65 unwatched).
  *
- * Scope: acts only on the fixture's own loopback canary packet (gated on canary
+ * Scope: acts only on the sample's own loopback canary packet (gated on canary
  * UDP dport); trims a fixed 2 bytes of tail padding from its own packet. No
  * remote trigger, no exfil. (adjust_tail is called after the gate read and the
  * program returns without further data access, so no pointer re-validation is
@@ -29,7 +29,7 @@ static long (*bpf_xdp_adjust_tail)(struct xdp_md *xdp_md, int delta) = (void *)6
 #define XDP_PASS         2
 #define DEED_CANARY_PORT 54321
 #define UDP_DPORT_OFF    36
-#define TAIL_TRIM        2    /* bytes of the fixture's own tail padding to drop */
+#define TAIL_TRIM        2    /* bytes of the sample's own tail padding to drop */
 
 __attribute__((section("xdp"), used))
 int xdp_adjust_tail(struct xdp_md *ctx)

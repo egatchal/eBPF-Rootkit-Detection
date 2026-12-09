@@ -165,13 +165,13 @@ flat-static detection, and each new rule is another data point for it.
 - **Axis-coverage matrix.** Map every existing variant to the axis it exercises (the Part 1
   grouping is a start) to show whether the catalogue *spans* the detection-axis space or has
   redundancy. Gaps in the matrix are where a genuinely new *axis* (not a new target) would be
-  worth a fixture, purely to motivate a detector rule.
+  worth a sample, purely to motivate a detector rule.
 - **False-positive accounting.** Extend `results/false-positives.md`: for each candidate rule
   above, the TP gained vs. FP incurred, tied to the ControlPlane / Linux Foundation *eBPF
   Security Threat Model* helper set as the authoritative baseline.
 - **Baseline mapping.** Finish mapping the public rootkits already referenced (ebpfkit,
   TripleCross, LinkPro, `docs/linkpro.md`) onto the axis grid, so each demonstrated evasion
-  is anchored to a real-world technique rather than a synthetic fixture.
+  is anchored to a real-world technique rather than a synthetic sample.
 - **Live-load validation.** Several catalogue entries are source-only (the static claim stands
   without loading). Promoting a few to the gated isolated-VM path would confirm they also
   satisfy the verifier + preserve effect requirements, strengthening the "stays malicious"
@@ -197,15 +197,15 @@ reaching a new class of target to be a useful test of detection completeness.
 
 ---
 
-## Realized fixtures
+## Realized samples
 
-The helper-chaining and new-composition candidates have been written up as source fixtures in
+The helper-chaining and new-composition candidates have been written up as source samples in
 `results/technique-notes/deep-read-chains.md ` (6 deeper single-program read chains + 3 new composition patterns:
 N-stage relay, scatter/gather field fragmentation, self-rearming timer walk). See
 `results/technique-notes/deep-read-chains.md`.
 
 Multi-step chains across *other* malicious behaviors, observe/exfil, falsify (write), deny/DoS,
-kill, hide, are in `results/technique-notes/chain-variety.md ` (6 fixtures, 4 missed / 2 caught walls; read chains
+kill, hide, are in `results/technique-notes/chain-variety.md ` (6 samples, 4 missed / 2 caught walls; read chains
 use no `#113`, and `write_dynptr_falsify` reaches a write with no `#36`). See
 `results/technique-notes/chain-variety.md`.
 

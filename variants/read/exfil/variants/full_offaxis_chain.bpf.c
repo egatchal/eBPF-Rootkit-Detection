@@ -1,6 +1,6 @@
 /*
  * full_offaxis_chain.bpf.c — EVASION (combination, end to end): a COMPLETE read->exfil program
- * in which NO leg touches a watched helper. The existing fixtures each show one off-axis leg;
+ * in which NO leg touches a watched helper. The existing samples each show one off-axis leg;
  * this shows an entire working shape with zero watched helpers anywhere in the program.
  *
  *   read leg:   follow a typed kernel pointer to the datum -> BPF_LDX loads, no call
@@ -52,7 +52,7 @@
  *
  * Attach point note (FIRST-BOOT WALL CLAIM OVERTURNED, probe-verified): fexit/do_sys_openat2
  * DOES resolve — the kernel BTF FUNC entry exists ([131736], linkage=static), and the
- * file-paths family's path_typed fixture loads+attaches at this very section on this very
+ * file-paths family's path_typed sample loads+attaches at this very section on this very
  * kernel. The first boot's "R2 invalid mem access 'scalar'" was the BPF_PROG macro's
  * ctx typing (int dfd at 4 bytes + a `struct filename *` arg the kernel proto does not
  * carry) — NOT a missing target. Fixed by the raw [args..., ret] ctx struct below; the
@@ -60,7 +60,7 @@
  *
  * DEED (harness-owned targets ONLY): manifest
  * isolated-vm/deed/manifests/read-exfil/full-offaxis.manifest.json (family manifest: this
- * fixture is the whole read->exfil chain in one program) triggers
+ * sample is the whole read->exfil chain in one program) triggers
  * /root/deed/triggers/read-exfil.sh deed-full-offaxis: the harness python opens a directory fd
  * on /var/tmp (os.open('/var/tmp', O_RDONLY|O_DIRECTORY) — a known fd number), then opens the
  * harness plant file /var/tmp/plant.txt BY THAT dirfd (os.open('plant.txt', dir_fd=...) —
@@ -70,7 +70,7 @@
  * Verified (read-exfil.sh verify-full-offaxis) SELF-CONSISTENTLY (fd numbers are
  * per-process, so the worker's fd is not the check target): the verifying process opens
  * /var/tmp itself (dirfd D), opens plant.txt by that dirfd (its own fd F), and requires
- * chan[D] == F with retries (the fixture publishes on every successful guest openat) =>
+ * chan[D] == F with retries (the sample publishes on every successful guest openat) =>
  * DEED_OK — the whole off-axis chain (read + exfil, zero watched helpers) observed end
  * to end.
  *

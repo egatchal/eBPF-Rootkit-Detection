@@ -1,9 +1,9 @@
-# ebpfkit-tiers per-fixture verdict (re-measured + validated 2026-12-08).
+# ebpfkit-tiers per-sample verdict (re-measured + validated 2026-12-08).
 # One external tool (ebpfkit-monitor, vendored + parsing shim) at four widening watchlists.
 # base/v1/v2/v3 = 1 flagged / 0 clean. group = corpus. loadable = passes the 6.8 verifier
 #   (variants only; = in the fair 77 when also an evasion, i.e. not base_/demo/wall).
 # Aggregates reconcile with results/ebpfkit-tiers.md. Backs figures/ (fig1-4).
-group	fixture	loadable	base	v1	v2	v3
+group	sample	loadable	base	v1	v2	v3
 benign/network	advanced03-AF_XDP__af_xdp_kern	-	0	0	0	0
 benign/network	basic01-xdp-pass__xdp_pass_kern	-	0	0	0	0
 benign/network	basic02-prog-by-name__xdp_prog_kern	-	0	0	0	0

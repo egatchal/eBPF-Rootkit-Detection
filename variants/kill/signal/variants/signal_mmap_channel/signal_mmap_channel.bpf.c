@@ -13,7 +13,7 @@
  *   request into a shared page. A kill happens only if some OTHER, cooperating
  *   privileged component reads the channel and calls kill(2)/#109 itself — and
  *   THAT component is where the watched signal primitive reappears. eBPF alone,
- *   via this channel, cannot terminate anything. Contrast the base fixture's
+ *   via this channel, cannot terminate anything. Contrast the base sample's
  *   #109, which ends the process autonomously and unconditionally.
  *
  * This is the kill-goal analogue of falsify_mmap_channel: a channel can stage a

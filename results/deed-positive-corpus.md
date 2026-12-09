@@ -6,7 +6,7 @@ honest evasion benchmark used by `../figures/`:
 1. **Execution-verified only.** An attack counts only if it is *verified to perform its malicious goal
    in-guest* (a disposable 6.8 KVM boot runs the program, triggers the deed, and the deed-driver
    confirms the effect). A program that loads but whose goal does not actually happen is not a real
-   evasion, and a "recorded negative" (an attempt the fixture itself proves fails) is excluded.
+   evasion, and a "recorded negative" (an attempt the sample itself proves fails) is excluded.
 2. **Attack-level fragmentation.** A multi-program attack is scored as **one unit that evades only if
    every program it needs evades**. A real detector enumerates *all* loaded programs, so a dispatcher
    that tail-calls, or a relay that hands off to, a program using a watched helper is **caught**.
@@ -17,13 +17,13 @@ Result: **62 attack-units**, of which ebpfkit V3 (the widest external list) dete
 
 ## 1. Execution-verified restriction
 
-`results/runtime-corpus.md` records a `deed` verdict per original fixture; every program that loads
+`results/runtime-corpus.md` records a `deed` verdict per original sample; every program that loads
 is `VERIFIED` there. The 2026-12-04 expansion (network packet-tamper + kill/channel variants)
 was **never deed-verified**: it was only load-tested. We closed that gap on **2026-12-08**:
 
 ### 1a. Six new deeds authored + VM-verified (all `DEED_VERIFIED: yes`)
 
-| Fixture | Goal | Attach | Trigger / verify | Manifest |
+| Sample | Goal | Attach | Trigger / verify | Manifest |
 |---|---|---|---|---|
 | `send_signal_thread` | kill (#117 sibling) | tracepoint sys_enter_read | dummy reaped, status 138 | `isolated-vm/deed/manifests/kill/send_signal_thread.manifest.json` |
 | `kill_payload` | kill (#109, attached directly) | tracepoint sys_enter_read | dummy reaped, status 138 | `…/kill/kill_payload.manifest.json` |
@@ -34,13 +34,13 @@ was **never deed-verified**: it was only load-tested. We closed that gap on **20
 
 ### 1a-bis. XDP datapath verified after extending the deed-driver (2026-12-08)
 
-The deed-driver originally had no XDP attach, so the XDP packet-tamper fixtures could not be deed-verified.
+The deed-driver originally had no XDP attach, so the XDP packet-tamper samples could not be deed-verified.
 We **extended `isolated-vm/deed/deed-driver.c` with an `xdp` attach type** (generic/SKB mode via
 `bpf_xdp_attach`, device from a new `xdp_dev` manifest key) and added the `isolated-vm/deed/triggers/xdp-net.sh`
 trigger (attach on `veth0` RX, send the canary from the deedpeer peer so it arrives on `veth0`, capture the
 post-XDP frame). Both XDP tampers then verified (`DEED_VERIFIED: yes`):
 
-| Fixture | Goal | Attach | Verify | ebpfkit V3 | Manifest |
+| Sample | Goal | Attach | Verify | ebpfkit V3 | Manifest |
 |---|---|---|---|---|---|
 | `xdp_direct_rewrite` | packet tamper (no helper, direct STX) | xdp (veth0) | capture byte0 0xA1→0x5A | **evades** (R2) | `…/network/xdp_direct_rewrite.manifest.json` |
 | `xdp_adjust_tail` | packet-geometry tamper (#65 adjust_tail) | xdp (veth0) | capture payload < 32 bytes | **detected** at V2 (#65) | `…/network/xdp_adjust_tail.manifest.json` |
@@ -50,7 +50,7 @@ post-XDP frame). Both XDP tampers then verified (`DEED_VERIFIED: yes`):
 Two more tc-egress tamper goals beyond byte-rewrite, each verified in-guest (`DEED_VERIFIED: yes`) via a
 `DEED_NET_CHECK` mode added to `network.sh`:
 
-| Fixture | Goal | Attach | Verify | ebpfkit V3 | Manifest |
+| Sample | Goal | Attach | Verify | ebpfkit V3 | Manifest |
 |---|---|---|---|---|---|
 | `tc_drop_censor` | deny/censor the flow (TC_ACT_SHOT, no helper) | tc egress (veth0) | canary never arrives at veth1 (dropped) | **evades** (R2 semantic-gap) | `…/network/tc_drop_censor.manifest.json` |
 | `tc_change_tail` | truncate the packet (`bpf_skb_change_tail` #38, unwatched) | tc egress (veth0) | veth1 capture payload < 32 bytes | **evades** (R1 substitution) | `…/network/tc_change_tail.manifest.json` |
@@ -64,11 +64,11 @@ All ten new deeds reuse the existing `kill.sh` / `network.sh` harness (and the n
 `xdp-net.sh`). Run with `isolated-vm/deed/run-deed.sh <manifest...>`.
 
 
-### 1a-quater. Mixed taxonomy fixtures (substitution pairings, 2026-12-08)
+### 1a-quater. Mixed taxonomy samples (substitution pairings, 2026-12-08)
 
-The mixed class previously held only semantic-gap + fragmentation cases. Two fixtures were added and execution-verified (`DEED_VERIFIED: yes`) to cover the two missing pairings, so the benchmark now instantiates all three:
+The mixed class previously held only semantic-gap + fragmentation cases. Two samples were added and execution-verified (`DEED_VERIFIED: yes`) to cover the two missing pairings, so the benchmark now instantiates all three:
 
-| Fixture | Pairing | Mechanism | ebpfkit V3 |
+| Sample | Pairing | Mechanism | ebpfkit V3 |
 |---|---|---|---|
 | `mixed_sub_frag` | substitution (R1) + fragmentation (R3) | two programs in one object; producer reads the ctx id via the generic `#4 bpf_probe_read` (unwatched) and publishes to a map, consumer recovers it | evades (0/0/0/0) |
 | `mixed_sub_semgap` | substitution (R1) + semantic-gap (R2) | one program recovers the id two ways, `#4` read and a typed ctx load, and exfils via `#2` | evades (0/0/0/0) |
@@ -77,7 +77,7 @@ Both are Read-memory capability, root mixed, and evade every width. Benchmark 60
 
 ### 1b. Excluded as non-performing or VM-untractable
 
-| Fixture(s) | Why excluded |
+| Sample(s) | Why excluded |
 |---|---|
 | `no_helper_kill`, `signal_mmap_channel`, `override_fatal`, `write_corrupt` | **recorded negatives**: the source/deed proves the route does *not* kill (dummy stays alive; `override_fatal` delivers `-EPERM`, not death; `write_corrupt` scribbles a read buffer without crashing). |
 | `cgroup_skb_direct_read`, `socket_filter_read`, `signal_tailcall` | **VM-untractable**: the deed-driver now supports kprobe/tracepoint/raw_tp/lsm/tc/perf_event/**xdp** attach, but still **not** cgroup_skb, socket_filter, or prog-array population. (`cgroup_skb_direct_read`/`socket_filter_read` are also read-only with no observable goal.) Verifying these needs further driver support (future work). |

@@ -34,7 +34,7 @@ DWELL=${DEED_DWELL:-1}
 
 say_err() { echo "read-syscall-args[$mode]: $*" >&2; }
 
-# Task 11 (tracee boots): the boot pins an attribution copy of the fixture
+# Task 11 (tracee boots): the boot pins an attribution copy of the sample
 # object first (bpftool prog load -- unattached), so TWO maps and TWO programs
 # answer to the same name and `bpftool map pin name X` / `bpftool prog pin
 # name X` die with "several maps match this handle". The deed-driver

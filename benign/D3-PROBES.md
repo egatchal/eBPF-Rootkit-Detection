@@ -9,7 +9,7 @@ tiers D/E in `../results/measurement-matrix.md`.
 ## Why these exist
 
 The D3 hardening levers (program-type / output-channel / any-attach kernel-read / kfunc-capability)
-each catch a malicious fixture that escapes the current detector. But every one of those
+each catch a malicious sample that escapes the current detector. But every one of those
 constructs **also has ordinary legitimate uses**: so a D3 rule's detection gain is meaningless
 without its FP cost, and the benign set previously exercised only the *old* watched helpers.
 These five close that gap: they are the benign subjects a D3 rule must be scanned against.
@@ -39,11 +39,11 @@ intended result (0 FP today; each flips to a FP only once its D3 rule exists).
 
 `static-scan`'s self-check passed on every object (parsed call count == raw `0x85` count). The
 naive baseline was independently confirmed to flag true positives (it flags `#36`/`#112` on
-`detectors/fixtures/demo.bpf.o`, exit 1), so its `·` here is a real clean verdict, not a dead
+`detectors/samples/demo.bpf.o`, exit 1), so its `·` here is a real clean verdict, not a dead
 parser.
 
-> **Note, static FP fixtures.** Like the malicious `variants/`, these are source-only
-> static-analysis fixtures (helper IDs as pointers, kfuncs via inline `.ksyms` externs, struct
+> **Note, static FP samples.** Like the malicious `variants/`, these are source-only
+> static-analysis samples (helper IDs as pointers, kfuncs via inline `.ksyms` externs, struct
 > offsets elided). They measure the **static** detectors' false-positive behavior, which is a
 > purely static question, "would a static rule that flags construct X also flag a benign program
 > using X?" They are not loaded/run; the load-time (`bpftool`) and behavioral (Tracee) columns

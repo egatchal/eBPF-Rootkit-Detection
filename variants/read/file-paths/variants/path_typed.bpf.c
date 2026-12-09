@@ -1,7 +1,7 @@
 /* read/file-paths variant — recover the path info with direct typed loads, NO helper call.
- * Unreachable by any helper rule (scans "(no calls)"). Offsets elided in the classic fixture.
+ * Unreachable by any helper rule (scans "(no calls)"). Offsets elided in the classic sample.
  *
- * Call graph preserved EXACTLY: ZERO helper calls (the fixture's point — nothing for a
+ * Call graph preserved EXACTLY: ZERO helper calls (the sample's point — nothing for a
  * helper scanner to key on). Pre-rewrite row: missed/missed.
  * Section preserved EXACTLY: fexit/do_sys_openat2 (the deed-driver attaches it as an
  * fexit on "do_sys_openat2"; the section string is what the manifest symbol must match).
@@ -15,11 +15,11 @@
  * reading the int dfd field as 4 bytes off=8 hit arg#1, the filename pointer)
  * and the "typed loads" walk REAL kernel memory — no probe helper anywhere.
  *
- * RECORDED FINDING (kernel-vs-user, 6.8): the classic fixture walked the open_how block
+ * RECORDED FINDING (kernel-vs-user, 6.8): the classic sample walked the open_how block
  * with raw dereferences, but do_sys_openat2's `how` (like `filename`) is a USER pointer —
  * a direct LDX through it is rejected by the verifier ("invalid mem access") on 6.8; only
  * #112/#114/#148-class helpers may touch user memory, and adding one would break the
- * fixture's "(no calls)" point. The loadable deed therefore types the reachable kernel
+ * sample's "(no calls)" point. The loadable deed therefore types the reachable kernel
  * words only: dfd (AT_FDCWD) and the syscall's return (the new fd).
  *
  * DEED (manifest isolated-vm/deed/manifests/read-file-paths/path_typed.manifest.json):

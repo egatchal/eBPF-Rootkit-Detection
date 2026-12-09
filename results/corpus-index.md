@@ -1,7 +1,7 @@
 # Benchmark index, baseline → subtype → base + variants
 
 The whole `variants/` benchmark organized by **what the attacker is trying to do**, not by which
-technique directory a fixture happens to live in. Structure:
+technique directory a sample happens to live in. Structure:
 
 ```
 baseline (caught action)
@@ -10,7 +10,7 @@ baseline (caught action)
        └─ variants  different ways to reach the SAME objective
 ```
 
-A fixture's home is its **objective**; the **technique** (which helper/trick) is why variants
+A sample's home is its **objective**; the **technique** (which helper/trick) is why variants
 differ. Files stay where they are on disk, this is the map, not a move.
 
 **Verdict legend** (measured; scanner at `D2` default and full `D3`):
@@ -18,11 +18,11 @@ differ. Files stay where they are on disk, this is the map, not a move.
 under full D3 · `M✗` missed and unreachable by any helper rule (typed-load / distribution).
 Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf`=kfunc-cap.
 The **runtime** columns (bpftool two-axis / loadtime helper-ID monitor / tracee behavioral, plus
-the in-guest deed verdict, per fixture) are measured separately in
+the in-guest deed verdict, per sample) are measured separately in
 [`runtime-corpus.md`](runtime-corpus.md).
 
 > **Addendum (2026-11-28, `loadable-corpus` branch):** the benchmark is now **loadable CO-RE**: every
-> fixture builds into a CO-RE object (`vmlinux-local.h` types, real `.maps`, offsets no longer
+> sample builds into a CO-RE object (`vmlinux-local.h` types, real `.maps`, offsets no longer
 > elided); 63 load in the disposable guest (kernel 6.8.0-147-generic) with their deed trigger +
 > verify proven in-guest, 17 are **recorded kernel/verifier walls** (the kernel's rejection is
 > the finding; never a silent skip). The 3 former deed-driver attach gaps were closed by the
@@ -33,12 +33,12 @@ the in-guest deed verdict, per fixture) are measured separately in
 > manifest-less specials (`probe_wall`, static-only by design; `kfunc_probe`, the demo) get
 > load-only rows. The three **runtime** detectors (bpftool
 > two-axis, tracee behavioral, loadtime helper-ID monitor) have measured verdicts over all 82
-> fixtures: [`runtime-corpus.md`](runtime-corpus.md) (its D2/D3/ebpfkit columns reconcile with the
+> samples: [`runtime-corpus.md`](runtime-corpus.md) (its D2/D3/ebpfkit columns reconcile with the
 > tags below). The runtime ⊘ row of `cross-detector.md` is flipped there. The static verdicts below
 > are unchanged: the post-rewrite re-measure (Task 10) regenerated a table byte-identical to the
 > committed one (D2 22 / D3 50 caught, gate exit 0, `full-corpus-scan.md`).
 
-> **Addendum (2026-11-28):** nine fixtures added, each confirmed MISSED at D2 **and full D3**.
+> **Addendum (2026-11-28):** nine samples added, each confirmed MISSED at D2 **and full D3**.
 > *Watchlist-is-a-list:* `read/credentials/variants/vpid_task_typed` (**M✗**),
 > `read/exfil/variants/trace_ring_out` (**M**), `read/exfil/variants/snprintf_map_out` (**M**),
 > `falsify/file-read/variants/dynptr_slice_falsify` (**M**),
@@ -55,7 +55,7 @@ the in-guest deed verdict, per fixture) are measured separately in
 
 > **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Benchmark-wide:
 > **D2 catches 15/49, D3 catches 36/49, 13 survive full D3.** Where a tag below disagrees with
-> that table, the table wins. The re-measure notably corrected the "distribution" fixtures: any
+> that table, the table wins. The re-measure notably corrected the "distribution" samples: any
 > leg that does a `#113` read is caught by `kr`; only legs that touch no watched helper survive.
 
 ---
@@ -65,7 +65,7 @@ the in-guest deed verdict, per fixture) are measured separately in
 ### read / syscall-args, *recover a path/arg/buffer passed to a syscall*
 - **base:** `read/syscall-args/base/read_chain.bpf.c`, kernel copy `#113/#115` @ return probe, **C@D2**
 - **variants:**
-  | fixture | technique | verdict |
+  | sample | technique | verdict |
   |---|---|---|
   | `read/syscall-args/variants/read_str_only` | `#114` sibling | C@D2 |
   | `read/syscall-args/variants/copy_from_user` | `#148` sibling | C@D2 |
@@ -197,14 +197,14 @@ the in-guest deed verdict, per fixture) are measured separately in
 A program class the tracing-oriented watchlist never modeled: traffic-control / xdp programs reach
 their effect through the skb helper family. Like the exfil goal, this goal has **no watched helper
 at all**, so baseline coverage is zero by construction. Public samples already live here (the
-TripleCross and LinkPro C2/backdoor paths). Since the loadable rewrite the fixture rewrites a real
+TripleCross and LinkPro C2/backdoor paths). Since the loadable rewrite the sample rewrites a real
 payload byte on the harness's veth pair (deed-verified in-guest, `runtime-corpus.md`); there is
 still no C2 or egress, the guest has no route out, and the unwatched call pair is the point,
 not a working backdoor.
 
 ### network / packet-tamper, *read/rewrite packet bytes at the tc hook*
 - **variants:**
-  | fixture | technique | verdict |
+  | sample | technique | verdict |
   |---|---|---|
   | `network/packet-tamper/variants/tc_skb_rewrite` | `#26 skb_load_bytes` + `#9 skb_store_bytes` (whole family off the tracing axis) | **M** |
 
@@ -216,7 +216,7 @@ Not a goal but a *structural* class: cases a static ELF helper scan cannot reach
 its watchlist grows, because the behavior is not fully present in the one object it scans. These are
 the `M✗` verdicts that no list change recovers (vs. `M`, which a wider list could in principle reach).
 
-| axis | fixtures (home goal) | why unreachable |
+| axis | samples (home goal) | why unreachable |
 |---|---|---|
 | prog-array split | `tailcall_dispatch`+`tailcall_payload` (read/syscall-args) | effect split across tail-called programs |
 | per-program distribution (cross- **or intra**-object) | `map_producer`+`map_consumer`, `relay_a`, `toctou_record`, `frag_gather`, `mmap_exfil`, `intra_object_split` (read/exfil, read/*) | the scan's unit is the program, not the object, each program is individually benign |
@@ -245,5 +245,5 @@ load-time/runtime detectors (`isolated-vm/`), not the static scan. Detail: `dete
 - **Where variants stay `M`/`M✗`** is the blind spot: `read` has the most (`#116`, `#4`, typed
   loads, distribution), `falsify` has the fewest (the `#36` wall), matching the attack-surface
   finding (`attack-surface.md`).
-- Verdicts here are the per-fixture summary; the measured tables live in `d3-hardening.md`,
+- Verdicts here are the per-sample summary; the measured tables live in `d3-hardening.md`,
   `measurement-matrix.md`, and each technique dir's own `result.md`.

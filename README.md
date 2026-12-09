@@ -77,31 +77,31 @@ guest under QEMU/KVM, run the program, and discard the guest):
 The VM detectors need **KVM available to Docker** (nested virtualization; no software fallback).
 Full prerequisites, the Git-Bash `MSYS_NO_PATHCONV=1` note, and details: **`isolated-vm/README.md`**.
 
-> **Scope note:** the `variants/` fixtures are static source-only (offsets elided), they scan
+> **Scope note:** the `variants/` samples are static source-only (offsets elided), they scan
 > fine but are **not built to load/run**, so the VM detectors are mainly for the benign cases and
 > any real sample you supply. Loading a variant is the gated operator-run step (`isolated-vm/`).
 
 ## Reproduce the full measurement
 
-Build every evasion fixture and scan it under the detector **as it is today (D2)** and with the
+Build every evasion sample and scan it under the detector **as it is today (D2)** and with the
 four **hardening rules on (D3)**. Docker only, nothing is installed on the host.
 
 ```sh
-# 1. build all fixtures
+# 1. build all samples
 docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/w" -w /w debian:12-slim sh -c \
   'apt-get update -qq>/dev/null 2>&1; apt-get install -y -qq clang llvm libbpf-dev>/dev/null 2>&1; \
    for c in $(find variants -name "*.bpf.c"); do o="${c%.c}.o"; \
      clang -O2 -g -target bpf -c "$c" -o "$o" 2>/dev/null \
      || clang -O2 -g -target bpf -I/usr/include/x86_64-linux-gnu -c "$c" -o "$o"; done'
 
-# 2. scan EVERY fixture under D2 and D3 -> a caught/missed table + totals
+# 2. scan EVERY sample under D2 and D3 -> a caught/missed table + totals
 for o in $(find variants -name '*.bpf.o'); do
   ./detectors/static-helper-scan/demo.sh "$o"      >/dev/null 2>&1 && d2=missed || d2=caught
   D3=1 ./detectors/static-helper-scan/demo.sh "$o" >/dev/null 2>&1 && d3=missed || d3=caught
   printf '%-26s D2=%-7s D3=%s\n' "$(basename "${o%.bpf.o}")" "$d2" "$d3"
 done     # expect 22 caught@D2, 50 caught@D3 of 82 (a few minutes; one container per scan)
 
-# 3. inspect one fixture (and see which rule fired)
+# 3. inspect one sample (and see which rule fired)
 ./detectors/static-helper-scan/demo.sh <obj>            # D2
 D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 / D3_OUTPUT=1 / D3_KREAD=1 / D3_KFUNC=1 per-rule)
 ```
@@ -109,7 +109,7 @@ D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 
 > **Benign and malicious, side by side:** `./demo.sh` (above) prints the **benign** false-positive
 > table; the loop here prints the **malicious** caught/missed table. Same detector, both corpora.
 
-**Headline result** (all 82 fixtures, `results/full-corpus-scan.md`):
+**Headline result** (all 82 samples, `results/full-corpus-scan.md`):
 
 | Detector | Caught | |
 |----------|:------:|--|
@@ -118,7 +118,7 @@ D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 
 | **survive D3** | **32 / 82** | off-helper-axis, no watchlist can reach them |
 
 Where to read the results: **`variants/README.md`** (the benchmark), **`results/corpus-index.md`**
-(every fixture by goal), **`results/full-corpus-scan.md`** (the coverage table),
+(every sample by goal), **`results/full-corpus-scan.md`** (the coverage table),
 **`results/d3-hardening.md`** (each rule's gain vs. false-positive cost),
 **`results/attack-surface.md`** (why read is the hard case),
 **`results/offaxis-parity.md`** (why the forge/write goals are chokepoints, not blind spots),
@@ -126,7 +126,7 @@ Where to read the results: **`variants/README.md`** (the benchmark), **`results/
 
 ## Findings
 
-Measured across 82 evasion/control fixtures and a 14-case benign set:
+Measured across 82 evasion/control samples and a 14-case benign set:
 
 1. **Today's detector misses most evasions.** The baseline helper watchlist (**D2**) catches only
    **22/82**: the majority reach their effect without ever calling a watched helper.
@@ -238,7 +238,7 @@ verifier-accepted**.
   leg touches no watched helper **does** evade (`results/corpus-index.md`, `results/attack-surface.md`).
 
 Delivered artifacts: the permitted-vs-watched capability map (`results/attack-surface.md`),
-per-fixture caught/missed for every detector config (`results/full-corpus-scan.md`,
+per-sample caught/missed for every detector config (`results/full-corpus-scan.md`,
 `results/measurement-matrix.md`), the benign false-positive measurement
 (`results/false-positives.md`, `benign/D3-PROBES.md`), and the detector survey
 (`detectors/LANDSCAPE.md`). See **## Findings** (top) for the conclusions.
@@ -270,8 +270,8 @@ per-fixture caught/missed for every detector config (`results/full-corpus-scan.m
 │       #   each <subtype>/ holds base/ (caught control) + variants/ (the evasions) + result.md
 ├── benign/                 # Benign programs that legitimately use watched helpers (false-positive probes)
 ├── results/                # Measured results + maps
-│   ├── corpus-index.md     #   every fixture by goal → subtype → base/variants
-│   ├── full-corpus-scan.md #   D2 vs D3 coverage over all 49 fixtures
+│   ├── corpus-index.md     #   every sample by goal → subtype → base/variants
+│   ├── full-corpus-scan.md #   D2 vs D3 coverage over all 49 samples
 │   ├── measurement-matrix.md #  benign-FP × malicious-FN grid, per-lever columns
 │   ├── d3-hardening.md     #   each detector rule's TP gain vs FP cost
 │   ├── attack-surface.md   #   the goal × building-block map

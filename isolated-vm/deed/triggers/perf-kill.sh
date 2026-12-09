@@ -1,13 +1,13 @@
 #!/bin/bash
-# perf-kill.sh — trigger/verify for the perf_event kill fixture (perf_signal).
+# perf-kill.sh — trigger/verify for the perf_event kill sample (perf_signal).
 # The deed-driver opens a system-wide cpu-clock perf carrier (1 sample / 1 ms of CPU
-# time, per online CPU) and attaches the SEC("perf_event") fixture to it, BEFORE this
-# runs. Unlike the tracepoint kill fixtures (which fire on the dummy's read(2)s), a
+# time, per online CPU) and attaches the SEC("perf_event") sample to it, BEFORE this
+# runs. Unlike the tracepoint kill samples (which fire on the dummy's read(2)s), a
 # perf_event program only runs on a CPU-time sample — so the dummy must be ON-CPU
-# (busy) to be sampled. We spawn a SPINNING deed-dummy; the fixture reads its comm on
+# (busy) to be sampled. We spawn a SPINNING deed-dummy; the sample reads its comm on
 # the next sample and signals it SIGUSR1. Harness-owned target only (comm gate).
 #   deed    spin a deed-dummy (comm renamed, group leader) for up to 8 s; if the
-#           fixture fires it is reaped with SIGUSR1 well before then. No hang: the
+#           sample fires it is reaped with SIGUSR1 well before then. No hang: the
 #           loop self-exits at the deadline (-> status 0 -> verify fails, not a hang).
 #   verify  the dummy must have died with SIGUSR1: wait status 138 = 128 + 10 => DEED_OK.
 set -u

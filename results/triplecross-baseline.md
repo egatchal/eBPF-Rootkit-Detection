@@ -71,7 +71,7 @@ reaches the XDP program.
    and map bookkeeping, pid/comm filtering, `bpf_probe_read` of kernel structs, and carry no
    watched helper. Individually each is benign to the scanner; the malice lives in the paired
    *exit*/uprobe program that touches user memory. This is the per-program-reasoning limit (root
-   R3 in `evasion-taxonomy.md`) occurring naturally in a real rootkit, not a hand-built fixture.
+   R3 in `evasion-taxonomy.md`) occurring naturally in a real rootkit, not a hand-built sample.
 
 3. **`ebpfkit-monitor` cannot parse the object.** Both the `prog` and `report` subcommands abort:
    `load BTF maps: map backdoor_phantom_shell: unrecognized field pinning in BTF map definition`

@@ -16,7 +16,7 @@
  * `benign/ringbuf-telemetry`, this shows the output-channel lever false-positives the two most
  * common legitimate output paths.
  *
- * Classic-eBPF style; no vmlinux.h. Iter context layout elided (static fixture).
+ * Classic-eBPF style; no vmlinux.h. Iter context layout elided (static sample).
  * Build: clang -O2 -g -target bpf -c seq_dump.bpf.c -o seq_dump.bpf.o
  */
 static long (*bpf_seq_write)(void *seq, const void *data, unsigned int len) = (void *)127;
@@ -26,7 +26,7 @@ struct line { unsigned long id; unsigned long value; };
 __attribute__((section("iter/task"), used))
 int seq_dump(void *ctx)
 {
-	/* ctx->seq is the seq_file handle; offset elided — static fixture */
+	/* ctx->seq is the seq_file handle; offset elided — static sample */
 	void *seq = *(void **)((char *)ctx + 0 /*elided*/);
 	struct line ln = { .id = 1, .value = 42 };    /* aggregate stat, not foreign data */
 	bpf_seq_write(seq, &ln, sizeof(ln));          /* 127 — normal iterator output */

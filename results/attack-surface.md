@@ -6,7 +6,7 @@ This doc maps the surface and tags each block **covered / uncovered** (and, if c
 rule), so "coverage" becomes a region of a combination space rather than a list of samples.
 
 Every verdict here is measured (Docker, the hardened scanner at `D2` and full `D3`); each block
-names the fixture that demonstrates it.
+names the sample that demonstrates it.
 
 ---
 
@@ -16,7 +16,7 @@ Hold everything else fixed and change only the **read primitive**. This single s
 defeats watchlisting, because the read helpers are interchangeable and the list can only name a
 few. Recover the same bytes (an `openat` path / a syscall arg) with each:
 
-| Read block | what it does | watched by | verdict | fixture |
+| Read block | what it does | watched by | verdict | sample |
 |------------|--------------|------------|:------:|---------|
 | `#112` probe_read_user | read user memory | D2 core | **caught** | `benign/watched-helpers/read-user/read-user-trace`, `read-chain-blindspot` |
 | `#114` probe_read_user_str | sibling of `#112` | D2 (widened) | **caught** | `read/syscall-args/variants/read_str_only` |

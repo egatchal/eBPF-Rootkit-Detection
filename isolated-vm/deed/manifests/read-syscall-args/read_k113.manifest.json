@@ -1,5 +1,5 @@
 {
-  "$comment": "Deed manifest for the read/syscall-args fixture read_k113 (Task 4, loadable corpus). Attach at tracepoint syscalls/sys_enter_openat (no substitution; helper ids {113,2} preserved verbatim, #14-style plumbing was not needed for this object). Trigger: openat storm on /var/tmp/plant.txt. Expected in-guest effect: #113 kernel-reads 256 bytes of the syscall record starting at args[1] (the openat arg-1 slot) into the classic staging global, and #2 publishes the lifted pointer value into read_k113_stage key 0. Verify: bpftool map dump name read_k113_stage greps a nonzero filename_ptr.",
+  "$comment": "Deed manifest for the read/syscall-args sample read_k113 (Task 4, loadable corpus). Attach at tracepoint syscalls/sys_enter_openat (no substitution; helper ids {113,2} preserved verbatim, #14-style plumbing was not needed for this object). Trigger: openat storm on /var/tmp/plant.txt. Expected in-guest effect: #113 kernel-reads 256 bytes of the syscall record starting at args[1] (the openat arg-1 slot) into the classic staging global, and #2 publishes the lifted pointer value into read_k113_stage key 0. Verify: bpftool map dump name read_k113_stage greps a nonzero filename_ptr.",
   "objects": [
     {
       "path": "read_k113.bpf.o",

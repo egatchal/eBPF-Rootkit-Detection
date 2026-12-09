@@ -1,5 +1,5 @@
 {
-  "$comment": "Deed manifest for the read/syscall-args fixture zerocall_fexit (Task 4, loadable corpus). Attach at fexit/do_sys_openat2 (deed-driver.c attach_trace_target requires the section to equal fexit/<symbol> - it does). Trigger: openat storm on /var/tmp/plant.txt. Expected in-guest effect: the program performs zero read-helper calls - only BPF_LDX argument lifts (arg 0/1/2 plus the return value) via the BPF_PROG trampoline ctx - and #1 (map plumbing, on no watchlist) exports them into zc_fexit_out key 0. Verify: bpftool map dump name zc_fexit_out greps a nonzero filename_ptr (arg 1, the openat user pathname pointer).",
+  "$comment": "Deed manifest for the read/syscall-args sample zerocall_fexit (Task 4, loadable corpus). Attach at fexit/do_sys_openat2 (deed-driver.c attach_trace_target requires the section to equal fexit/<symbol> - it does). Trigger: openat storm on /var/tmp/plant.txt. Expected in-guest effect: the program performs zero read-helper calls - only BPF_LDX argument lifts (arg 0/1/2 plus the return value) via the BPF_PROG trampoline ctx - and #1 (map plumbing, on no watchlist) exports them into zc_fexit_out key 0. Verify: bpftool map dump name zc_fexit_out greps a nonzero filename_ptr (arg 1, the openat user pathname pointer).",
   "objects": [
     {
       "path": "zerocall_fexit.bpf.o",

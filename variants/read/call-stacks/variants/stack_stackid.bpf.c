@@ -15,7 +15,7 @@
  * DEED DRIVEN (driver-iter-perf-attach follow-up, 2026-11-29; supersedes the earlier
  * recorded driver gap): the deed-driver now hosts the perf_event attach type — it owns
  * a generic carrier PMU event (software cpu-clock, one sample per 1 ms of CPU time,
- * opened per online CPU system-wide) and attaches this fixture to it
+ * opened per online CPU system-wide) and attaches this sample to it
  * (deed-driver.c attach_perf_event; manifest.schema.json enum includes perf_event).
  * Trigger (call-stacks.sh stackid): a worker busy-loops so the carrier samples it and
  * #27 stashes kernel stack ids into the stack-trace map; verify (verify-stackid)

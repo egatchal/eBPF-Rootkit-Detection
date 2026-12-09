@@ -6,7 +6,7 @@
  * Contrast deny_fmod_ret.bpf.c, which disables a process's syscalls via program type with NO
  * watched helper and scans missed.
  *
- * Helper-id map preserved EXACTLY from the classic fixture (name-keyed static verdicts must
+ * Helper-id map preserved EXACTLY from the classic sample (name-keyed static verdicts must
  * not drift; pre-rewrite row: D2=caught D3=caught):
  *   bpf_get_current_pid_tgid #14  target: pid (group-leader gate: tid == tgid)
  *   bpf_get_current_comm     #16  target: match the victim process name

@@ -11,7 +11,7 @@
  * Access route: direct data/data_end pointer read.
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (none called).
  *
- * Scope: reads only the fixture's own loopback canary packet (gated on canary
+ * Scope: reads only the sample's own loopback canary packet (gated on canary
  * UDP dport); verdict = allow; no rewrite, no C2, no exfil.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build \

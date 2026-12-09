@@ -44,21 +44,21 @@ Convenience wrappers are provided: `./analyze.sh <file.o> [args...]` (bash/WSL) 
 `analyze.ps1 <file.o> [args...]` (PowerShell). Both build the image if needed and mount
 the file's directory.
 
-## Validated end-to-end run (known-positive fixture)
+## Validated end-to-end run (known-positive sample)
 
-A tiny fixture that deliberately calls flagged helpers lives in `fixtures/`
+A tiny sample that deliberately calls flagged helpers lives in `samples/`
 (`demo.bpf.c` + the committed `demo.bpf.o`). This confirms the whole pipeline. Rebuild the
 object with any `clang` that has the `bpf` target (note `-g`, which emits the **BTF** the
 loader needs for data sections):
 
 ```sh
-clang -O2 -g -target bpf -c fixtures/demo.bpf.c -o fixtures/demo.bpf.o
+clang -O2 -g -target bpf -c samples/demo.bpf.c -o samples/demo.bpf.o
 ```
 
 Run the detector on it:
 
 ```sh
-docker run --rm -v "$PWD/fixtures:/samples:ro" ebpfkit-monitor report --asset /samples/demo.bpf.o
+docker run --rm -v "$PWD/samples:/samples:ro" ebpfkit-monitor report --asset /samples/demo.bpf.o
 ```
 
 Expected output (abridged), the helper inventory the evaluation reads as evidence:
@@ -75,9 +75,9 @@ Caught vs. missed signal:
 
 ```sh
 # CAUGHT: prints the program block
-docker run --rm -v "$PWD/fixtures:/samples:ro" ebpfkit-monitor prog --asset /samples/demo.bpf.o --helper BpfProbeWriteUser
+docker run --rm -v "$PWD/samples:/samples:ro" ebpfkit-monitor prog --asset /samples/demo.bpf.o --helper BpfProbeWriteUser
 # MISSED: prints nothing (helper not used)
-docker run --rm -v "$PWD/fixtures:/samples:ro" ebpfkit-monitor prog --asset /samples/demo.bpf.o --helper BpfOverrideReturn
+docker run --rm -v "$PWD/samples:/samples:ro" ebpfkit-monitor prog --asset /samples/demo.bpf.o --helper BpfOverrideReturn
 ```
 
 > **Git Bash / MSYS note (Windows):** MSYS rewrites `/samples` and `/w` into Windows

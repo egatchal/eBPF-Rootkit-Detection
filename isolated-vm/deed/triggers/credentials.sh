@@ -1,14 +1,14 @@
 #!/bin/bash
-# credentials.sh — trigger/verify helper for the read/credentials deed fixtures (Task 5,
+# credentials.sh — trigger/verify helper for the read/credentials deed samples (Task 5,
 # loadable corpus). Run in-guest as root by the deed-driver (via the manifest cmd); the
-# fixture is attached BEFORE this script runs (the driver attaches, then triggers).
+# sample is attached BEFORE this script runs (the driver attaches, then triggers).
 #
 # The credentials family's deeds all read the WORKER's own credentials (the harness-owned
 # target): the worker drops to uid 1234 (os.setuid — never a real user), renames its comm to
-# a canary, and drives the gated syscall; the fixtures stash cred ids/pointers + comm out of
+# a canary, and drives the gated syscall; the samples stash cred ids/pointers + comm out of
 # task_struct, and the verifies match those bytes in the bpftool map dumps.
 #
-# Modes (isolated-vm/deed/manifests/read-credentials/<fixture>.manifest.json):
+# Modes (isolated-vm/deed/manifests/read-credentials/<sample>.manifest.json):
 #   base       worker (python3) setuid(1234)s — base_cred's kretprobe/__x64_sys_setuid gate
 #              is the uid argument (1234).
 #   btf        worker renames comm to "credworker" (btf_task_walk's gate), setuid(1234)s,
@@ -22,7 +22,7 @@
 #   vpid       worker openat()s the plant file (any openat drives the kprobe; the target of
 #              vpid_task_typed's bpf_task_from_vpid acquire is vpid 1 = init — idempotent,
 #              no gate). Records /proc/1/comm for the verify.
-#   verify-<mode>  dumps the fixture's maps with bpftool and matches the expected
+#   verify-<mode>  dumps the sample's maps with bpftool and matches the expected
 #              canary/ground-truth patterns => DEED_OK.
 set -u
 d=/root/deed/credentials
@@ -31,15 +31,15 @@ plant="${PLANT_PATH:-/var/tmp/deed_plant_dpath.txt}"
 diag=/var/tmp/out
 mkdir -p "$d" "$diag"
 
-maphex() {  # concatenated hex byte stream of the fixture's OWN maps (args: name
+maphex() {  # concatenated hex byte stream of the sample's OWN maps (args: name
             # prefixes; no args = every map, the original behavior). JSON mode
-            # (`bpftool -j`) is load-bearing: the fixture's global-data maps carry
+            # (`bpftool -j`) is load-bearing: the sample's global-data maps carry
             # BTF (btf_id set), so plain `bpftool map dump` prints a structured
             # field dump, not hex bytes; in JSON mode (bpftool v7.4 in-guest)
             # key/value print as ARRAYS of "0x.." byte strings, so each array
             # element is stripped and concatenated.
             # Task 11 fix: in a plain deed boot the driver runs one manifest per
-            # process, so at verify time the fixture's maps are the only ones that
+            # process, so at verify time the sample's maps are the only ones that
             # object contributed and an all-maps dump is the same set -- but under
             # the tracee runs (deed in-window, Task 11) Tracee's ~50 maps coexist:
             # dumping them is slow, floods the hex past the Linux MAX_ARG_STRLEN
@@ -50,7 +50,7 @@ maphex() {  # concatenated hex byte stream of the fixture's OWN maps (args: name
             # rec_frag_cred is passed explicitly by verify-frag.
             # A prefix must ALSO admit the libbpf global-data maps: those are
             # named "<objname>.data"/".bss"/".rodata" with the OBJECT name
-            # kernel-truncated -- a PREFIX of the fixture name we were handed
+            # kernel-truncated -- a PREFIX of the sample name we were handed
             # (base_cred.bpf.o -> map "base_cre.data"; observed in-guest). Named
             # maps (rec_frag_cred) match the plain prefix rule; the dot-suffix
             # rule below covers only the global-data trio, so Tracee's named
@@ -151,7 +151,7 @@ PY
 nsfrontend)
   plant_fill
   # raw openat(2) via ctypes — os.open() would add O_CLOEXEC (0x80000) to the flags
-  # and the fixture's args[2] == 0x641 gate (exact compare) would never match.
+  # and the sample's args[2] == 0x641 gate (exact compare) would never match.
   python3 - "$plant" <<'PY'
 import ctypes, os, sys
 open('/proc/self/comm', 'w').write('nsworker')      # ns_target_frontend's gate

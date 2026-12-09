@@ -26,7 +26,7 @@
  * Section: kprobe/__x64_sys_read (error-injectable on 6.8.0-147-generic; #58
  * legal there). Program name: override_fatal.
  *
- * Self-signal scope: like the base fixture, acts ONLY on the harness dummy
+ * Self-signal scope: like the base sample, acts ONLY on the harness dummy
  * (comm "deed-dummy", task-group leader); every other reader is passed through.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c ...

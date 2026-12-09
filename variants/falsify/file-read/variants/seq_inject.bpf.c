@@ -9,7 +9,7 @@
  * bpf_iter programs and bpffs reads: user space read()s an iterator fd, and
  * the kernel copies out whatever the BPF program wrote to the seq_file. The
  * attacker fully controls those bytes using helpers the detector does not
- * watch (as output channels: D3 does — hence this fixture's D3=caught).
+ * watch (as output channels: D3 does — hence this sample's D3=caught).
  *
  * Helper-id map (preserved EXACTLY): #127 bpf_seq_write, #126 bpf_seq_printf.
  * Section preserved EXACTLY: kprobe/seq_inject (the original chose the
@@ -25,7 +25,7 @@
  *
  * REWRITE OUTCOME (recorded runtime finding — the same shape of recorded
  * rejection as the falsify family's probe_wall wall, for a different wall):
- * this fixture DOES NOT LOAD on the 6.8 guest, and no kernel configuration
+ * this sample DOES NOT LOAD on the 6.8 guest, and no kernel configuration
  * can host it (goal 1a cannot help — this is program-type gating, not a
  * config flag). The seq helpers are reachable only from BPF iter /
  * TRACING-type programs, and their seq argument is ARG_PTR_TO_BTF_ID

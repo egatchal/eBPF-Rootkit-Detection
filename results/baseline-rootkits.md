@@ -40,10 +40,10 @@ of the 12 parseable programs; the XDP backdoor is the one off-axis blind spot.**
    (`#36`: exechijack, pidhide, sudoadd, textreplace×2, hide_ebpf, boopkit `pr0be.safe`, TripleCross
    hooks) is caught at **base**. Process killing (`bpfdos`, `#109`) needs **V1**; the `fmod_ret`
    return hijack (`writeblocker`) and the credential read (`pamspy`) need **V2**. The widening story
-   the synthetic benchmark tells on fixtures replays on published malware.
+   the synthetic benchmark tells on samples replays on published malware.
 2. **pamspy confirms the read/exfil evasion the benchmark predicts.** A real credential stealer reads
    secrets with the *generic* `#4 bpf_probe_read` inside a uprobe, exactly the substitution route our
-   `argv_g4`/`path_g4` fixtures model. The base and core lists **miss it**; it is caught only once the
+   `argv_g4`/`path_g4` samples model. The base and core lists **miss it**; it is caught only once the
    watchlist widens to the output channel. Read-based malice is genuinely harder for a narrow helper
    list than the write-based rootkits.
 3. **The XDP backdoor is off-axis again.** boopkit's `pr0be.xdp` and TripleCross's XDP C2 are

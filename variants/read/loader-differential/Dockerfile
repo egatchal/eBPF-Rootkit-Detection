@@ -1,4 +1,4 @@
-# Build + show environment for the R4 (load-time-introduced code) fixture.
+# Build + show environment for the R4 (load-time-introduced code) sample.
 # Compiles the benign disk object and the patch loader, then the entrypoint prints
 # the disk-clean / load-time-flagged differential. The show path loads nothing and
 # needs no privilege; the gated --arm load is an operator step on the disposable VM.

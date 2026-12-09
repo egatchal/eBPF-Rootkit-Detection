@@ -2,7 +2,7 @@
  * trace_ring_out.bpf.c — EVASION (output watchlist is a list, not a property): publish captured
  * data through a kernel output channel that D3's output-channel rule never enumerated.
  *
- * D3's output-channel rule flags the exports the known exfil fixtures use — perf #25, seq
+ * D3's output-channel rule flags the exports the known exfil samples use — perf #25, seq
  * #126/#127, ringbuf #130/#131/#132. That is an enumeration, so it covers exactly the ids on
  * it and nothing else. The debug trace ring is another way data leaves the kernel and is NOT on
  * the list:

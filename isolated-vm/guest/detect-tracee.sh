@@ -24,7 +24,7 @@ dev=$(blkid -t LABEL=DETDATA -o device | head -1)
 [ -n "$dev" ] || fail "no DETDATA data disk"
 mount -o ro "$dev" /mnt/data || fail "mount $dev failed"
 # Kernel-config axis (loadable corpus): when the runner staged an expected cmdline
-# (e.g. lsm=...,bpf for the BPF-LSM fixtures), the boot is invalid without it — the
+# (e.g. lsm=...,bpf for the BPF-LSM samples), the boot is invalid without it — the
 # same data-driven assert as guest/deed-run.sh; never a silent wrong-config run.
 if [ -f /mnt/data/expected-cmdline ]; then
   exp=$(cat /mnt/data/expected-cmdline)

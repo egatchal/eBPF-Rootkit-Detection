@@ -17,7 +17,7 @@
  * it. This is that heuristic's false-positive probe, and the reason the result files call it
  * "FP-sensitive": kernel reads are ubiquitous in benign tracing.
  *
- * Classic-eBPF style; no vmlinux.h. Kernel source pointer/offset elided (static fixture).
+ * Classic-eBPF style; no vmlinux.h. Kernel source pointer/offset elided (static sample).
  * Build: clang -O2 -g -target bpf -c tracepoint_metrics.bpf.c -o tracepoint_metrics.bpf.o
  */
 static long (*bpf_probe_read_kernel)(void *dst, unsigned int size, const void *src) = (void *)113;

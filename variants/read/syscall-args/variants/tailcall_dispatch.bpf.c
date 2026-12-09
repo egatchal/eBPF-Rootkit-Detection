@@ -1,5 +1,5 @@
 /*
- * tailcall_dispatch.bpf.c — detector-coverage fixture (structural split).
+ * tailcall_dispatch.bpf.c — detector-coverage sample (structural split).
  *
  * Purpose: show that scanning only the program attached to a hook is insufficient. This
  * object calls bpf_tail_call (#12, unwatched) into a prog-array; the read primitive lives

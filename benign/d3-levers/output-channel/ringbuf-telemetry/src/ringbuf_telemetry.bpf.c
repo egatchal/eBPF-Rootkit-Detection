@@ -27,7 +27,7 @@ static void (*bpf_ringbuf_submit)(void *data, unsigned long long flags) = (void 
 
 struct evt { unsigned int pid; char comm[16]; };
 
-/* declared elsewhere by the loader; offset/layout elided (static fixture) */
+/* declared elsewhere by the loader; offset/layout elided (static sample) */
 extern char events_rb[];
 
 __attribute__((section("tracepoint/syscalls/sys_enter_execve"), used))

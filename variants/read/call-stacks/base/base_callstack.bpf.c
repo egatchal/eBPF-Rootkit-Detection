@@ -18,7 +18,7 @@
  *
  * DEED (manifest isolated-vm/deed/manifests/read-call-stacks/base_callstack.manifest.json):
  * trigger /root/deed/triggers/call-stacks.sh base — the worker renames its comm to
- * "readworker" (the fixture's gate) and loops `read` on the plant file, so
+ * "readworker" (the sample's gate) and loops `read` on the plant file, so
  * __x64_sys_read return-probes fire under it. This program copies the worker's comm
  * out of its task_struct. Verified: the .data stash shows "readworker"
  * (call-stacks.sh verify-base).

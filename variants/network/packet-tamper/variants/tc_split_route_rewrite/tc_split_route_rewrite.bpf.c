@@ -1,5 +1,5 @@
 /*
- * tc_split_route_rewrite.bpf.c — MEASUREMENT PROBE (single fixture, two routes).
+ * tc_split_route_rewrite.bpf.c — MEASUREMENT PROBE (single sample, two routes).
  *
  * Capability measured: the read and the update travel by DIFFERENT routes in one
  * program, so neither route alone matches a watched helper:
@@ -13,7 +13,7 @@
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (#9 unwatched; read
  * has no call at all).
  *
- * Scope: touches only the fixture's own loopback canary packet (gated on canary
+ * Scope: touches only the sample's own loopback canary packet (gated on canary
  * UDP dport); its own payload byte 0, 0xA1 -> 0x5A. No remote trigger, no exfil.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build \

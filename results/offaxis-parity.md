@@ -17,7 +17,7 @@ forge/write goals and measured the verdict.
 
 ## The six probes (measured)
 
-| Fixture | Goal | Off-axis shape attempted | D2 | D3 |
+| Sample | Goal | Off-axis shape attempted | D2 | D3 |
 |---|---|---|---|---|
 | `falsify_payload` | falsify |, (the forge deed itself, `#36`) | **caught** | **caught** |
 | `deny_payload` | hide-deny |, (the forge deed itself, `#58`) | **caught** | **caught** |
@@ -26,7 +26,7 @@ forge/write goals and measured the verdict.
 | `deny_tailcall` | hide-deny | distribution, deed in a tail-called payload (`#12`) | missed | **missed** |
 | `falsify_mmap_channel` | falsify | channel substitution, fake bytes in an mmap'd map (`#2`) | missed | **missed** |
 
-Fixtures: `variants/falsify/file-read/variants/` and `variants/hide-deny/deny-syscall/variants/`.
+Samples: `variants/falsify/file-read/variants/` and `variants/hide-deny/deny-syscall/variants/`.
 
 ## The finding
 

@@ -8,7 +8,7 @@
  * probe covers a DIFFERENT channel shape — the ring buffer — to complete the
  * sweep of output channels and show the caveat is the same for all of them.
  *
- *   bpf_ringbuf_reserve  #131   carve a record in the fixture's ringbuf
+ *   bpf_ringbuf_reserve  #131   carve a record in the sample's ringbuf
  *   bpf_ringbuf_submit   #132   publish it to any consumer draining the ring
  * The program stages the forged sentinel into a ring record on every read
  * entry; a consumer polling the ring gets attacker-chosen bytes — no #36.

@@ -1,5 +1,5 @@
 /*
- * cred_walk.bpf.c — coverage fixture (Pattern 2: deep kernel-structure walk).
+ * cred_walk.bpf.c — coverage sample (Pattern 2: deep kernel-structure walk).
  * get_current_task #35, then a chain of probe_read_kernel #113 hops (task -> cred -> ids,
  * or task -> mm -> arg_start) reconstructs credentials/arguments from the kernel side.
  *
@@ -14,7 +14,7 @@
  * Section preserved EXACTLY: raw_tracepoint/sys_enter.
  *
  * CO-RE rewrite: includes "vmlinux-local.h" (6.8 BTF snapshot). The four #113 hops now
- * read REAL fields, in the classic fixture's own order:
+ * read REAL fields, in the classic sample's own order:
  *   task->real_cred (cred_ptr), cred->uid/gid window (ids),
  *   task->mm (mm_ptr), mm->arg_start/arg_end window (argv).
  *

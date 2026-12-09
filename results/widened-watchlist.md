@@ -13,8 +13,8 @@ folded into the fully widened "static v2" stage.
 > **Why 79 here but 63 in `cross-detector.md`.** This measures the benchmark **after** the 2026-12-04
 > expansion (commit `6a3daa1`: network packet-tamper family + more kill/channel variants, ~16 new
 > loadable programs); `cross-detector.md` / `full-corpus-scan.md` / `runtime-corpus.md` measured the
-> earlier **82-fixture / 63-loadable** benchmark. Same growing benchmark, two snapshots,
-> `63 + added fixtures ≈ 79`, with every detector count rising accordingly. **79 is the current,
+> earlier **82-sample / 63-loadable** benchmark. Same growing benchmark, two snapshots,
+> `63 + added samples ≈ 79`, with every detector count rising accordingly. **79 is the current,
 > authoritative basis** (used by the `../figures/`). Full reconciliation:
 > [`README.md`](README.md#benchmark-count-reconciliation--63-vs-79-read-before-citing-either).
 

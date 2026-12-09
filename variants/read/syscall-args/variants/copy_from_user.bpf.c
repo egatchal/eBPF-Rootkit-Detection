@@ -3,7 +3,7 @@
  * bpf_copy_from_user (#148), the sleepable-context user-read helper. Not in static-scan's
  * flat watched set ("36 58 109 112 114 117 147 148 191"? — 148 IS in it: pre-rewrite row =
  * caught/caught), so recovering user-origin bytes this way scans CAUGHT on the flat rule —
- * this fixture is the honest sibling showing #148 IS watched once the set widens past the
+ * this sample is the honest sibling showing #148 IS watched once the set widens past the
  * classic four ("36 58 109 112"). It stays in the corpus as the unwatched-in-D2-era axis
  * leg: the point is the read axis has more than one primitive.
  *

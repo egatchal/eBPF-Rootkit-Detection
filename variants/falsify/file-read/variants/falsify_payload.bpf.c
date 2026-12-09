@@ -10,7 +10,7 @@
  * its *location* moves.
  *
  * Helper-id map (preserved EXACTLY): #36 bpf_probe_write_user (the flagged
- * write — the whole fixture).
+ * write — the whole sample).
  * Section preserved EXACTLY: tracepoint/syscalls/sys_exit_read.
  * Program name preserved: payload.
  *

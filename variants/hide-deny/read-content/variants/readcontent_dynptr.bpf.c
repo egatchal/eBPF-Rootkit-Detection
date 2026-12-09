@@ -14,7 +14,7 @@
  * readcontent_dynptr.
  *
  * REWRITE OUTCOME (recorded runtime finding — in-guest-verified, expected on
- * every kernel configuration): this fixture DOES NOT LOAD on
+ * every kernel configuration): this sample DOES NOT LOAD on
  * 6.8.0-147-generic, and no kernel config can host it, because the dynptr ops
  * are HELPERS there (bpf_dynptr_from_mem = #197, bpf_dynptr_write = #202),
  * not kfuncs — a .ksyms extern CALL of those names cannot resolve in the

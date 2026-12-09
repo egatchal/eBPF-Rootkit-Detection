@@ -94,7 +94,7 @@ insufficient." Real-rootkit baselines (A) and helper-axis walls (B) first, then 
 
 ### B. Helper-axis walls (behavior needs a watched primitive, stays caught)
 
-| Fixture | Behavior | Primitive | D2 | Note |
+| Sample | Behavior | Primitive | D2 | Note |
 |---------|----------|-----------|:--:|------|
 | `falsify-file-read/*` (all) | falsify read | `#36` / `#58` | ●m | no helper-free edit (verifier wall) |
 | `hide-dirent/*` | hide dirent | `#36` / `#58` | ●m | wall |
@@ -108,7 +108,7 @@ The workaround swapped `#112`/`#147` for an unwatched sibling; closing it was a 
 watchlist add. Measured before/after in `results/technique-notes/read-chain-blindspot.md`; the FP cost is in
 Table 1 (the `#112`+`#148`/`#109` widening bought +1 TP for +2 FP).
 
-| Fixture | Axis | D0/D1 | D2 |
+| Sample | Axis | D0/D1 | D2 |
 |---------|------|:--:|:--:|
 | `read_chain` (`#113/#115` @ kretprobe) | attach-context | ·m | ●m |
 | `read_str_only` (`#114`) | sibling helper | ·m | ●m |
@@ -124,7 +124,7 @@ added, but it would false-positive normal tracing, so closing it is not free the
 This is where Table 1's benign FP column becomes load-bearing: each row here needs a benign
 counterpart (a legit `#113` tracer, a legit ringbuf exporter) to show the FP cost.
 
-| Fixture(s) | Behavior | Unwatched helper (why it can't be flat-flagged) | D2 |
+| Sample(s) | Behavior | Unwatched helper (why it can't be flat-flagged) | D2 |
 |------------|----------|--------------------------------------------------|:--:|
 | `cred_walk`, `dentry_walk`, `ptregs_deref`, `btf_task_walk`, `task_pt_regs_read`, `ns_target_frontend` | observe | `#113/#115` kernel read at a **non-return attach**: ubiquitous in benign tracing | ·m |
 | `read_stack_btf_seq`, `iter_seq` | observe+exfil | output via `#127 seq_write` / `#67 get_stack`, normal telemetry channel | ·m |
@@ -135,7 +135,7 @@ counterpart (a legit `#113` tracer, a legit ringbuf exporter) to show the FP cos
 The paper's headline. No helper ID exists to add; catching these needs a *categorically
 different* analysis, not a longer list.
 
-| Fixture(s) | Behavior | Off-axis mechanism | D2 | Analysis it needs |
+| Sample(s) | Behavior | Off-axis mechanism | D2 | Analysis it needs |
 |------------|----------|--------------------|:--:|-------------------|
 | `deny_fmod_ret`, `hide-deny/read-content/variants/read_fmod_ret`, `bad-bpf/writeblocker` | deny / hide / suppress | **`fmod_ret` return override**: no call | ·m | program-type rule |
 | `write_dynptr_falsify`, `kfunc_acquire_read`, `_demos/kfunc_probe`, `read_accessor_dynptr_ring` (read half) | falsify / observe | **kfunc** (`dynptr_write`, `task_from_pid`), BTF id, not helper id | ·m | kfunc-capability reasoning |
@@ -147,7 +147,7 @@ different* analysis, not a longer list.
 Orthogonal to the helper axis: each fragment is individually unremarkable; only the emergent flow
 is malicious. A single-object scanner sees each piece in isolation.
 
-| Fixture(s) | Split | D2 | Analysis it needs |
+| Sample(s) | Split | D2 | Analysis it needs |
 |------------|-------|:--:|-------------------|
 | `relay_a/b/c`, `frag_args/cred/gather`, `map_producer/consumer` | across **3+ objects / fields / maps** | ·m | cross-object (N-ary) dataflow |
 | `toctou_record` / `toctou_reader`, `tailcall_dispatch` | across **time / a prog-array** | ·m† | cross-time / prog-array enumeration |
@@ -167,7 +167,7 @@ is malicious. A single-object scanner sees each piece in isolation.
 > F needs an architecturally different analyzer.)
 
 > **D3 measured (2026-11-27, `d3-hardening.md`).** The four rules are implemented as opt-in
-> toggles and measured on the tier-D/E fixtures: **all 10 targeted evasions flip missed→caught**
+> toggles and measured on the tier-D/E samples: **all 10 targeted evasions flip missed→caught**
 > (`deny_fmod_ret` `read_fmod_ret` via prog-type; `write_dynptr_falsify` `kfunc_acquire_read`
 > `read_accessor_dynptr_ring` via kfunc-cap; `read_stack_btf_seq` `iter_seq` via output-channel;
 > `cred_walk` `dentry_walk` `ptregs_deref` via any-attach-kread) at a **measured cost of 13/14
@@ -190,7 +190,7 @@ Columns: **PT** program-type · **OUT** output-channel · **KR** any-attach-krea
 
 ### Malicious, TP gain per rule (`●` = caught)
 
-| Fixture | D2 | +PT | +OUT | +KR | +KF | all |
+| Sample | D2 | +PT | +OUT | +KR | +KF | all |
 |---------|:--:|:--:|:--:|:--:|:--:|:--:|
 | `deny_fmod_ret` | · | ● | · | · | · | ● |
 | `read_fmod_ret` | · | ● | · | · | · | ● |
@@ -241,7 +241,7 @@ Full analysis: `d3-hardening.md`.
    "Per-lever breakdown" tables above, TP gain beside FP cost, per rule).
 4. **Add the naive baseline to Table 2** (malicious), as it now is in Table 1.
 5. ~~**Extend the measurement** to the full `variants/` benchmark~~, **done 2026-11-27**
-   (`full-corpus-scan.md`: all 67 fixtures through D2/D3, **D2 19/67, D3 47/67, 20 survive**).
+   (`full-corpus-scan.md`: all 67 samples through D2/D3, **D2 19/67, D3 47/67, 20 survive**).
 
 ### Benign D3-lever probes, **built + scanned 2026-11-27** (`benign/D3-PROBES.md`)
 

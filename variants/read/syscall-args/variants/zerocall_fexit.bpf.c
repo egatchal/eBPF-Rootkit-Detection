@@ -14,8 +14,8 @@
  * emitted (not dead-code removed). This CO-RE rewrite lifts the REAL do_sys_openat2
  * argument slots via the BPF_PROG trampoline ctx (do_sys_openat2(int dfd,
  * const char __user *filename, struct open_how *how) returning long): the pointer args
- * are captured as values (never dereferenced — they are user pointers; the fixture's
- * data is the argument capture itself, which is what the classic fixture lifted).
+ * are captured as values (never dereferenced — they are user pointers; the sample's
+ * data is the argument capture itself, which is what the classic sample lifted).
  *
  * loadable-corpus rewrite notes:
  *   - section name preserved VERBATIM; classic globals `leaked, sink` kept verbatim.

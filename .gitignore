@@ -21,8 +21,8 @@ vmlinux.h
 tmp/
 scratch/
 
-# Keep the known-positive detector fixture (overrides *.o above)
-!detectors/fixtures/demo.bpf.o
+# Keep the known-positive detector sample (overrides *.o above)
+!detectors/samples/demo.bpf.o
 
 # Cloned rootkit source + extracted bytecode (regenerate via rootkits/README.md).
 # Do not commit a whole rootkit; the saved detector reports in results/ are the record.

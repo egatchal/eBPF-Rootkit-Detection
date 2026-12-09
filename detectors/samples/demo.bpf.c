@@ -1,5 +1,5 @@
 /*
- * demo.bpf.c — minimal KNOWN-POSITIVE fixture for ebpfkit-monitor.
+ * demo.bpf.c — minimal KNOWN-POSITIVE sample for ebpfkit-monitor.
  *
  * It deliberately calls two "flagged" helpers so the detector has something to
  * catch, validating the whole pipeline end-to-end. It is NOT a rootkit: it does

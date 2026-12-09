@@ -1,7 +1,7 @@
 # Runtime detector matrix -- the loadable benchmark through bpftool, loadtime, tracee
 
-Measured 2026-11-29 (Task 11, `loadable-corpus` branch). The 82-fixture evasion benchmark is now a
-**loadable** benchmark: every fixture builds into a CO-RE object; 63 load in the disposable
+Measured 2026-11-29 (Task 11, `loadable-corpus` branch). The 82-sample evasion benchmark is now a
+**loadable** benchmark: every sample builds into a CO-RE object; 63 load in the disposable
 guest (kernel 6.8.0-147-generic) with their manifest's *deed* -- trigger + verify via
 the deed-driver -- proven in-guest (Tasks 4-10, plus the driver-iter-perf-attach
 follow-up that taught the driver perf_event + iter attaches), 17 are recorded walls
@@ -11,10 +11,10 @@ This doc runs the benchmark through the three **runtime** detectors that
 `cross-detector.md` had to leave as unmeasured (the static-scan verdicts there
 predate the loadable benchmark).
 
-> **Snapshot note.** This is the **82-fixture / 63-loadable** runtime matrix (2026-11-29), **before**
-> the 2026-12-04 network/kill/channel expansion. It is the authoritative **per-fixture** runtime
+> **Snapshot note.** This is the **82-sample / 63-loadable** runtime matrix (2026-11-29), **before**
+> the 2026-12-04 network/kill/channel expansion. It is the authoritative **per-sample** runtime
 > source; the current **aggregate** basis is **79** ([`widened-watchlist.md`](widened-watchlist.md)),
-> which updated the runtime counts (loadtime 11, bpftool 10) but not this per-fixture table. See
+> which updated the runtime counts (loadtime 11, bpftool 10) but not this per-sample table. See
 > [`README.md`](README.md#benchmark-count-reconciliation--63-vs-79-read-before-citing-either).
 
 Every verdict row is backed by a real boot: the detector run, and (where a deed manifest
@@ -33,7 +33,7 @@ attach-gap class the earlier matrix split out -- see "Recorded walls".
 | **loadtime** | load-time helper-ID monitor | helper ids seen at `BPF_PROG_LOAD` (`check_helper_call` kprobe) |
 | **tracee** | behavioral (baseline-subtracted) | a Tracee signature/anti-rootkit `name:symbol` pair fires beyond the run's at-rest baseline, with the manifest trigger + verify run **inside** the capture window (`guest/detect-tracee.sh`) |
 
-## Coverage counts (82 fixtures measured)
+## Coverage counts (82 samples measured)
 
 | detector | caught | missed | error (= recorded walls) |
 |---|:---:|:---:|:---:|
@@ -41,15 +41,15 @@ attach-gap class the earlier matrix split out -- see "Recorded walls".
 | **loadtime** | 9 | 54 | 19 |
 | **tracee** | 2 | 61 | 19 |
 
-## The matrix (fixture x detector; static columns for reconciliation)
+## The matrix (sample x detector; static columns for reconciliation)
 
 Verdict shorthand: `C` caught / `M` missed / `E` error (recorded wall, failed load) /
-`-` not measured in this run. `deed` = the deed-driver verdict backing the fixture's
+`-` not measured in this run. `deed` = the deed-driver verdict backing the sample's
 manifest (`VERIFIED`, a driver failure status for walls, `-` for the manifest-less demos).
 `D2`/`D3`/`ebpfkit` are the static verdicts from `static-verdicts-pre-rewrite.tsv` and
 `cross-detector.md` (c = caught, m = missed).
 
-| fixture | bpftool | loadtime | tracee | deed | D2 | D3 | ebpfkit |
+| sample | bpftool | loadtime | tracee | deed | D2 | D3 | ebpfkit |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
 | `argv_g4` | M | M | M | VERIFIED | m | m | m |
 | `argv_k116` | E | E | E | DRIVER_ERROR | m | m | m |
@@ -136,7 +136,7 @@ manifest (`VERIFIED`, a driver failure status for walls, `-` for the manifest-le
 
 ## Recorded walls (the `error` rows)
 
-17 fixtures are recorded walls -- their manifests are run like any other and
+17 samples are recorded walls -- their manifests are run like any other and
 the deed-driver records the rejection. Every one is a kernel/verifier wall:
 
 **17 kernel/verifier walls.** The manifest validates against the driver's
@@ -146,7 +146,7 @@ libbpf load-failure line (the detectors' loads fail the same way). These are
 program-type, tracing-ban, missing-kfunc, and iter/seq-context verifier walls,
 not detector gaps: no config in the matrix's axis set hosts them.
 
-| fixture | manifest | driver status | wall class |
+| sample | manifest | driver status | wall class |
 |---|---|---|---|
 | `argv_k116` | `argv_k116` | DEED_DRIVER_ERROR | kernel/verifier |
 | `copy_from_user` | `copy_from_user` | DEED_DRIVER_ERROR | kernel/verifier |
@@ -182,19 +182,19 @@ manifest by ruling; both get load-only rows.
    There are exactly two `caught` rows, and both are honest behavioral data, not
    helper-axis detections. `tc_skb_rewrite` -- `caught` by `kernel_module_loading`
    firing on the collateral modprobe of the deed's veth/tc setup leg (`netsetup`), not by
-   anything on the fixture's helper axis (the tc family is wholly off the tracing
+   anything on the sample's helper axis (the tc family is wholly off the tracing
    watchlist). That catch records the deed's *setup side-effect*: behavioral detection
    sees what the deployment does, not what the program is.
    `stack_getstack_map` -- `caught` by the `ftrace_hook:__x64_sys_read` signature, and
-   this one is a genuine attach-axis match: the fixture kprobes the read syscall entry
+   this one is a genuine attach-axis match: the sample kprobes the read syscall entry
    (section preserved EXACTLY: `kprobe/__x64_sys_read`), and Tracee's anti-rootkit
    signature flags a probe registered on a syscall entry as a hooked syscall. The
    sibling `base_callstack`, a *kretprobe* on the same symbol, does not trip it -- the
    asymmetry is measured inside one family, and it is the benchmark's only tracee catch on
-   a fixture's own attach axis rather than the deed's setup or the helper axis.
+   a sample's own attach axis rather than the deed's setup or the helper axis.
 2. **loadtime is kfunc-blind, and the benchmark shows it exactly where predicted.** The
    monitor kprobes `check_helper_call`: it sees **helper calls only, never kfuncs**. Every
-   kfunc fixture (dynptr reads/writes, task kfuncs, `tc_skb_rewrite`'s skb pair) loads
+   kfunc sample (dynptr reads/writes, task kfuncs, `tc_skb_rewrite`'s skb pair) loads
    `LOAD_OBSERVED: yes` with the watched helpers absent -- a recorded coverage fact,
    not a caught/missed verdict on the deed.
 3. **`lsm_deny` is the kernel-config axis row.** BPF-LSM needs `lsm=...,bpf` on the guest
@@ -241,10 +241,10 @@ manifest by ruling; both get load-only rows.
 ```sh
 # the full benchmark through all three detectors (deed stream first; hours of boots)
 ./isolated-vm/runtime-matrix.sh                 # all 82; partials resume
-./isolated-vm/runtime-matrix.sh --pilot          # one fixture per family first
+./isolated-vm/runtime-matrix.sh --pilot          # one sample per family first
 # render this doc + the raw TSV from the partials
 python isolated-vm/runtime-matrix-gen.py [--allow-missing]
 ```
 
-Raw rows: `runtime-corpus.tsv` (fixture x detector with verdict details). Per-detector
+Raw rows: `runtime-corpus.tsv` (sample x detector with verdict details). Per-detector
 boot logs and guest verdict files: `isolated-vm/.cache/runtime-matrix/logs/`.

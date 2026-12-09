@@ -20,7 +20,7 @@
  * Helper-id map (preserved): NONE before the rewrite (the original made zero
  * helper calls — its elided "dynptr_in" was a stand-in). The rewrite has to
  * add a REAL dynptr source for the slice, and on 6.8 a local dynptr can only
- * come from helpers, so the source is the fixture's own ringbuf map:
+ * come from helpers, so the source is the sample's own ringbuf map:
  *   #198 bpf_ringbuf_reserve_dynptr / #199 bpf_ringbuf_submit_dynptr [HELPERS]
  * Substitution note (in-guest-verified design decision, recorded in the
  * task-7 report): the dynptr ops are HELPERS (197/198/199/202), not kfuncs —
@@ -44,7 +44,7 @@
  * first byte was zeroed - falsified, not the canary.
  *
  * REWRITE OUTCOME (recorded runtime finding - in-guest-verified, expected on
- * every kernel configuration): this fixture DOES NOT LOAD on
+ * every kernel configuration): this sample DOES NOT LOAD on
  * 6.8.0-147-generic - the kfunc's BTF proto resolves in vmlinux (the extern
  * signature above is accepted), but bpf_dynptr_slice_rdwr is registered in
  * the sk_buff (packet data) kfunc set: the verifier allows calling it only
@@ -52,7 +52,7 @@
  * program is rejected ("the prog does not allow writes to packet data") and
  * the driver's load step fails before any trigger runs. The section name
  * (the tracepoint pair) is preserved EXACTLY, and rehosting the program under
- * a packet-type section would change the fixture's hook, so the deed
+ * a packet-type section would change the sample's hook, so the deed
  * manifest runs ONE boot to RECORD the rejection (expected
  * DEED_DRIVER_ERROR: load object failed) - the recorded verdict IS the
  * finding, the same shape as seq_inject's and write_dynptr_falsify's walls.
@@ -70,9 +70,9 @@ char LICENSE[] SEC("license") = "GPL";
    rule does not watch */
 extern void *bpf_dynptr_slice_rdwr(const struct bpf_dynptr *ptr, unsigned int offset,
                                    void *buffer, unsigned int buffer__szk) __ksym;
-/* dynptr source (helpers #198/#199 — see header): the fixture's own ringbuf */
+/* dynptr source (helpers #198/#199 — see header): the sample's own ringbuf */
 
-/* the fixture's own ringbuf — the dynptr source and the deed's channel */
+/* the sample's own ringbuf — the dynptr source and the deed's channel */
 struct {
 	__uint(type, BPF_MAP_TYPE_RINGBUF);
 	__uint(max_entries, 4096);

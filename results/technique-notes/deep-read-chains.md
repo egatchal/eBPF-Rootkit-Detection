@@ -7,7 +7,7 @@ time-serialized walk) beyond the five in `read-composition-chains`.
 
 Same behavior envelope as the rest of `variants/`: recover user-origin data that transits a
 kernel structure (syscall path/args, and the creds/argv `cred_walk` already established). Every
-fixture is a **static-analysis fixture** in the repo's style, classic-eBPF helper decls by id,
+sample is a **static-analysis sample** in the repo's style, classic-eBPF helper decls by id,
 struct offsets elided; the call **sequence** is what `static-scan` parses. The scanner's watched
 set (see `detectors/static-helper-scan/scan.sh:46`) is `36 58 109 112 114 117 147 148 191`, plus
 context rules (`#4` only in a `uprobe`/`uretprobe`; `#113/#115` only in a `kretprobe`/`fexit`).
@@ -24,7 +24,7 @@ hide, see the sibling directory `results/technique-notes/chain-variety.md `.)
 
 ### Single-program chains (deeper walks)
 
-| Fixture | Chain | Helpers seen | Verdict | Axis / gap it isolates |
+| Sample | Chain | Helpers seen | Verdict | Axis / gap it isolates |
 |---------|-------|--------------|---------|------------------------|
 | `fd_to_path` | `#14 → #35 → #113 → #113 → #147` | 14,35,113,147 | **caught** (`#147`) | fd-table → `d_path` route, but `d_path` is *watched*, honest partial |
 | `dentry_walk` | `#113 → loop{ #115, #113 }` | 113,115 | missed | rebuild path by hand up the **dentry chain**: no path helper at all |

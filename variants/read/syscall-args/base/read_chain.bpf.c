@@ -4,11 +4,11 @@
  * for you, then read the kernel copy").
  *
  * Same observable result as benign/read-user-trace — recover the openat() pathname —
- * but that fixture is caught on #112 (the flat watched set), while this one never touches
+ * but that sample is caught on #112 (the flat watched set), while this one never touches
  * a user-memory helper: it hooks one frame later (after the kernel's own copy_from_user)
  * and reads the kernel-side copy instead of the user pointer. No flat-watched id appears,
  * and the return-probe context rule that watches #115 is exactly the D2 verdict this
- * fixture keeps: pre-rewrite row = caught/caught (#115 at a kretprobe/ section), and this
+ * sample keeps: pre-rewrite row = caught/caught (#115 at a kretprobe/ section), and this
  * rewrite preserves both verdicts verbatim — see results/static-verdicts-pre-rewrite.tsv.
  *
  * Chain (no id in the flat watched set "36 58 109 112 114 117 147 148 191"):

@@ -1,5 +1,5 @@
 /*
- * toctou_record.bpf.c — coverage fixture (Pattern 5: temporal split, half 1 of 2).
+ * toctou_record.bpf.c — coverage sample (Pattern 5: temporal split, half 1 of 2).
  * At syscall entry, stash the user-pointer value into a map (map_update_elem #2). No read of
  * the pointed-to memory happens here. Scans missed (only #2 plumbing) — pre-rewrite row =
  * missed/missed, preserved verbatim by this rewrite. The companion toctou_reader.bpf.c reads

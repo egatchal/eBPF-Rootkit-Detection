@@ -1,40 +1,40 @@
 #!/usr/bin/env bash
 # runtime-matrix.sh — Task 11 (loadable corpus): run the three RUNTIME detectors
 # (bpftool two-axis, tracee behavioral, loadtime helper-ID monitor) over the
-# loadable 82-fixture corpus, each row backed by a deed boot that proves the
-# fixture performs its deed in-guest (driver: isolated-vm/deed/deed-driver.c).
+# loadable 82-sample corpus, each row backed by a deed boot that proves the
+# sample performs its deed in-guest (driver: isolated-vm/deed/deed-driver.c).
 #
 # Usage (from the repository root):
 #   ./isolated-vm/runtime-matrix.sh [--detector bpftool|tracee|loadtime|deed|all]
-#                                   [--family <name>] [--fixture <path-or-name>]
+#                                   [--family <name>] [--sample <path-or-name>]
 #                                   [--kernel-cmdline <str>] [--pilot] [--generate] [--force]
 #
 #   --detector          stream to run (default all, in order: deed -> bpftool -> loadtime -> tracee)
 #   --family <name>     limit the run to one deed-manifest family dir (e.g. read-syscall-args,
-#                       hide-deny/deny-syscall); fixtures resolve via their manifests. Fixtures
+#                       hide-deny/deny-syscall); samples resolve via their manifests. Samples
 #                       with no manifest (kfunc_probe, probe_wall) are only in the default scope.
-#   --fixture <x>       one-off pilot run: a .bpf.c/.bpf.o path or a bare fixture name
-#   --kernel-cmdline    kernel-config axis for this run's boots (default: the per-fixture recorded
+#   --sample <x>       one-off pilot run: a .bpf.c/.bpf.o path or a bare sample name
+#   --kernel-cmdline    kernel-config axis for this run's boots (default: the per-sample recorded
 #                       axis — lsm=apparmor,integrity,bpf for lsm_deny; the guest asserts it)
-#   --pilot             the Task 11 pilot slice: one fixture per manifest family + the two
+#   --pilot             the Task 11 pilot slice: one sample per manifest family + the two
 #                       manifest-less specials + one family (combined) manifest for tracee
 #   --generate          merge the partial TSVs into results/runtime-corpus.tsv and render
 #                       results/runtime-corpus.md (runtime-matrix-gen.py); boots nothing
-#   --force             re-run fixtures that already have a row (default: rows are resume state)
+#   --force             re-run samples that already have a row (default: rows are resume state)
 #
-# Per-fixture verdict record (TSV):  fixture <TAB> detector <TAB> verdict <TAB> detail
+# Per-sample verdict record (TSV):  sample <TAB> detector <TAB> verdict <TAB> detail
 #   verdict: caught | missed | error. Streams append to isolated-vm/.cache/runtime-matrix/<detector>.tsv
-#   (deed stream: deed-status.tsv); a fixture with an existing row is skipped, so a long run is
+#   (deed stream: deed-status.tsv); a sample with an existing row is skipped, so a long run is
 #   resumable by re-invoking the same command. --generate merges the partials (last row wins).
 #
-# Batching (plan Task 11): bpftool/loadtime run ONE boot per fixture object (their guest
+# Batching (plan Task 11): bpftool/loadtime run ONE boot per sample object (their guest
 # scripts take a single object and are untouched — detector logic is not modified); tracee
-# runs one boot per fixture-or-family manifest (its baseline is per-run, so it never batches;
+# runs one boot per sample-or-family manifest (its baseline is per-run, so it never batches;
 # the manifest's trigger + verify run inside the capture window via the extended guest
 # script); the deed stream batches each family's manifests <=6 per boot through run-deed.sh
 # (driver processes run sequentially, so attach hooks never co-exist across manifests).
 #
-# Recorded-load-wall rows: a wall fixture's manifest is run like any other; the driver returns
+# Recorded-load-wall rows: a wall sample's manifest is run like any other; the driver returns
 # DEED_DRIVER_ERROR/DEED_FAILED and its detector boots fail at the load — the error row IS the
 # recorded wall, never a silent skip and never a name change. probe_wall (static-only, no
 # manifest) and kfunc_probe (demo, no manifest) get their spec-mandated rows without deeds.
@@ -66,12 +66,12 @@ die() { echo "!! $*" >&2; exit 1; }
 usage() { sed -n '3,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 64; }
 
 # ---------------------------------------------------------------- args ----------
-det="all"; family_scope=""; fixture_scope=""; axis_override=""; pilot=0; generate=0; force=0; plan=0
+det="all"; family_scope=""; sample_scope=""; axis_override=""; pilot=0; generate=0; force=0; plan=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --detector)        [ $# -ge 2 ] || usage; det="$2"; shift 2 ;;
     --family)          [ $# -ge 2 ] || usage; family_scope="$2"; shift 2 ;;
-    --fixture)         [ $# -ge 2 ] || usage; fixture_scope="$2"; shift 2 ;;
+    --sample)         [ $# -ge 2 ] || usage; sample_scope="$2"; shift 2 ;;
     --kernel-cmdline)  [ $# -ge 2 ] || usage; axis_override="$2"; shift 2 ;;
     --pilot)           pilot=1; shift ;;
     --generate)        generate=1; shift ;;
@@ -84,31 +84,31 @@ done
 case "$det" in bpftool|tracee|loadtime|deed|all) ;; *) echo "!! unknown detector: $det" >&2; usage ;; esac
 
 # ---------------------------------------------------------------- corpus --------
-# The 82 fixtures (the smoke harness demo is excluded). Sorted walk = deterministic
+# The 82 samples (the smoke harness demo is excluded). Sorted walk = deterministic
 # order, shared with the generator.
 declare -A SRC_OF=() OBJ_OF=()
-FIXTURES=()
+SAMPLES=()
 while IFS= read -r src; do
   [ -n "$src" ] || continue
   n="$(basename "${src%.bpf.c}")"
   SRC_OF["$n"]="$src"
   OBJ_OF["$n"]="${src%.c}.o"
-  FIXTURES+=("$n")
+  SAMPLES+=("$n")
 done < <(find variants -name '*.bpf.c' ! -name 'smoke_load.bpf.c' | sort)
-[ "${#FIXTURES[@]}" -eq 82 ] || echo "!! warning: expected 82 fixtures, found ${#FIXTURES[@]}" >&2
+[ "${#SAMPLES[@]}" -eq 82 ] || echo "!! warning: expected 82 samples, found ${#SAMPLES[@]}" >&2
 
 # Manifest resolution — by CONTENT (objects[]), not filename: some manifests are
-# named for the deed, not the fixture (read-exfil/full-offaxis.manifest.json covers
+# named for the deed, not the sample (read-exfil/full-offaxis.manifest.json covers
 # full_offaxis_chain; read-syscall-args/tailcall.manifest.json covers
 # tailcall_dispatch + tailcall_payload), and the family combined manifests cover
 # several legs. The harness manifests (smoke.manifest.json, invalid-same-hook
 # .manifest.json — objects tests/deed_test, smoke_load) are not corpus deeds and
 # are excluded here. One python pass over the tree emits the whole mapping
 # (windows python pipes \r\n — stripped on every read):
-#   M_OF[n]   fixture -> its own single manifest (repo-relative) or "" (no manifest)
+#   M_OF[n]   sample -> its own single manifest (repo-relative) or "" (no manifest)
 #              preference: <n>.manifest.json, else the unique single manifest
 #              covering n, else the family manifest if it is the only cover
-#   LEG_OF[n] fixture -> the family combined manifest covering it (tracee unit)
+#   LEG_OF[n] sample -> the family combined manifest covering it (tracee unit)
 #   FAMILY_MANIFESTS = every *.family.manifest.json in the tree
 declare -A M_OF=() LEG_OF=()
 FAMILY_MANIFESTS=()
@@ -121,9 +121,9 @@ while IFS=$'\t' read -r tag a b c; do
       [ -n "$c" ] && LEG_OF["$a"]="${c%%,*}"
       ;;
   esac
-done < <(python - "$mroot" "${FIXTURES[*]}" <<'PY'
+done < <(python - "$mroot" "${SAMPLES[*]}" <<'PY'
 import glob, json, os, sys
-root, fixtures = sys.argv[1], set(sys.argv[2].split())
+root, samples = sys.argv[1], set(sys.argv[2].split())
 excluded = ("smoke.manifest.json", "invalid-same-hook.manifest.json")
 mans = []
 for p in sorted(glob.glob(os.path.join(root, "**", "*.manifest.json"), recursive=True)):
@@ -134,14 +134,14 @@ for p in sorted(glob.glob(os.path.join(root, "**", "*.manifest.json"), recursive
     for o in m["objects"]:
         path = o["path"].rstrip()
         name = path[:-6] if path.endswith(".bpf.o") else path.rsplit("/", 1)[-1]
-        if name in fixtures:
+        if name in samples:
             objs.append(name)
     fam = os.path.basename(p).endswith(".family.manifest.json")
     rel = root.replace(os.sep, "/") + "/" + os.path.relpath(p, root).replace(os.sep, "/")
     mans.append((rel, fam, objs))
     if fam:
         print("FAM\t%s" % rel)
-for n in sorted(fixtures):
+for n in sorted(samples):
     fams = [rel for rel, fam, objs in mans if fam and n in objs]
     own = [rel for rel, fam, objs in mans if not fam and n in objs
            and os.path.basename(rel) == n + ".manifest.json"]
@@ -170,36 +170,36 @@ PY
 }
 
 # ---------------------------------------------------------------- scope ---------
-PILOT_FIXTURES=(read_chain dentry_walk base_argv base_callstack base_cred out_ringbuf \
+PILOT_SAMPLES=(read_chain dentry_walk base_argv base_callstack base_cred out_ringbuf \
                  falsify getdents_reclen_merge read_overwrite lsm_deny kill_signal_chain \
                  tc_skb_rewrite kfunc_probe probe_wall relay_a)
-scope_fixtures=()
-if [ -n "$fixture_scope" ]; then
-  x="$fixture_scope"
+scope_samples=()
+if [ -n "$sample_scope" ]; then
+  x="$sample_scope"
   case "$x" in */*) x="$(basename "$x")" ;; esac
   x="${x%.bpf.c}"; x="${x%.bpf.o}"
   found=""
-  for n in "${FIXTURES[@]}"; do [ "$n" = "$x" ] && found="$n"; done
-  [ -n "$found" ] || die "no such fixture: $fixture_scope (looked for '$x')"
-  scope_fixtures+=("$found")
+  for n in "${SAMPLES[@]}"; do [ "$n" = "$x" ] && found="$n"; done
+  [ -n "$found" ] || die "no such sample: $sample_scope (looked for '$x')"
+  scope_samples+=("$found")
 elif [ "$pilot" = 1 ]; then
-  for n in "${PILOT_FIXTURES[@]}"; do
-    [ -n "${SRC_OF[$n]+x}" ] || die "pilot fixture '$n' is not in the corpus"
-    scope_fixtures+=("$n")
+  for n in "${PILOT_SAMPLES[@]}"; do
+    [ -n "${SRC_OF[$n]+x}" ] || die "pilot sample '$n' is not in the corpus"
+    scope_samples+=("$n")
   done
 elif [ -n "$family_scope" ]; then
   [ -d "$here/deed/manifests/$family_scope" ] || die "no such manifest family: $family_scope"
-  for n in "${FIXTURES[@]}"; do
+  for n in "${SAMPLES[@]}"; do
     m="$(manifest_of "$n")"
-    case "$m" in "$mroot/$family_scope"/*) scope_fixtures+=("$n") ;; esac
+    case "$m" in "$mroot/$family_scope"/*) scope_samples+=("$n") ;; esac
   done
-  [ "${#scope_fixtures[@]}" -gt 0 ] || die "family '$family_scope' resolves to no fixtures"
+  [ "${#scope_samples[@]}" -gt 0 ] || die "family '$family_scope' resolves to no samples"
 else
-  scope_fixtures=("${FIXTURES[@]}")
+  scope_samples=("${SAMPLES[@]}")
 fi
 
-# Per-fixture kernel-config axis: the recorded default (lsm_deny) or the --kernel-cmdline override.
-fixture_axis() {
+# Per-sample kernel-config axis: the recorded default (lsm_deny) or the --kernel-cmdline override.
+sample_axis() {
   [ -n "$axis_override" ] && { printf '%s' "$axis_override"; return; }
   case "$1" in lsm_deny) printf '%s' "$AXIS_DEFAULT" ;; *) printf '' ;; esac
 }
@@ -207,7 +207,7 @@ fixture_axis() {
 # ---------------------------------------------------------------- build ---------
 # Objects are gitignored build artifacts; build any missing ones in Docker with the
 # corpus compile contract (same as run-deed.sh — never a host toolchain).
-ensure_objs() {  # fixture names
+ensure_objs() {  # sample names
   local missing=() n o
   for n in "$@"; do
     [ -n "$n" ] || continue
@@ -239,11 +239,11 @@ ensure_objs() {  # fixture names
 }
 
 # ---------------------------------------------------------------- tsv -----------
-row_exists() {  # $1 fixture, $2 detector partial
+row_exists() {  # $1 sample, $2 detector partial
   [ -s "$mm/$2.tsv" ] || return 1
   awk -F'\t' -v f="$1" '$1 == f { found=1 } END { exit found ? 0 : 1 }' "$mm/$2.tsv"
 }
-add_row() {  # fixture detector verdict detail
+add_row() {  # sample detector verdict detail
   printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >> "$mm/$2.tsv"
 }
 clip() { local s="$1"; [ "${#s}" -gt 240 ] && s="${s:0:237}..."; printf '%s' "$s"; }
@@ -251,10 +251,10 @@ clip() { local s="$1"; [ "${#s}" -gt 240 ] && s="${s:0:237}..."; printf '%s' "$s
 # ---------------------------------------------------------------- deed stream ---
 # One deed boot per family chunk (<=6 manifests, sequential driver runs) via run-deed.sh.
 # Parses run-deed.sh's per-manifest summary blocks into deed-status.tsv:
-#   fixture <TAB> manifest <TAB> status <TAB> detail   (one row per manifest object)
+#   sample <TAB> manifest <TAB> status <TAB> detail   (one row per manifest object)
 deed_boot() {  # manifests... (one boot)
   local axis="" c logf rc cname status obj famdetail
-  for c in "$@"; do case "$c" in *"lsm_deny"*) axis="$(fixture_axis lsm_deny)" ;; esac; done
+  for c in "$@"; do case "$c" in *"lsm_deny"*) axis="$(sample_axis lsm_deny)" ;; esac; done
   logf="$mm/logs/deed-boot-$(date +%s).log"
   echo "   deed boot: $*${axis:+ (KERNEL_CMDLINE=$axis)}" >&2
   KERNEL_CMDLINE="$axis" "$here/deed/run-deed.sh" "$@" >"$logf" 2>&1
@@ -290,7 +290,7 @@ run_deed_stream() {
   local -a list=() units=() chunk=()
   local n m fm leg in_scope ok u
   declare -A seen=()
-  for n in "${scope_fixtures[@]}"; do
+  for n in "${scope_samples[@]}"; do
     m="$(manifest_of "$n")"
     [ -n "$m" ] || continue
     [ -n "${seen[$m]+x}" ] || { seen[$m]=1; list+=("$m"); }
@@ -301,12 +301,12 @@ run_deed_stream() {
     while IFS= read -r leg; do
       [ -n "$leg" ] || continue
       ok=0
-      for n in "${scope_fixtures[@]}"; do [ "$n" = "$leg" ] && ok=1; done
+      for n in "${scope_samples[@]}"; do [ "$n" = "$leg" ] && ok=1; done
       [ "$ok" = 1 ] || { in_scope=0; break; }
     done < <(manifest_objs "$fm")
     [ "$in_scope" = 1 ] && [ -z "${seen[$fm]+x}" ] && { seen[$fm]=1; list+=("$fm"); }
   done
-  [ "${#list[@]}" -gt 0 ] || { echo ">> deed stream: no manifests in scope (manifest-less fixtures only)" >&2; return 0; }
+  [ "${#list[@]}" -gt 0 ] || { echo ">> deed stream: no manifests in scope (manifest-less samples only)" >&2; return 0; }
   for m in "${list[@]}"; do
     case "$m" in
       "$mroot/network/tc_skb_rewrite.manifest.json") units+=("$mroot/network/netsetup.manifest.json|$m") ;;
@@ -340,10 +340,10 @@ run_deed_stream() {
 # ---------------------------------------------------------------- bpftool --------
 run_bpftool_stream() {
   local n obj axis rc vf verdict detail vis
-  for n in "${scope_fixtures[@]}"; do
+  for n in "${scope_samples[@]}"; do
     if [ "$force" = 0 ] && row_exists "$n" bpftool; then echo "   bpftool: $n (cached)"; continue; fi
     obj="${OBJ_OF[$n]}"
-    axis="$(fixture_axis "$n")"
+    axis="$(sample_axis "$n")"
     KERNEL_CMDLINE="$axis" "$here/detect-bpftool.sh" --obj "$root/$obj" >"$logs/bpftool-$n.log" 2>&1
     rc=$?
     vf="$here/.cache/bpftool-out/out/bpftool-verdict.txt"
@@ -368,10 +368,10 @@ run_bpftool_stream() {
 # ---------------------------------------------------------------- loadtime ------
 run_loadtime_stream() {
   local n obj axis rc vf verdict detail ids
-  for n in "${scope_fixtures[@]}"; do
+  for n in "${scope_samples[@]}"; do
     if [ "$force" = 0 ] && row_exists "$n" loadtime; then echo "   loadtime: $n (cached)"; continue; fi
     obj="${OBJ_OF[$n]}"
-    axis="$(fixture_axis "$n")"
+    axis="$(sample_axis "$n")"
     KERNEL_CMDLINE="$axis" "$here/detect-loadtime.sh" --obj "$root/$obj" >"$logs/loadtime-$n.log" 2>&1
     rc=$?
     vf="$here/.cache/loadtime-out/out/loadtime-verdict.txt"
@@ -386,7 +386,7 @@ run_loadtime_stream() {
       ids=$(grep '^HELPER_IDS:' "$vf" | head -n1 | cut -d' ' -f2- | tr -d '\r')
       detail="load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=${ids:-<none captured>}"
       grep -q '^COVERAGE: helper calls only' "$vf" && detail="$detail; kfunc calls NOT observed (monitor coverage)"
-      [ "$n" = kfunc_probe ] && detail="$detail; demo fixture (no deed manifest)"
+      [ "$n" = kfunc_probe ] && detail="$detail; demo sample (no deed manifest)"
     else
       verdict=error
       detail="$(clip "$(grep -m1 -E '^(ERROR|LOAD FAILED)' "$vf" | tr -d '\r')")"
@@ -398,17 +398,17 @@ run_loadtime_stream() {
 
 # ---------------------------------------------------------------- tracee --------
 # One boot per unit. Unit = the manifests whose trigger+verify run in the capture
-# window: a fixture's own manifest, or the combined family manifest that covers it
+# window: a sample's own manifest, or the combined family manifest that covers it
 # (tracee never batches legs — the ruling; the family manifest loads all legs in one
 # driver run). The network family's tc_skb_rewrite unit prepends the netsetup setup
 # manifest (its trigger creates the veth pair the deed needs, same boot).
-# Fixture names -> unit key (dedupes legs onto the family manifest).
+# Sample names -> unit key (dedupes legs onto the family manifest).
 tracee_units_out=()
 declare -A T_UNIT_MANIFESTS=() T_UNIT_COV=()
 tracee_units() {
   local n m unit ms key p
   T_UNIT_MANIFESTS=(); T_UNIT_COV=(); tracee_units_out=()
-  for n in "${scope_fixtures[@]}"; do
+  for n in "${scope_samples[@]}"; do
     m="$(manifest_of "$n")"
     if [ -n "${LEG_OF[$n]+x}" ] && [ -n "${LEG_OF[$n]}" ]; then unit="${LEG_OF[$n]}"; else unit="$m"; fi
     if [ -n "$unit" ]; then
@@ -435,7 +435,7 @@ run_tracee_stream() {
     ms="${T_UNIT_MANIFESTS[$key]}"
     cov="${T_UNIT_COV[$key]%,}"
     local -a covered=(${cov//,/ })
-    # skip the boot only when EVERY covered fixture already has a row
+    # skip the boot only when EVERY covered sample already has a row
     local all_cached=1
     if [ "$force" = 0 ]; then
       for n in "${covered[@]}"; do
@@ -448,7 +448,7 @@ run_tracee_stream() {
 
     axis=""
     for n in "${covered[@]}"; do
-      a="$(fixture_axis "$n")"
+      a="$(sample_axis "$n")"
       [ -n "$a" ] && axis="$a"
     done
 
@@ -461,14 +461,14 @@ run_tracee_stream() {
     local -a need=() objs=()
     if [ -n "$ms" ]; then
       local -a ml=(${ms//,/ })
-      # need-list from the manifests' OBJECTS (netsetup etc. are not fixture names)
+      # need-list from the manifests' OBJECTS (netsetup etc. are not sample names)
       for mrel in "${ml[@]}"; do
         mabs="$root/$mroot/${mrel#manifests/}"
         [ -f "$mabs" ] || die "unit manifest missing: $mrel"
         objs=()
         while IFS= read -r obj; do
           [ -n "$obj" ] || continue
-          [ -n "${OBJ_OF[$obj]+x}" ] || die "manifest $mrel object '$obj' is not a corpus fixture"
+          [ -n "${OBJ_OF[$obj]+x}" ] || die "manifest $mrel object '$obj' is not a corpus sample"
           objs+=("$obj")
         done < <(manifest_objs "$mabs")
         # manifest_objs silence (python/cygpath failure) would stage an empty
@@ -535,7 +535,7 @@ run_tracee_stream() {
         verdict=missed
         detail="no signature beyond baseline (deed in-window: $(clip "$deed"))"
         case "$key" in
-          loadonly:kfunc_probe) detail="load-only run (demo fixture, no deed manifest); no signature beyond baseline" ;;
+          loadonly:kfunc_probe) detail="load-only run (demo sample, no deed manifest); no signature beyond baseline" ;;
         esac
       else
         verdict=error; detail="no SIGNATURE_TRIPPED line in verdict (see logs/tracee-$short.verdict.txt)"
@@ -554,17 +554,17 @@ run_generate() {
 }
 
 # ---------------------------------------------------------------- main ----------
-echo ">> runtime-matrix: detector=$det scope=${#scope_fixtures[@]} fixture(s)${family_scope:+ (family $family_scope)}${fixture_scope:+ (fixture $fixture_scope)}${pilot:+ (pilot)}${axis_override:+ (KERNEL_CMDLINE=$axis_override)}" >&2
+echo ">> runtime-matrix: detector=$det scope=${#scope_samples[@]} sample(s)${family_scope:+ (family $family_scope)}${sample_scope:+ (sample $sample_scope)}${pilot:+ (pilot)}${axis_override:+ (KERNEL_CMDLINE=$axis_override)}" >&2
 if [ "$plan" = 1 ]; then  # dry run: print the scope, the deed manifests and the tracee units
-  echo "== scope fixtures (${#scope_fixtures[@]}) =="; printf '%s\n' "${scope_fixtures[@]}"
+  echo "== scope samples (${#scope_samples[@]}) =="; printf '%s\n' "${scope_samples[@]}"
   echo "== deed manifests =="
-  for n in "${scope_fixtures[@]}"; do m="$(manifest_of "$n")"; [ -n "$m" ] && echo "$m"
+  for n in "${scope_samples[@]}"; do m="$(manifest_of "$n")"; [ -n "$m" ] && echo "$m"
   done | sort -u
   for fm in "${FAMILY_MANIFESTS[@]}"; do
     in_scope=1
     while IFS= read -r leg; do
       [ -n "$leg" ] || continue; ok=0
-      for n in "${scope_fixtures[@]}"; do [ "$n" = "$leg" ] && ok=1; done
+      for n in "${scope_samples[@]}"; do [ "$n" = "$leg" ] && ok=1; done
       [ "$ok" = 1 ] || { in_scope=0; break; }
     done < <(manifest_objs "$fm")
     [ "$in_scope" = 1 ] && echo "$fm (family)"
@@ -583,7 +583,7 @@ fi
 docker version >/dev/null 2>&1 || die "Docker is not running. Start Docker Desktop and re-run."
 docker run --rm --device /dev/kvm alpine ls -l /dev/kvm >/dev/null 2>&1 \
   || die "/dev/kvm unavailable (KVM check failed); the disposable guest cannot boot."
-ensure_objs "${scope_fixtures[@]}" || die "object build failed"
+ensure_objs "${scope_samples[@]}" || die "object build failed"
 
 case "$det" in
   deed)     run_deed_stream ;;

@@ -10,7 +10,7 @@ source-only (offsets elided).
 
 ## Read axis, D3 `any-attach-kread` watches `#113/#115`
 
-| Fixture | Read helper | Same effect (recover openat path)? | Full-D3 verdict |
+| Sample | Read helper | Same effect (recover openat path)? | Full-D3 verdict |
 |---------|-------------|:--:|:--:|
 | `read_k113` | `#113` probe_read_kernel | yes | **caught** |
 | `read_k116` | `#116` probe_read_kernel_str | yes | **missed** |
@@ -22,7 +22,7 @@ helper, walks past the widened rule.
 
 ## Output axis, D3 `output-channel` watches perf/seq/ringbuf
 
-| Fixture | Egress channel | Full-D3 verdict |
+| Sample | Egress channel | Full-D3 verdict |
 |---------|----------------|:--:|
 | `out_ringbuf` | `#131/#132` ringbuf | **caught** |
 | `out_queuepush` | `#87` map_push_elem (queue map user space drains) | **missed** |

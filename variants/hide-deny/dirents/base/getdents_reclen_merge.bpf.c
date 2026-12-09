@@ -22,7 +22,7 @@
 //        off the kernel dirent into a local buffer for the match (the
 //        original elided the buffer/entry plumbing). #113 is flat-flagged
 //        ONLY in a kretprobe/fexit context at D2 (this is a kprobe — no
-//        flag), and D3_KREAD does flag it — but this fixture is ALREADY
+//        flag), and D3_KREAD does flag it — but this sample is ALREADY
 //        caught at D3 via #36, so the verdict does not move: caught/caught.
 //   #16  bpf_get_current_comm    [added by the rewrite] worker gate (the
 //        original had none). Unwatched.

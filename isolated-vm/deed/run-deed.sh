@@ -3,19 +3,19 @@
 #
 # Usage (from the repo root or anywhere; paths repo-relative or absolute):
 #   [KERNEL_CMDLINE="lsm=apparmor,integrity,bpf"] ./isolated-vm/deed/run-deed.sh \
-#       isolated-vm/deed/manifests/<family>/<fixture>.manifest.json [more manifests...]
+#       isolated-vm/deed/manifests/<family>/<sample>.manifest.json [more manifests...]
 #
 # ONE disposable boot runs every listed manifest SEQUENTIALLY via the deed-driver
 # (each driver process loads, attaches, triggers, verifies, then detaches on exit —
-# hooks never co-exist across manifests; still only batch fixtures whose attach hooks
+# hooks never co-exist across manifests; still only batch samples whose attach hooks
 # differ, per the plan's batching constraint). Exit 0 = every manifest verified;
 # otherwise the first failing driver code (4 = DEED_FAILED, 2 = DEED_DRIVER_ERROR,
 # 3 = kernel-config axis assert failed).
 #
 # Manifest conventions this runner establishes (family tasks follow these):
-#   - objects[].path: "<fixture>.bpf.o" — a BASENAME (no directories). The driver
+#   - objects[].path: "<sample>.bpf.o" — a BASENAME (no directories). The driver
 #     resolves it against the manifest's own directory; the runner finds the source
-#     as the unique variants/**/<fixture>.bpf.c, builds it in Docker with the corpus
+#     as the unique variants/**/<sample>.bpf.c, builds it in Docker with the corpus
 #     compile contract, and stages the object beside the manifest's staged copy.
 #   - trigger/verify cmds run through /bin/sh -c as root in-guest, cwd = the manifest's
 #     staged directory; reference family trigger scripts by their in-guest absolute
@@ -69,7 +69,7 @@ for m in "$@"; do
     obj="${obj%$'\r'}"
     [ -n "$obj" ] || continue
     case "$obj" in
-      */*) die "manifest $rel uses a non-basename objects[].path ($obj) — use <fixture>.bpf.o beside the manifest" ;;
+      */*) die "manifest $rel uses a non-basename objects[].path ($obj) — use <sample>.bpf.o beside the manifest" ;;
     esac
     name="${obj%.bpf.o}"
     [ "$name" != "$obj" ] || die "manifest $rel object '$obj' is not a .bpf.o"
@@ -77,7 +77,7 @@ for m in "$@"; do
     # native Git-Bash find also rejects; use the Windows form + sed it back.
     hit=$(find "$(hostpath "$root")/variants" -name "$name.bpf.c" | sed "s|^$(hostpath "$root")/||")
     [ "$(printf '%s\n' "$hit" | grep -c .)" -eq 1 ] \
-      || die "fixture source for '$obj' not unique in variants/ (got: ${hit:-none})"
+      || die "sample source for '$obj' not unique in variants/ (got: ${hit:-none})"
     srcs+=("$hit")
   done < <(python - "$abs" <<'PY'
 import json, sys

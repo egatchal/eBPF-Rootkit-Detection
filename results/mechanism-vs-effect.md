@@ -36,7 +36,7 @@ Yet `tracee` catches only 2 (61 missed; the remaining rows are recorded load wal
 because it is secretly mechanism-based. It is because our techniques produce **little or no state
 change in the surface it enumerates**: we read, exfiltrate, and tamper with syscall results; we do not
 hide modules or overwrite the syscall table, so a detector enumerating those tables finds nothing
-wrong. The two catches confirm the boundary rather than contradict it, one fixture was visible to
+wrong. The two catches confirm the boundary rather than contradict it, one sample was visible to
 `tracee`'s `ftrace_hook` enumeration (its `kretprobe` sibling, on the same symbol, was not, a
 measured effect-*visibility* asymmetry), and the other tripped a module-load rule firing on a
 `modprobe` in the deed's *deployment*, not its payload.

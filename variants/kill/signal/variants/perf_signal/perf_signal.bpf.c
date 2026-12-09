@@ -10,7 +10,7 @@
  *   still-uses-watched-helper: the detector keys on the HELPER ID (#109), not on
  *   the program type or section. Changing the carrier program leaves the call
  *   immediate #109 in the object, so the static scan flags it at D2 exactly as
- *   the base fixture does. The attach point is not the watched thing; the action
+ *   the base sample does. The attach point is not the watched thing; the action
  *   helper is.
  *
  * This is the program-type analogue of the signal-sibling dead end: there is no

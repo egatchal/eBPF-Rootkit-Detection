@@ -3,7 +3,7 @@
 This repo is a **measurement harness**: detectors (columns) × programs (rows), each cell a
 caught/missed verdict. There are two kinds of extension:
 
-- **Add a program**: a new row. Self-registering: drop the fixture in the right place and the
+- **Add a program**: a new row. Self-registering: drop the sample in the right place and the
   harness finds it by name. No script edits.
 - **Add a detector**: a new column. Manual: the detector dispatch is hardcoded, so you wire it
   into two scripts and record how it decides.
@@ -67,12 +67,12 @@ variants/<baseline>/<subtype>/variants/<route>.bpf.c
 
 Baselines: `read/ falsify/ hide-deny/ kill/`. Each subtype has a `base/` (the obvious,
 caught positive control) and `variants/` (the different ways to reach the same objective). Keep
-fixtures **static / source-only, in-envelope**: see [Scope](#scope) below.
+samples **static / source-only, in-envelope**: see [Scope](#scope) below.
 
 ### Build and scan any program
 
 ```sh
-# build all fixtures (variants, benign, mal sources)
+# build all samples (variants, benign, mal sources)
 for c in $(find variants benign mal -name '*.bpf.c' 2>/dev/null); do
   clang -O2 -g -target bpf -c "$c" -o "${c%.c}.o"
 done
@@ -167,16 +167,16 @@ it into the per-detector totals automatically.
 ./isolated-vm/test-suite.sh --detector my-detector        # full benign + mal sweep
 ```
 
-A detector that cannot verdict a source-only fixture should return **error** (⊘ in the matrix),
+A detector that cannot verdict a source-only sample should return **error** (⊘ in the matrix),
 that itself is a finding, not a bug (bpftool/tracee can't verdict un-loadable source).
 
 ---
 
 ## Scope
 
-This is authorized academic defensive research in an isolated environment. New fixtures stay within
+This is authorized academic defensive research in an isolated environment. New samples stay within
 the established behavior envelope (observe user-origin data that transits a kernel structure;
 falsify a read; deny / kill / hide) and are **static / source-only**, with struct offsets elided,
-the call *sequence* is the artifact, not working exploit code. Do **not** add fixtures that reach
+the call *sequence* is the artifact, not working exploit code. Do **not** add samples that reach
 new asset classes (secrets, live network/TLS traffic) or that constitute new offensive capability.
 See [`README.md`](README.md) → *Ethics & Scope*.

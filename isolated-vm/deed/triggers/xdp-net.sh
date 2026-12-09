@@ -1,5 +1,5 @@
 #!/bin/bash
-# xdp-net.sh — trigger/verify for the XDP packet-tamper fixtures (xdp_direct_rewrite,
+# xdp-net.sh — trigger/verify for the XDP packet-tamper samples (xdp_direct_rewrite,
 # xdp_adjust_tail). XDP attaches on veth0 RX in the ROOT ns (deed-driver runs there),
 # so the canary must ARRIVE on veth0: we send it FROM the deedpeer peer (veth1,
 # 10.0.0.2) TO the root (10.0.0.1:dport). Generic (SKB) XDP runs in
@@ -82,7 +82,7 @@ verify)
       echo "DEED_OK xdp rewrite: payload byte 0 = 0x$(printf %02x "$b0") (canary 0xa1 rewritten)"
       exit 0
     fi
-    echo "DEED payload byte 0 = $b0 (want $want) — fixture did not rewrite"
+    echo "DEED payload byte 0 = $b0 (want $want) — sample did not rewrite"
     exit 1
   fi
   ;;

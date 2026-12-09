@@ -108,7 +108,7 @@ V3 ≈ `D3_PROGTYPE ∪ attach-context` (+ `D3_KFUNC` as the cross-parser piece)
 
 ## Non-goals
 
-- **No new offensive capability**, no new fixtures (memory: `ebpf-evasion-scope`).
+- **No new offensive capability**, no new samples (memory: `ebpf-evasion-scope`).
 - **No new detection idea.** Watchlist + approach remain borrowed (memory: `ebpf-measurement-paper`,
   `thesis-capability-verifier-framing`); the contribution is the coverage measurement + evasion
   taxonomy, not a detector. The parsing fix is explicitly *not* a detection contribution.

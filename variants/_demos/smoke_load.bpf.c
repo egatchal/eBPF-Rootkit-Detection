@@ -1,5 +1,5 @@
-// smoke_load.bpf.c — trivial loadable fixture for the deed-driver smoke boot
-// (Task 3, loadable corpus). NOT a corpus fixture; belongs to the harness.
+// smoke_load.bpf.c — trivial loadable sample for the deed-driver smoke boot
+// (Task 3, loadable corpus). NOT a corpus sample; belongs to the harness.
 //
 // Proves the driver plumbing end to end inside the disposable guest: one
 // tracepoint program (syscalls/sys_enter_openat — the plainest loadable hook),

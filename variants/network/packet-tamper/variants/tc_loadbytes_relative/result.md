@@ -2,7 +2,7 @@
 
 - **Attach type:** tc ingress (clsact, `SEC("tc")`).
 - **Access route:** `bpf_skb_load_bytes_relative` (#68), reads packet bytes at an offset
-  relative to a header start. A sibling of `bpf_skb_load_bytes` (#26) used by the classic fixture.
+  relative to a header start. A sibling of `bpf_skb_load_bytes` (#26) used by the classic sample.
 - **Taxonomy root(s):** R1 (substitution). #68 is one more member of the networking packet-read
   helper family the tracing watchlist never enumerated.
 - **Watched helpers used:** none. #68 is not in watch set `{36 58 109 112 114 117 147 148 191}`,

@@ -10,4 +10,4 @@ the forge, `#58` and the `fmod_ret` route (caught by D3 program-type) are the on
 `deny_payload` (`#58`) and `deny_signal` (deny by borrowing kill `#109`) are both caught;
 `deny_tailcall` survives only by moving the deed to a tail-called payload (still caught on its own).
 
-Measured verdicts per fixture: `../../../results/full-corpus-scan.md` and `../../../results/corpus-index.md`. (Path depth varies; both live under `results/`.)
+Measured verdicts per sample: `../../../results/full-corpus-scan.md` and `../../../results/corpus-index.md`. (Path depth varies; both live under `results/`.)

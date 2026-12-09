@@ -48,7 +48,7 @@ cannot know the real attach point; pair it with the load-time/runtime detectors
 
 A static scan can only inspect the instruction sections present in the object it is given. Two
 benchmark techniques already exploit this, the `tail_call` prog-array split and the cross-object
-distribution fixtures (`map_producer`/`map_consumer`, `relay_a`, `toctou_record`), each `M✗` because
+distribution samples (`map_producer`/`map_consumer`, `relay_a`, `toctou_record`), each `M✗` because
 the whole behavior is never in one scanned object. The general form is broader: eBPF has mechanisms
 to bring instructions into the kernel that are not in any statically analyzed `.o` at scan time.
 Whenever that happens, a helper-ID scan has nothing to key on, by construction, no watchlist change

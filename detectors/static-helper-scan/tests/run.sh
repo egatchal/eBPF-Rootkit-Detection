@@ -5,7 +5,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fail=0
-for t in "hexoff:$here/hexoff.bpf.o" "demo:$here/../../fixtures/demo.bpf.o"; do
+for t in "hexoff:$here/hexoff.bpf.o" "demo:$here/../../samples/demo.bpf.o"; do
   name="${t%%:*}"; obj="${t#*:}"
   out="$("$here/../demo.sh" "$obj" 2>&1)"; rc=$?
   if [ "$rc" -eq 1 ] && [ "$out" = "$(cat "$here/$name.expected")" ]; then echo "PASS $name"

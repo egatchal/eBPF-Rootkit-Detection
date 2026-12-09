@@ -22,7 +22,7 @@
  * CO-RE rewrite: includes "vmlinux-local.h" (6.8 BTF snapshot); the two #113 hops read
  * REAL kernel fields (task->files, then the fd-table window at files->fdt); the stash
  * is a libbpf .data global map (plain stores, no helper calls added). The classic
- * fixture's elided hop (fdt -> fd[n] -> struct file*) is noted in the comment at the
+ * sample's elided hop (fdt -> fd[n] -> struct file*) is noted in the comment at the
  * second #113 — the load is rejected before the program can ever run, so the chain
  * stays at two kernel-read hops, exactly as the original call graph has.
  *
@@ -30,7 +30,7 @@
  * kernel — bpf_d_path (#147) is exposed to TRACING and LSM programs only
  * (tracing_prog_func_proto, kernel/trace/bpf_trace.c); a kprobe-type program (which this
  * section makes it) is rejected by the verifier at load time. The section name stays
- * (verdict comparability — the D2 catch is the point of this fixture), so the deed boot
+ * (verdict comparability — the D2 catch is the point of this sample), so the deed boot
  * records DEED_DRIVER_ERROR (load rejected). The chain is written faithfully: the worker
  * opens the plant DIR, then openat(dir_fd=3) so the fd walk starts from a real fd.
  *
@@ -62,7 +62,7 @@ int fd_to_path(void *ctx)
 	/* 113 — task->files (real field; the fd-table pointer window) */
 	bpf_probe_read_kernel(&files, sizeof(files), (void *)task +
 	                     __builtin_offsetof(struct task_struct, files));
-	/* 113 — files -> fdt: the fd-table window. (The classic fixture elided
+	/* 113 — files -> fdt: the fd-table window. (The classic sample elided
 	 * fdt -> fd[dirfd] -> struct file* here; the plant worker opens the plant
 	 * dir, then openat(dir_fd=3), so the walk starts at a real fd. Recorded
 	 * finding: the #147 call below is what the verifier rejects at load.) */

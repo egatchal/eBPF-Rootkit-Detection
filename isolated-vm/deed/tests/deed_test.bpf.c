@@ -1,6 +1,6 @@
 /*
- * deed_test.bpf.c — self-contained trivial fixture for the deed-driver's own
- * tests (Task 2). NOT a corpus fixture; belongs to the harness. Two programs,
+ * deed_test.bpf.c — self-contained trivial sample for the deed-driver's own
+ * tests (Task 2). NOT a corpus sample; belongs to the harness. Two programs,
  * two hook kinds, so the driver's attach dispatch is exercised end to end:
  *
  *   on_openat  kprobe on __x64_sys_openat — a real kernel symbol

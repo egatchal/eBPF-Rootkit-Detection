@@ -4,10 +4,10 @@
 Run:  python tests/test_verify_static_equal.py        (plain python, exits 1 on failure)
    or: pytest tests/test_verify_static_equal.py        (works too; no pytest dependency assumed)
 
-Covers the TSV schema `<fixture>\tD2=<caught|missed>\tD3=<caught|missed>`:
+Covers the TSV schema `<sample>\tD2=<caught|missed>\tD3=<caught|missed>`:
   - identical tables exit 0
-  - one drifted verdict (read_k116: D3 missed -> caught) exits 1 and names fixture + rule
-  - a fixture missing from one side exits 1 and names it
+  - one drifted verdict (read_k116: D3 missed -> caught) exits 1 and names sample + rule
+  - a sample missing from one side exits 1 and names it
   - malformed input exits 2
 """
 import subprocess
@@ -69,12 +69,12 @@ def main():
     r = run({"new": DRIFTED_TABLE})
     check("drifted_verdict_fails", r.returncode == 1,
          f"(rc={r.returncode})")
-    check("drifted_verdict_names_fixture_and_rule",
+    check("drifted_verdict_names_sample_and_rule",
          "read_k116" in r.stdout and "D3" in r.stdout,
          f"(stdout={r.stdout!r})")
 
     r = run({"new": MISSING_TABLE})
-    check("missing_fixture_is_drift", r.returncode == 1 and "read_k116" in r.stdout,
+    check("missing_sample_is_drift", r.returncode == 1 and "read_k116" in r.stdout,
          f"(rc={r.returncode}, stdout={r.stdout!r})")
 
     r = run({"new": MALFORMED_TABLE})

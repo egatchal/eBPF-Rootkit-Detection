@@ -15,7 +15,7 @@
  *
  * Measurement role: the current detectors (naive, ebpfkit-monitor, static-scan D2) do NOT flag
  * it — correctly, 0 FP. But the proposed Stage-3 **program-type rule** ("flag fmod_ret") WOULD
- * flag it. This fixture is that rule's false-positive probe: it shows the prog-type lever cannot
+ * flag it. This sample is that rule's false-positive probe: it shows the prog-type lever cannot
  * be free, because legitimate fmod_ret fault injection exists.
  *
  * Classic-eBPF style (helper IDs as function pointers); no vmlinux.h.

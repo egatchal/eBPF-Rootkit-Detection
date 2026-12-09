@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ebpfkit-tiers demo — builds the image on first use, scans one eBPF .o at four tiers.
 # Pure static: no kernel, no root, no VM. Runs from Git-Bash, WSL, or Linux.
-#   ./demo.sh                      # default: ../fixtures/demo.bpf.o
+#   ./demo.sh                      # default: ../samples/demo.bpf.o
 #   ./demo.sh <path-to.o>
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -14,7 +14,7 @@ hostpath() {
 }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ctx="$(cd "$here/.." && pwd)"                       # build context = detectors/
-obj="${1:-$here/../fixtures/demo.bpf.o}"
+obj="${1:-$here/../samples/demo.bpf.o}"
 [ -f "$obj" ] || { echo "!! not found: $obj" >&2; exit 1; }
 objdir="$(hostpath "$(dirname "$obj")")"
 

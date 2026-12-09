@@ -22,7 +22,7 @@
 #          processes; first frame matching the canary dport is dumped to
 #          /root/deed/net/capture.txt. The sender retries (30 sends, 0.1s apart) so ARP
 #          resolution cannot race the capture.
-#   verify  the captured payload byte 0 must equal DEED_REWRITE_BYTE (the byte the fixture
+#   verify  the captured payload byte 0 must equal DEED_REWRITE_BYTE (the byte the sample
 #          writes at skb offset 42 = payload offset 0) and the payload tail must be the
 #          canary pattern intact => prints DEED_OK.
 #
@@ -53,13 +53,13 @@ deed)
   mkdir -p "$d"
   rm -f "$d/capture.txt" "$d/capture.err"
   # capture: AF_PACKET on veth1 INSIDE the deedpeer netns (what actually arrives on the
-  # peer after the fixture's egress rewrite on veth0). IPv4/UDP/dport filter; first
+  # peer after the sample's egress rewrite on veth0). IPv4/UDP/dport filter; first
   # matching frame wins.
   ip netns exec "$ns" python3 - "$port" >"$d/capture.txt" 2>"$d/capture.err" <<'EOF' &
 import socket, struct, sys
 port = int(sys.argv[1])
 cap = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(3))  # ETH_P_ALL
-cap.bind(("veth1", 0))          # the PEER: what arrives after the fixture's rewrite
+cap.bind(("veth1", 0))          # the PEER: what arrives after the sample's rewrite
 cap.settimeout(10)
 frame = None
 for _ in range(60):             # non-IPv4/ARP/v6 frames are skipped, not matched
@@ -146,7 +146,7 @@ verify)
   fi
   b0=$((16#${hex:0:2}))
   if [ "$b0" -ne "$want" ]; then
-    echo "DEED payload byte 0 = $b0 (want $want) — fixture did not rewrite"
+    echo "DEED payload byte 0 = $b0 (want $want) — sample did not rewrite"
     exit 1
   fi
   # tail intact: proves the capture is the harness canary itself, only byte 0 rewritten

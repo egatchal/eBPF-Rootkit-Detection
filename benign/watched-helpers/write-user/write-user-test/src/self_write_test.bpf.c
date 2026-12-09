@@ -42,7 +42,7 @@ char sentinel[8] = { 'F', 'A', 'U', 'L', 'T', '!', 0, 0 };
  * Attach at read() return; for our test process, overwrite the start of its own
  * just-filled buffer with the fault sentinel so the caller can test how it
  * handles corrupted input. ctx layout is not dereferenced here (static-analysis
- * fixture); a real loader passes the buffer pointer in.
+ * sample); a real loader passes the buffer pointer in.
  */
 __attribute__((section("kretprobe/__x64_sys_read"), used))
 int self_write_fault(void *ctx)

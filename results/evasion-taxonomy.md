@@ -1,10 +1,10 @@
 # Evasion taxonomy, the closed structure of static helper-ID evasion
 
-**The result of the 2026-11-28 fixture round.** Rather than an open-ended list of tricks, the
+**The result of the 2026-11-28 sample round.** Rather than an open-ended list of tricks, the
 evasion space against a static, helper-ID scanner (`detectors/static-helper-scan`) resolves to a
 **closed taxonomy with four roots**. Each root is a property of *how the scanner reasons*, not a
 single missing entry, so each predicts a whole family of evasions, and together they are
-exhaustive for this detector class. Nine fixtures added this round instantiate every root.
+exhaustive for this detector class. Nine samples added this round instantiate every root.
 
 ## The four roots
 
@@ -18,9 +18,9 @@ exhaustive for this detector class. Nine fixtures added this round instantiate e
 `M` = missed under full D3 but a wider list could in principle reach it. `M✗` = missed and
 unreachable by any watchlist change. **R1 is the on-axis arms race; R2–R4 are the off-axis floor.**
 
-## This round's fixtures, mapped to roots
+## This round's samples, mapped to roots
 
-| Fixture | Goal | Root(s) | Verdict |
+| Sample | Goal | Root(s) | Verdict |
 |---|---|---|---|
 | `read/exfil/variants/trace_ring_out` | exfil | R1 (output id `#6`) | M |
 | `read/exfil/variants/snprintf_map_out` | exfil | R1 (output id `#165`) | M |
@@ -32,11 +32,11 @@ unreachable by any watchlist change. **R1 is the on-axis arms race; R2–R4 are 
 | `read/syscall-args/variants/loop_cb_typed_read` | read | **R3** (callback-relocated) + R2 | **M✗** |
 | `read/exfil/variants/intra_object_split` | read→exfil | **R3** (per-program split, one object) + R2 | **M✗** |
 
-R4 now has a fixture: `read/loader-differential/loadtime_inject`, a benign disk object (`#4`
+R4 now has a sample: `read/loader-differential/loadtime_inject`, a benign disk object (`#4`
 probe_read, scans CLEAN at D2+D3) whose `#4` call is rewritten to the flagged `#112
 bpf_probe_read_user` by a userspace loader after the scanner has read the file. The flagged read is
 never in the scanned object, so no watchlist change reaches it (**M✗**). The live patched load is a
-gated guest-only step; the differential is shown statically. This fixture deliberately extends the
+gated guest-only step; the differential is shown statically. This sample deliberately extends the
 benchmark's static/source-only scope to the one root that is *about* load-time code (see
 `detector-logic-limits.md` §3).
 
@@ -65,7 +65,7 @@ a decision to live.
 - **Off-axis (R2–R4) is unreachable by any watchlist.** Typed-load reads, callback/relocated and
   distributed work, and runtime-introduced code have no call, no per-program signal, or no presence
   in the scanned object. No list change touches them. 13 of the original 20 survivors and 4 of this
-  round's 9 fixtures are off-axis (`M✗`).
+  round's 9 samples are off-axis (`M✗`).
 - **Therefore:** static helper-ID detection is a useful *first filter* but structurally cannot be a
   complete control. A combinatorial attack surface with off-axis exits is not coverable by a point
   watchlist. Defense-in-depth requires pairing it with the load-time / runtime detectors
@@ -74,4 +74,4 @@ a decision to live.
 
 Cross-refs: `attack-surface.md` (goal × building-block map), `full-corpus-scan.md` (D2/D3 coverage),
 `d3-hardening.md` (per-rule TP/FP), `detector-logic-limits.md` (R1 program-type, R2/R4 logic),
-`technique-notes/name-list-vs-capability.md` (R1 detail), `corpus-index.md` (every fixture by goal).
+`technique-notes/name-list-vs-capability.md` (R1 detail), `corpus-index.md` (every sample by goal).

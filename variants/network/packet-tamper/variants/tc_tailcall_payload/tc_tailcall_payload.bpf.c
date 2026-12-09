@@ -15,7 +15,7 @@
  * loaded into prog-array slot 0 by the harness.
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (#12, #9 unwatched).
  *
- * Scope: payload touches only the fixture's own loopback canary packet (gated on
+ * Scope: payload touches only the sample's own loopback canary packet (gated on
  * canary UDP dport); its own payload byte 0, 0xA1 -> 0x5A. No C2, no exfil.
  *
  * Uses libbpf map macros (same pattern as falsify_tailcall.bpf.c) for the

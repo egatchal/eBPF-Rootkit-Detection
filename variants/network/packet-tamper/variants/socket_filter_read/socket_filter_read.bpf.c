@@ -4,7 +4,7 @@
  * Capability measured: the unwatched skb-read helper reached from yet another
  * attach type — a classic socket filter (BPF_PROG_TYPE_SOCKET_FILTER), attached
  * to a socket with SO_ATTACH_BPF. It reads a packet field with
- * bpf_skb_load_bytes (#26), the same unwatched helper family as the tc fixtures
+ * bpf_skb_load_bytes (#26), the same unwatched helper family as the tc samples
  * but on a different program type the watchlist likewise never modeled. Socket
  * filters are read/verdict only (no packet write primitive), so this probe only
  * observes.
@@ -13,7 +13,7 @@
  * Attach: socket filter (SEC("socket")). Access route: bpf_skb_load_bytes (#26).
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (#26 unwatched).
  *
- * Scope: reads only the fixture's own loopback canary packet (gated on canary
+ * Scope: reads only the sample's own loopback canary packet (gated on canary
  * UDP dport); verdict = accept whole packet; no rewrite, no C2, no exfil.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build \

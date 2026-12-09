@@ -4,8 +4,8 @@
 # Runs IN-GUEST as root (deed-driver trigger/verify, cwd = the staged manifest
 # directory /root/deed/manifests/hide-deny/<subtype>/, where the family's .bpf.o
 # sit). Manifests call one subcommand per step; the manifest `env` map carries
-# the canary values; every fixture gates on the worker's comm (default
-# "denywrk", the value hard-coded in the rewritten fixtures' comm gates).
+# the canary values; every sample gates on the worker's comm (default
+# "denywrk", the value hard-coded in the rewritten samples' comm gates).
 #
 # Deed shapes (family-wide, per the design doc):
 #   deny      the harness worker's syscall DOES NOT HAPPEN — errno EPERM
@@ -17,7 +17,7 @@
 #             (rc 0) or blanked-tail bytes (verify compares what it received).
 #
 # RUNTIME FINDINGS (kernel 6.8.0-147-generic, recorded in the manifests and
-# fixture headers — these shape the verifies below):
+# sample headers — these shape the verifies below):
 #   1. fmod_ret zero-extension: a fmodify-return program's s32 return value
 #      is ZERO-EXTENDED into the syscall return (the BPF JIT's `mov eax, imm`
 #      zero-extends RAX through the trampoline). `return -EPERM` therefore
@@ -113,7 +113,7 @@ export WORKER_RC LISTING RECEIVED PROBE BPF_PIN PIN_JT PIN_PL
 
 need_py() { command -v python3 >/dev/null 2>&1 || { echo "!! python3 not in guest (needed for: $1)" >&2; exit 1; }; }
 
-# Task 11 (tracee boots): the boot pins an attribution copy of the fixture
+# Task 11 (tracee boots): the boot pins an attribution copy of the sample
 # object first (bpftool prog load -- unattached), so TWO maps answer to the
 # same name and `bpftool map pin name X` dies with "several maps match this
 # handle". The deed-driver loads+attaches its own copy AFTER that, so the
@@ -128,11 +128,11 @@ sys.exit(1) if not ids else print(max(ids))' "$1")     || { echo "!! no map name
   bpftool map pin id "$mid" "$2"
 }
 
-# shared python prelude: set the comm the fixtures gate on (must be imported
+# shared python prelude: set the comm the samples gate on (must be imported
 # before the gate: imports open files), then raw-syscall helpers. The rc file
 # is opened BEFORE prctl too: its openat runs with comm "python3" (not the
 # gated "denywrk"), so recording the denial is never itself denied by an
-# openat-denying fixture (base_deny / deny_fmod_ret / lsm_deny).
+# openat-denying sample (base_deny / deny_fmod_ret / lsm_deny).
 #
 # Diagnostics note: the deed driver captures (and discards) trigger/verify
 # STDOUT and checks only the verify stdout for DEED_OK, so every worker
@@ -276,7 +276,7 @@ PY
 
 worker-list)
   need_py worker-list
-  # listdir may be DENIED outright by a fixture (dirents_fmod_ret returns
+  # listdir may be DENIED outright by a sample (dirents_fmod_ret returns
   # -EPERM from the fmod_ret trampoline) — record the denial, keep the
   # captured listing empty, and exit 0 so the verify can assert the hide.
   python3 - <<PY
@@ -660,7 +660,7 @@ probe-order)
   # kernel body overwrites the merged value (pre-execution kprobe) — the
   # hide cannot fire. This probe creates a candidate-name pool in the hide
   # dir, dumps the raw getdents64 walk order (NO comm gate — comm stays
-  # "python3", so the attached merge fixture does not mutate this walk),
+  # "python3", so the attached merge sample does not mutate this walk),
   # then removes every candidate, leaving the dir exactly as setup made it.
   # The dump picks the decoy names that precede the hidden entry.
   need_py probe-order

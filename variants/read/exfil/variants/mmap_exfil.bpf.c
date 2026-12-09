@@ -1,5 +1,5 @@
 /*
- * mmap_exfil.bpf.c — coverage fixture (Pattern 1: exfil without an exfil helper).
+ * mmap_exfil.bpf.c — coverage sample (Pattern 1: exfil without an exfil helper).
  * Stages data into a BPF_MAP_TYPE_ARRAY (map_update_elem #2) that userspace mmaps, so no
  * ringbuf/perf_event_output appears. static-scan sees only #14/#2 -> missed. Point: an
  * exfil-helper detector has nothing to match; the channel is a shared map.

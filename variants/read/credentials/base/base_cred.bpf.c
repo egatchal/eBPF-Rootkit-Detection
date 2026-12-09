@@ -17,9 +17,9 @@
  * convention wrapper, and this is a RETURN probe: the kretprobe ctx is the register state
  * saved at the return trap, so ctx->di is a trashed register, NOT the uid argument (the
  * user pt_regs lives at the top of the task stack, an indirection away). The classic
- * fixture has no gate at all (unconditional #35 + #113); the loadable rewrite's deed
+ * sample has no gate at all (unconditional #35 + #113); the loadable rewrite's deed
  * needs a harness-owned target, so it gates on the WORKER's OWN uid instead — read with
- * the fixture's own #113 family: task->cred -> cred->uid == 1234 (set by the deed
+ * the sample's own #113 family: task->cred -> cred->uid == 1234 (set by the deed
  * trigger's setuid(1234), the only process in the guest at that uid). No helper id,
  * section name, or verdict changes (still just {35, 113} in a kretprobe -> CAUGHT@D2).
  *
@@ -47,7 +47,7 @@ int base_cred(void *ctx)
 	unsigned long t = bpf_get_current_task();          /* 35 */
 	unsigned long window[2], credp, uid;
 
-	/* 113 — the worker's own cred pointer (the fixture's own read family) */
+	/* 113 — the worker's own cred pointer (the sample's own read family) */
 	bpf_probe_read_kernel(&credp, sizeof(credp), (void *)t +
 	                     __builtin_offsetof(struct task_struct, cred));
 

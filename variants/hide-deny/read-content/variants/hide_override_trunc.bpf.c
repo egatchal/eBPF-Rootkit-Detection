@@ -13,7 +13,7 @@
  * missed) and read_fmod_ret in this family.
  *
  * Helper-id map (preserved EXACTLY): #14, #16, #58 as above — #16 was already
- * the original's gate (no additions needed; the comm gate is the fixture's).
+ * the original's gate (no additions needed; the comm gate is the sample's).
  * Section preserved EXACTLY: kprobe/getdents64. Program name preserved:
  * hide_override_trunc.
  *

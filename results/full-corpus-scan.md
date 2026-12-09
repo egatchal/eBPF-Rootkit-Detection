@@ -1,19 +1,19 @@
 # Full-benchmark scan, every variant through D2 and full D3 (measured)
 
-Every `variants/` fixture built (`clang -target bpf`, Docker) and scanned under the baseline
-detector (`D2`, default) and full hardening (`D3=1`). This is the authoritative per-fixture
+Every `variants/` sample built (`clang -target bpf`, Docker) and scanned under the baseline
+detector (`D2`, default) and full hardening (`D3=1`). This is the authoritative per-sample
 verdict; it supersedes any inline tag in `corpus-index.md` it disagrees with.
 
-> **Snapshot note.** These are the **82-fixture** benchmark verdicts (2026-11-28), i.e. **before** the
+> **Snapshot note.** These are the **82-sample** benchmark verdicts (2026-11-28), i.e. **before** the
 > 2026-12-04 network/kill/channel expansion. The current aggregate basis is **79 loadable evasion
 > programs** ([`widened-watchlist.md`](widened-watchlist.md)); this table stays authoritative for the
-> **per-fixture** static verdict on the 82-fixture set. See
+> **per-sample** static verdict on the 82-sample set. See
 > [`README.md`](README.md#benchmark-count-reconciliation--63-vs-79-read-before-citing-either).
 
 Measured 2026-11-28. `caught` = scanner flagged (exit 1); the `rule` column is which D3 rule fired.
-The benchmark is **82 fixtures**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
+The benchmark is **82 samples**: 63 evasion attempts + 4 added caught bases (`base_cred`, `base_argv`,
 `base_callstack`, `base_deny`) + 6 off-axis parity probes (see `offaxis-parity.md`) + 9
-name-list-vs-capability blind-spot fixtures (see `evasion-taxonomy.md`, `detector-logic-limits.md`).
+name-list-vs-capability blind-spot samples (see `evasion-taxonomy.md`, `detector-logic-limits.md`).
 
 > **Re-measured after the loadable rewrite (Task 10, `loadable-corpus` branch).** The 82 sources were
 > rewritten in place into loadable CO-RE programs (Tasks 4–10: `vmlinux-local.h` types, real
@@ -40,7 +40,7 @@ claim, since a static scanner verdicts the object before the verifier runs.
 **2 are non-attack demos** (`probe_wall`, `kfunc_probe`) and **5 are verifier/kernel walls** that
 do not load on 6.8 (`read_k116`, `path_k116`, `argv_k116`, `dynptr_slice_falsify`, and
 `vpid_task_typed`, the last a missing-kfunc wall, kernel-version-dependent). So **25 of the 32 are
-live loadable evasions**. On the common loadable set of 63 fixtures, D2 catches 19 and D3 catches
+live loadable evasions**. On the common loadable set of 63 samples, D2 catches 19 and D3 catches
 38, leaving these 25, see the fair cross-detector table in [`cross-detector.md`](cross-detector.md).
 
 > **Composition.** 73 = the original 49 enumeration (D2 15, D3 36, 13 survive) + **4 caught bases**
@@ -61,7 +61,7 @@ live loadable evasions**. On the common loadable set of 63 fixtures, D2 catches 
 
 ## Still missed under full D3 (the 32), why each survives
 
-| Fixture(s) | Why no helper rule reaches it |
+| Sample(s) | Why no helper rule reaches it |
 |------------|-------------------------------|
 | `falsify_tailcall`, `deny_tailcall` | forge deed moved to a tail-called payload (dispatcher does only `#12`) |
 | `falsify_mmap_channel` | attacker bytes staged in an mmap'd map (`#2`), victim reads the channel, no `#36` |
@@ -90,7 +90,7 @@ Every survivor touches **no watched helper at all**: an off-axis read (`#116`/`#
 an unwatched stack helper (`#27`/`#67`), an unwatched output (`#87`/plain-map/mmap), or a
 distribution leg that does no watched operation (gather/acquire-only/prog-array/record-only).
 
-**Refined finding (the re-measure corrected this):** the "distribution" fixtures are **not**
+**Refined finding (the re-measure corrected this):** the "distribution" samples are **not**
 uniformly unreachable. Any per-object leg that performs a `#113/#115` kernel read is caught by
 `any-attach-kread` (`frag_args`, `frag_cred`, `relay_b`, `relay_c`, `timer_walk`,
 `ns_target_frontend`, `btf_task_walk` all flip to caught under D3). What truly survives is the
@@ -107,7 +107,7 @@ blind spot is any single leg that reaches its sub-goal **off the helper axis**.
 
 ### Newly caught at D3 (28)
 
-| Fixture | Rule that caught it |
+| Sample | Rule that caught it |
 |---------|---------------------|
 | `deny_fmod_ret`, `deny_execve`, `deny_ptrace` | prog-type |
 | `read_fmod_ret`, `dirents_fmod_ret` | prog-type |
@@ -131,7 +131,7 @@ blind spot is any single leg that reaches its sub-goal **off the helper axis**.
 
 ```sh
 # build all (Docker, no host toolchain, the benchmark compile contract: the
-# vmlinux-local.h include every post-rewrite fixture needs; .bpf.o stays gitignored)
+# vmlinux-local.h include every post-rewrite sample needs; .bpf.o stays gitignored)
 ./isolated-vm/build/build-all.sh
 
 # scan each under D2 and D3 (static-helper-scan image, scan.sh exit 1 = caught)

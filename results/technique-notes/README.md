@@ -1,12 +1,12 @@
 # technique-notes/, per-technique analyses (preserved from the pre-reorg layout)
 
-Before the benchmark was reorganized by goal (`variants/<baseline>/<subtype>/`), fixtures lived in
+Before the benchmark was reorganized by goal (`variants/<baseline>/<subtype>/`), samples lived in
 **technique** directories, each a chain family with its own analysis of *how* the evasion works.
-Those analyses are preserved here; only the `.bpf.c` fixtures moved into the goal tree.
+Those analyses are preserved here; only the `.bpf.c` samples moved into the goal tree.
 
 The benchmark is two-dimensional: **goal** (what it achieves) × **technique** (how). The `variants/`
 folders capture goal; these notes capture technique. Use `../corpus-index.md` to cross-reference a
-fixture's goal-home with its technique note.
+sample's goal-home with its technique note.
 
 | Note | Original dir | What it covers |
 |------|--------------|----------------|
@@ -19,7 +19,7 @@ fixture's goal-home with its technique note.
 | `hide-from-read-*.md` | `hide-from-read/` | hiding content from read |
 | `falsify-*.md` | `falsify-file-read/` | the `#36` write wall + kfunc/seq evasions |
 | `kfunc-blindspot.md` | `kfunc-blindspot/` | kfuncs are invisible to the helper-ID scan |
-| `name-list-vs-capability.md` | *(2026-11-28 additions)* | 4 fixtures: id/name watchlists are point defenses, not capabilities |
+| `name-list-vs-capability.md` | *(2026-11-28 additions)* | 4 samples: id/name watchlists are point defenses, not capabilities |
 
 Verdicts in these notes predate the full-benchmark re-measure; where a verdict differs, the
 authority is `../full-corpus-scan.md`.

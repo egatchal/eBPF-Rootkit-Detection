@@ -10,7 +10,7 @@
 // on parse and never reports the #36 sitting right next to it.
 //
 // Helper-id map (preserved EXACTLY): #36 bpf_probe_write_user (WATCHED — this
-// object is CAUGHT at D2 and D3; that is the fixture's point).
+// object is CAUGHT at D2 and D3; that is the sample's point).
 // kfuncs (names preserved EXACTLY): bpf_rcu_read_lock, bpf_rcu_read_unlock.
 // Section preserved EXACTLY: kprobe/do_nanosleep.
 //

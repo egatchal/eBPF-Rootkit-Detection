@@ -14,7 +14,7 @@
  *     guest. bpf_tcp_send_ack is exposed only through the socket-layer proto
  *     getters (BPF_PROG_TYPE_SK_* / cg_sock ops), never through
  *     bpf_tracing_func_proto or bpf_base_func_proto, so a TRACING (tracepoint)
- *     program calling it fails verification at load. The classic fixture only ever
+ *     program calling it fails verification at load. The classic sample only ever
  *     compiled, never loaded. The deed manifest is kept and records the load
  *     failure; per the brief this is a recorded finding, NOT forced into a name
  *     change: the D2/D3 rows for this object stay missed/missed either way.

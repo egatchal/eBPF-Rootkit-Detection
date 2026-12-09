@@ -10,7 +10,7 @@
  * Identity via accessors, read via dynptr kfuncs, exfil via ringbuf — seven hops, no #113,
  * and nothing on the watched set (static-scan models no exfil helpers... except the D3
  * KFUNC rule: the name bpf_dynptr_from_mem IS on its dangerous-kfunc list — hence this
- * fixture's D3=caught row). No #113 anywhere: the read leg is a dynptr, not a probe.
+ * sample's D3=caught row). No #113 anywhere: the read leg is a dynptr, not a probe.
  *
  * Helper-id map (preserved EXACTLY — raw function-pointer declarations, the classic form;
  * wrappers in bpf/bpf_helpers.h emit the same immediates but are NOT usable here, see the
@@ -36,7 +36,7 @@
  * Section preserved EXACTLY: tracepoint/syscalls/sys_enter_openat. Program name preserved:
  * read_accessor_dynptr_ring.
  *
- * Kfunc/header note (why this fixture has NO <bpf/bpf_helpers.h>): the dynptr ops exist
+ * Kfunc/header note (why this sample has NO <bpf/bpf_helpers.h>): the dynptr ops exist
  * in the newer bpf_helper_defs.h as HELPER declarations (#197 bpf_dynptr_from_mem, #201
  * bpf_dynptr_read) — including that header here makes every extern redefinition of the
  * same names a compile error, and calling them THROUGH it would swap the kfunc calls for

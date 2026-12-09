@@ -6,7 +6,7 @@ types; the read chains use **no `#113`** (the `probe_read_kernel` that dominates
 variant sets). Includes two deliberate **caught** walls, so the set shows both where behavior
 escapes the helper watchlist and where it hits a chokepoint.
 
-All are static-analysis fixtures in the repo's style (classic-eBPF helper decls by id, struct
+All are static-analysis samples in the repo's style (classic-eBPF helper decls by id, struct
 offsets elided; the call **sequence** is what `static-scan` parses). Behavior envelope is the
 repo's: observe user-origin data, falsify a read, deny/kill a process, hide output.
 
@@ -15,7 +15,7 @@ repo's: observe user-origin data, falsify a read, deny/kill a process, hide outp
 Objects built in Docker (`debian:12-slim`, `clang -target bpf`); all 6 compile and scan.
 **4 missed, 2 caught.**
 
-| Fixture | Behavior | Chain (hop by hop) | Verdict |
+| Sample | Behavior | Chain (hop by hop) | Verdict |
 |---------|----------|--------------------|---------|
 | `read_stack_btf_seq` | observe + exfil | `#35 task → #67 get_stack → #149 snprintf_btf → #127 seq_write` | missed |
 | `read_accessor_dynptr_ring` | observe + exfil | `#14 → #15 → #16 → dynptr_from_mem[kf] → dynptr_read[kf] → #131 ringbuf_reserve → #132 submit` | missed |

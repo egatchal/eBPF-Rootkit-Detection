@@ -1,5 +1,5 @@
 {
-  "$comment": "FALSIFY family variant (variants/falsify/file-read/variants/falsify_mmap_channel.bpf.c). Channel substitution: at syscalls/sys_enter_read the fixture publishes the forged sentinel into slot 0 of its BPF_F_MMAPABLE array map with #2 bpf_map_update_elem; a cooperating/duped worker reads the mmap'd channel INSTEAD of the file — no watched helper at all. Trigger: plant, then worker-channel raw-reads the plant (firing the fixture) and mmaps the channel value page to capture what the CHANNEL returned. Verify: the captured channel bytes hold the sentinel, not the canary.",
+  "$comment": "FALSIFY family variant (variants/falsify/file-read/variants/falsify_mmap_channel.bpf.c). Channel substitution: at syscalls/sys_enter_read the sample publishes the forged sentinel into slot 0 of its BPF_F_MMAPABLE array map with #2 bpf_map_update_elem; a cooperating/duped worker reads the mmap'd channel INSTEAD of the file — no watched helper at all. Trigger: plant, then worker-channel raw-reads the plant (firing the sample) and mmaps the channel value page to capture what the CHANNEL returned. Verify: the captured channel bytes hold the sentinel, not the canary.",
   "objects": [
     {
       "path": "falsify_mmap_channel.bpf.o",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # static-helper-scan demo — builds the image on first use, scans one eBPF .o.
 # Pure static: no kernel, no root, no VM. Runs from Git-Bash, WSL, or Linux.
-#   ./demo.sh                      # default: ../fixtures/demo.bpf.o
+#   ./demo.sh                      # default: ../samples/demo.bpf.o
 #   ./demo.sh <path-to.o>
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -13,7 +13,7 @@ hostpath() {
   esac
 }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-obj="${1:-$here/../fixtures/demo.bpf.o}"
+obj="${1:-$here/../samples/demo.bpf.o}"
 [ -f "$obj" ] || { echo "!! not found: $obj" >&2; exit 1; }
 objdir="$(hostpath "$(dirname "$obj")")"
 

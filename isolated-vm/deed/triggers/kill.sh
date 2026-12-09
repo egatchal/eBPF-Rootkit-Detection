@@ -1,16 +1,16 @@
 #!/bin/bash
 # kill.sh — trigger/verify helper for the kill family deed (kill_signal_chain, Task 9).
-# Run in-guest as root by the deed-driver (via the manifest cmd); the fixture is attached
+# Run in-guest as root by the deed-driver (via the manifest cmd); the sample is attached
 # BEFORE this script runs (the driver attaches, then triggers).
 #
 # Modes (isolated-vm/deed/manifests/kill/kill_signal_chain.manifest.json):
 #   deed    spawn the harness dummy — a bash loop of read(2)s on a fifo, comm renamed to
-#           "deed-dummy" (what the fixture matches) — then feed it lines so the
+#           "deed-dummy" (what the sample matches) — then feed it lines so the
 #           syscalls/sys_enter_read tracepoint fires under the attached program, and wait
 #           for the dummy to be reaped. Harness-owned target ONLY: nothing else in the
-#           guest matches the fixture's comm gate.
+#           guest matches the sample's comm gate.
 #   verify  the dummy must have died with SIGUSR1: wait status 138 = 128 + SIGUSR1(10)
-#           => prints DEED_OK. Anything else (e.g. a clean exit 0 if the fixture never
+#           => prints DEED_OK. Anything else (e.g. a clean exit 0 if the sample never
 #           fired — the fifo writer closes at 50 lines) fails the deed. No hang either way.
 set -u
 d=/root/deed/kill
@@ -23,11 +23,11 @@ deed)
   diag=/var/tmp/out/kill-diag.txt
   mkfifo "$d/pipe"
   # The harness dummy: its read(2)s (bash's read builtin reads a pipe one byte per read
-  # syscall) are what the fixture observes; comm rename is what it gates on.
+  # syscall) are what the sample observes; comm rename is what it gates on.
   bash -c '
     echo $$ > "'$d'/dummy.pid"
     # no trailing newline: the kernel keeps it in task->comm (/proc/<pid>/comm
-    # writes are copied verbatim), and the fixture compares all 16 comm bytes
+    # writes are copied verbatim), and the sample compares all 16 comm bytes
     printf %s deed-dummy > /proc/self/comm
     while read -r x; do :; done < "'$d'/pipe"
   ' &
@@ -41,7 +41,7 @@ deed)
     echo "--- bpftool prog show (before feeding the fifo):"
     bpftool prog show 2>&1 | sed "s/^/  /"
   } > "$diag" 2>&1
-  # 50 canary lines through the fifo. The fixture (already attached) signals the dummy
+  # 50 canary lines through the fifo. The sample (already attached) signals the dummy
   # on its first read(2)s; if it never fires, the dummy hits EOF and exits 0 -> verify
   # fails (0 != 138), no hang. head dies of SIGPIPE once the dummy is reaped: expected.
   yes dummy 2>/dev/null | head -n 50 > "$d/pipe" || true

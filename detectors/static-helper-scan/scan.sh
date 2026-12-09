@@ -31,7 +31,7 @@ grep '\*UND\*' "$tmp/sym" | awk '{print $NF}' > "$tmp/und" || :
 d3pt="${D3_PROGTYPE:-0}"; d3out="${D3_OUTPUT:-0}"; d3kr="${D3_KREAD:-0}"; d3kf="${D3_KFUNC:-0}"
 if [ "${D3:-0}" = 1 ]; then d3pt=1; d3out=1; d3kr=1; d3kf=1; fi
 # D4_NET — OPT-IN: flag datapath packet read/write helpers (skb/xdp). Measures the
-# true-positive gain on network-tamper fixtures and the false-positive cost on benign
+# true-positive gain on network-tamper samples and the false-positive cost on benign
 # tc/XDP tools when the watchlist is widened onto the network axis.
 d4net="${D4_NET:-0}"
 

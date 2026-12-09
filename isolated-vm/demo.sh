@@ -61,7 +61,7 @@ deed_smoke() {
     echo ">> isolated-vm image stale (no /opt/deed/manifests/smoke.manifest.json): rebuilding..." >&2
     docker build -t isolated-vm "$(hostpath "$here")"
   fi
-  # Fixture object: built in Docker (never on the host); *.o is gitignored.
+  # Sample object: built in Docker (never on the host); *.o is gitignored.
   if [ ! -f "$obj" ]; then
     echo ">> building $(basename "$obj") in Docker (clang -target bpf)..." >&2
     d="$(cd "$(dirname "$src")" && pwd -W 2>/dev/null || pwd)"

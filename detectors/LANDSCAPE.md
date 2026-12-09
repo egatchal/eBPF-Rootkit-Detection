@@ -73,7 +73,7 @@ external) rather than asserted by one:
 **How it works, simply:** read the compiled `.bpf.o`, find every `call` instruction, read the
 helper ID from the instruction's immediate, flag the program if any ID is on the watchlist.
 Pure pattern matching, no reasoning about what the program *does*. This is the approach the
-`variants/` fixtures are built to evade.
+`variants/` samples are built to evade.
 
 > `static-scan` and `ebpfkit-monitor` are the **same detection axis**. "Both miss it" means
 > "the helper-ID approach misses it, confirmed by two implementations, one of them ours", not
@@ -119,15 +119,15 @@ operations as a statistic, not to detect a given file as malicious.)
   **D3-lever probes** (`benign/D3-PROBES.md`) make the false-positive cost of the Stage-3 rules
   measurable.
 - **Stage 2 (later):** load-time (`bpftool` cross-check) and behavioral (Tracee), measurable
-  only on the subset of fixtures that actually **load/run**. The `variants/` fixtures are
-  source-only with offsets elided (the one deliberate exception is `read/loader-differential`, the R4 load-time-introduction fixture), so for them these columns are `⊘ cannot-inspect` by
+  only on the subset of samples that actually **load/run**. The `variants/` samples are
+  source-only with offsets elided (the one deliberate exception is `read/loader-differential`, the R4 load-time-introduction sample), so for them these columns are `⊘ cannot-inspect` by
   construction, itself a finding (static-source programs are invisible to load-time/behavioral
   tools). The 5 benign cases *were* loaded+run and already have real data here.
 - **Stage 3 (optional):** signature (YARA, with public rules marked as imported) and, if desired,
   a different-axis static source analyzer (Semgrep on the `.bpf.c`). Memory forensics stays
   documented-but-excluded unless a memory-image pipeline is in scope.
 
-The gating constraint throughout: real load-time/behavioral verdicts on the malicious fixtures
+The gating constraint throughout: real load-time/behavioral verdicts on the malicious samples
 need the **gated live-load path** (`isolated-vm/`) and un-elided offsets, which crosses the
 project's static/source-only guardrail. So Stage 1 is the in-scope core; later stages are
 scoped additions, not prerequisites.

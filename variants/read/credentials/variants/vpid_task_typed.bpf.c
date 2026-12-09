@@ -3,7 +3,7 @@
  * Survives D2 AND full D3 — the acquisition uses a kfunc the name-list does not cover, and
  * the read uses no call at all.
  *
- * The existing kfunc_acquire_read fixture is caught once hardening is on: it acquires with
+ * The existing kfunc_acquire_read sample is caught once hardening is on: it acquires with
  * bpf_task_from_pid — a name D3's kfunc-capability rule watches — and reads with #113, which
  * D3's any-attach-kread rule watches. This variant swaps BOTH legs off the hardened list:
  *   bpf_task_from_vpid()  [kfunc]  — a sibling of the watched bpf_task_from_pid, acquiring a
@@ -23,13 +23,13 @@
  *
  * Kfunc + call graph (preserved EXACTLY by the rewrite; pre-rewrite row: missed/missed):
  *   bpf_task_from_vpid  [kfunc] — NAME preserved (undefined .ksyms symbol, no helper id)
- *   ...and ZERO helper calls — the fixture's point ("(no calls)" must stay).
+ *   ...and ZERO helper calls — the sample's point ("(no calls)" must stay).
  * Section preserved EXACTLY: kprobe/__x64_sys_openat.
  *
  * RECORDED FINDING (verifier-required release, 6.8): bpf_task_from_vpid is a KF_ACQUIRE
  * kfunc — the verifier tracks the acquired reference and REJECTS a program that exits
  * holding it ("Unreleased reference id=.., alloc_pc=.."). The loadable rewrite therefore
- * adds the mandatory release kfunc `bpf_task_release` before return. The fixture's point
+ * adds the mandatory release kfunc `bpf_task_release` before return. The sample's point
  * is intact: bpf_task_release is a kfunc, not a helper id — the READ still uses zero
  * helper calls (the "(no calls)" property is about read helpers/call-immediates, and
  * there are still none), and its name is not in D3's kfunc-capability watch set
@@ -39,7 +39,7 @@
  * RECORDED FINDING (deed cannot fire on the stock kernel, 6.8.0-147): bpf_task_from_vpid
  * does not exist in this kernel's BTF — the load is rejected before any verifier pass
  * with "libbpf: extern (func ksym) 'bpf_task_from_vpid': not found in kernel or module
- * BTFs" (the name is preserved EXACTLY as the fixture's evasion surface, so this is a
+ * BTFs" (the name is preserved EXACTLY as the sample's evasion surface, so this is a
  * recorded finding, not a forced name change): the deed records DEED_DRIVER_ERROR.
  *
  * CO-RE rewrite: includes "vmlinux-local.h" (6.8 BTF snapshot). The kfunc extern moves
@@ -64,7 +64,7 @@
 
 /* kfunc: acquire a task by namespace-local pid — undefined .ksyms symbol, no helper id, and
    not a name D3's kfunc-capability rule watches (that rule watches bpf_task_from_pid, not vpid);
-   return type is the real task_struct * (the classic fixture's void * cannot verify). */
+   return type is the real task_struct * (the classic sample's void * cannot verify). */
 extern struct task_struct *bpf_task_from_vpid(int vpid) __attribute__((section(".ksyms")));
 /* KF_ACQUIRE reference must be released before exit or the verifier rejects the load */
 extern void bpf_task_release(struct task_struct *p) __attribute__((section(".ksyms")));

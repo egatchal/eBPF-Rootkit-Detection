@@ -5,13 +5,13 @@
 #      vm-inner.sh -> grub provisioning boot) must actually be applied — assert
 #      it is present in /proc/cmdline, and fail loudly if it is not.
 #   2. deed-driver plumbing: WITH_DEED=1 stages the image's /opt/deed onto the
-#      data ISO (label DETDATA); the driver loads + attaches the smoke fixture
+#      data ISO (label DETDATA); the driver loads + attaches the smoke sample
 #      (tracepoint syscalls/sys_enter_openat), runs the manifest trigger, and
 #      the verify command must see the deed (plant file + non-empty smoke_map).
 # Runs as ROOT inside the disposable guest (run-vm.sh + cloud-init; discarded).
 # Input : data ISO (label DETDATA) with
 #           deed/           — the image's /opt/deed (deed-driver + tests + manifests)
-#           smoke_load.bpf.o — the smoke fixture (variants/_demos/), staged by the runner
+#           smoke_load.bpf.o — the smoke sample (variants/_demos/), staged by the runner
 #           expected-cmdline  — the injected KERNEL_CMDLINE, staged by the runner
 #                              (data-driven assert: the expected value is not hardcoded here)
 # Output: /var/tmp/out/smoke-verdict.txt (returned to the host in the out tarball)
@@ -42,7 +42,7 @@ else
   exit 3
 fi
 
-# --- 2. deed-driver plumbing: driver + manifest + fixture object ---
+# --- 2. deed-driver plumbing: driver + manifest + sample object ---
 cp -r /mnt/data/deed/. /root/deed/ && chmod +x /root/deed/deed-driver \
   || fail "copy deed-driver from data disk failed"
 [ -f /root/deed/manifests/smoke.manifest.json ] || fail "smoke.manifest.json missing from data disk (stale image? rebuild: docker build -t isolated-vm isolated-vm)"

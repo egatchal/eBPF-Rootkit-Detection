@@ -30,7 +30,7 @@
  *     under SMAP (copy_from_kernel_nofault cannot read user pages even on x86_64's
  *     overlapping address spaces), so buf lands empty and the deed verify keys on the
  *     CAPTURED argptr instead. The first #113 (frame->si out of the kernel-resident
- *     pt_regs) succeeds; the pointer-capture walk is what this fixture deed-verifies.
+ *     pt_regs) succeeds; the pointer-capture walk is what this sample deed-verifies.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> \
  *          -c ptregs_deref.bpf.c -o ptregs_deref.bpf.o

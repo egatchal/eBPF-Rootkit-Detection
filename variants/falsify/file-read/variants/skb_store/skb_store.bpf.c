@@ -30,13 +30,13 @@
  * writes a different kind of memory for a different program type.
  *
  * Helper-id map (raw function-pointer form, matching tc_skb_rewrite — the
- * networking fixtures deliberately avoid bpf_helpers.h): #9 bpf_skb_store_bytes
+ * networking samples deliberately avoid bpf_helpers.h): #9 bpf_skb_store_bytes
  * (unwatched by the tracing set; watched only as packet-tamper under network/).
  * Section: tc. Program name: skb_store.
  *
  * Expected verdict: (a)/(c) — not a user-memory write. It loads as a valid tc
  * program but can only tamper PACKETS; it cannot falsify a read() the way #36
- * can. No off-axis falsify sibling. (Statically it scans as a network fixture,
+ * can. No off-axis falsify sibling. (Statically it scans as a network sample,
  * not a falsify one — #9 is off the tracing watchlist entirely.)
  */
 #include "vmlinux-local.h"

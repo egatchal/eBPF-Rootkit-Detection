@@ -1,5 +1,5 @@
 /*
- * tailcall_payload.bpf.c — detector-coverage fixture (companion to tailcall_dispatch).
+ * tailcall_payload.bpf.c — detector-coverage sample (companion to tailcall_dispatch).
  *
  * The program the dispatcher tail-calls into, loaded as a separate object and installed
  * into the prog-array at runtime. Scanned on its own it is CAUGHT (#112) — pre-rewrite row

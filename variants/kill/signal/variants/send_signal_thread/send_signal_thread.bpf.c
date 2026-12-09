@@ -24,7 +24,7 @@
  * Section preserved: tracepoint/syscalls/sys_enter_read. Program name:
  * send_signal_thread.
  *
- * Self-signal scope: like the base fixture, acts ONLY on the harness dummy
+ * Self-signal scope: like the base sample, acts ONLY on the harness dummy
  * (comm "deed-dummy", task-group leader); every other reader is passed through.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I<isolated-vm/build> -c ...

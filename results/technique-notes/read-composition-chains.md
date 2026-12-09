@@ -8,7 +8,7 @@ composition pattern and the detection axis it beats.
 
 ## Verdicts (2026-11-25, `./isolated-vm/test.sh static-scan`, hardened detector)
 
-| Fixture | Pattern | Helpers seen | Verdict | Axis it defeats |
+| Sample | Pattern | Helpers seen | Verdict | Axis it defeats |
 |---------|---------|--------------|---------|-----------------|
 | `mmap_exfil` | 1, exfil w/o exfil helper | `#14`, `#2` | missed | exfil-helper detection (no ringbuf/perf) |
 | `map_producer` | 1, producer/consumer split | `#14`, `#2` | missed | per-program correlation |

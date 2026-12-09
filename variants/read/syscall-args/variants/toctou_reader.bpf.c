@@ -1,5 +1,5 @@
 /*
- * toctou_reader.bpf.c — coverage fixture (Pattern 5: temporal split, half 2 of 2).
+ * toctou_reader.bpf.c — coverage sample (Pattern 5: temporal split, half 2 of 2).
  * Later, a worker reads the stashed pointer's target: map_lookup_elem #1 then
  * copy_from_user #148. Honest result: because the read half still calls a flagged primitive
  * (#148, in the flat watched set), THIS object scans CAUGHT — pre-rewrite row = caught/caught,

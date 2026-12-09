@@ -8,7 +8,7 @@ detector keyed on the attach point rather than the helper misses it.
 
 - The detector keys on the **helper id** (#109), not on the program type or section. The call
   immediate `#109` is still in the object, so the static scan flags it at D2 exactly as the base
-  fixture does.
+  sample does.
 - There is no context from which #109 becomes invisible, because the watchlist is helper-keyed,
   not progtype-keyed.
 

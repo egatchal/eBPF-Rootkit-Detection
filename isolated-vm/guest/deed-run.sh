@@ -7,7 +7,7 @@
 #   deed/            — the image's /opt/deed (WITH_DEED=1 staging: deed-driver binary)
 #   deed-extra/      — the REPO overlay, so manifests/triggers land without an image
 #                      rebuild whenever a family task adds them:
-#     deed-extra/manifests/<family>/<fixture>.manifest.json + <fixture>.bpf.o
+#     deed-extra/manifests/<family>/<sample>.manifest.json + <sample>.bpf.o
 #                      (objects staged BESIDE their manifest — the driver chdirs to the
 #                       manifest's own directory and resolves object paths there)
 #     deed-extra/triggers/*.sh — family trigger scripts (referenced from manifest

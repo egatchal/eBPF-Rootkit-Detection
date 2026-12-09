@@ -99,7 +99,7 @@ Default object is the benign `benign/watched-helpers/write-user/write-user-test`
   the stock kernel at rest, subtracted). Fails loudly if Tracee is unarmed or crashes.
 - **`--deed-smoke` (deed-driver + kernel-config axis):** boots the guest with `KERNEL_CMDLINE`
   provisioned into the bootloader, the *kernel-config axis*: where a technique needs more than the
-  stock boot, the harness changes the guest, never the fixture, asserts the staged cmdline is
+  stock boot, the harness changes the guest, never the sample, asserts the staged cmdline is
   present in `/proc/cmdline`, then runs the deed-driver on the trivial `deed/manifests/smoke.manifest.json`
   (a loadable tracepoint probe). Success ends `AXIS_CMDLINE: present`, `DEED_VERIFIED: yes`,
   `DEED_SMOKE_OK`; the verdict file is `.cache/deed-smoke-out/out/smoke-verdict.txt`. `KERNEL_CMDLINE`
@@ -319,36 +319,36 @@ sample candidates).
 ## Runtime detector matrix: `runtime-matrix.sh` (loadable benchmark, Tasks 4–11)
 
 Runs the three **runtime** detectors (`--bpftool` two-axis, `--tracee` behavioral, `--loadtime`
-helper-ID monitor) over the **loadable 82-fixture evasion benchmark** (`variants/`, Tasks 4–10), with
+helper-ID monitor) over the **loadable 82-sample evasion benchmark** (`variants/`, Tasks 4–10), with
 every verdict row backed by a real boot: a **deed boot** (the manifest's trigger + verify through
 `deed/deed-driver`, staged the same way as `deed/run-deed.sh`) plus the detector boot. Recorded in
 [`../results/runtime-corpus.md`](../results/runtime-corpus.md).
 
 ```sh
-./isolated-vm/runtime-matrix.sh                      # all 82 fixtures, all detectors (hours of boots)
-./isolated-vm/runtime-matrix.sh --pilot             # one fixture per family first (the recommended gate)
+./isolated-vm/runtime-matrix.sh                      # all 82 samples, all detectors (hours of boots)
+./isolated-vm/runtime-matrix.sh --pilot             # one sample per family first (the recommended gate)
 ./isolated-vm/runtime-matrix.sh --detector tracee   # one detector stream (bpftool | loadtime | tracee | deed;
                                                      #   default all, in order: deed -> bpftool -> loadtime -> tracee)
-./isolated-vm/runtime-matrix.sh --family read-exfil            # fixtures of one manifest family
-./isolated-vm/runtime-matrix.sh --fixture read_g4             # one-off pilot run
-./isolated-vm/runtime-matrix.sh --fixture lsm_deny --kernel-cmdline 'lsm=apparmor,integrity,bpf'
-./isolated-vm/runtime-matrix.sh --fixture read_g4 --force     # re-run a fixture that already has rows
+./isolated-vm/runtime-matrix.sh --family read-exfil            # samples of one manifest family
+./isolated-vm/runtime-matrix.sh --sample read_g4             # one-off pilot run
+./isolated-vm/runtime-matrix.sh --sample lsm_deny --kernel-cmdline 'lsm=apparmor,integrity,bpf'
+./isolated-vm/runtime-matrix.sh --sample read_g4 --force     # re-run a sample that already has rows
 ./isolated-vm/runtime-matrix.sh --plan             # dry run: print the scope, deed manifests and tracee units
 ./isolated-vm/runtime-matrix.sh --generate         # merge the partial TSVs -> results/runtime-corpus.{tsv,md}
 ```
 
-- **Verdict record** per fixture and detector: `fixture <TAB> detector <TAB> caught|missed|error <TAB> detail`.
+- **Verdict record** per sample and detector: `sample <TAB> detector <TAB> caught|missed|error <TAB> detail`.
   `error` is a **recorded wall**: a kernel/verifier wall (the deed manifest exists, the driver
   records the kernel's rejection verbatim, and the detector load fails the same way), a finding,
   never a silent skip. The driver hosts every attach type in the benchmark (`perf_event` via a
   driver-owned cpu-clock carrier event, `bpf_iter` via link pin, the `driver-iter-perf-attach`
   follow-up), so the former attach-gap class no longer occurs in this run
-  (`../results/runtime-corpus.md` splits the classes per fixture).
+  (`../results/runtime-corpus.md` splits the classes per sample).
 - **Resume:** partials append to `isolated-vm/.cache/runtime-matrix/{bpftool,loadtime,tracee}.tsv`
-  (+ `deed-status.tsv`); a fixture with a row is skipped on re-invocation, so an interrupted run just
+  (+ `deed-status.tsv`); a sample with a row is skipped on re-invocation, so an interrupted run just
   re-invokes the same command. `--force` re-runs; `--generate` merges (last row wins).
-- **Batching:** bpftool/loadtime boot once per fixture object; tracee boots once per
-  fixture-or-family manifest (its baseline is per-run, so it never batches legs, the manifest's
+- **Batching:** bpftool/loadtime boot once per sample object; tracee boots once per
+  sample-or-family manifest (its baseline is per-run, so it never batches legs, the manifest's
   trigger + verify run *inside* the capture window via the extended `guest/detect-tracee.sh`);
   the deed stream batches <=6 manifests per boot, keeps `netsetup` ahead of `tc_skb_rewrite`, and
   gives `lsm_deny` a solo boot under its recorded kernel-config axis.
@@ -360,14 +360,14 @@ every verdict row backed by a real boot: a **deed boot** (the manifest's trigger
 ## Deed harness: `deed/deed-driver.c`, manifests, `deed/run-deed.sh`
 
 The matrix's **deed boot** runs a generic manifest-driven driver, harness code, living in `deed/`,
-never in `variants/` (same harness/fixture separation as ever). One driver process loads every object
+never in `variants/` (same harness/sample separation as ever). One driver process loads every object
 a manifest lists, attaches each program per its attach spec, runs the manifest's trigger command,
 then its verify command:
 
 ```sh
 # one disposable boot runs every listed manifest sequentially (batch only differing attach hooks)
 KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' \
-  ./isolated-vm/deed/run-deed.sh isolated-vm/deed/manifests/<family>/<fixture>.manifest.json [...]
+  ./isolated-vm/deed/run-deed.sh isolated-vm/deed/manifests/<family>/<sample>.manifest.json [...]
 ```
 
 - **Driver verdict contract** (final stdout line, mirrored to stderr):
@@ -377,8 +377,8 @@ KERNEL_CMDLINE='lsm=apparmor,integrity,bpf' \
   this is what a **recorded wall** looks like). `run-deed.sh` exit 3 means the kernel-config
   axis assert failed. Per-manifest verdict files: `.cache/deed-run/out/deed-<name>-verdict.txt`.
 - **Manifest conventions** (schema: `deed/manifest.schema.json`): `objects[].path` is a
-  **basename** (`<fixture>.bpf.o`), resolved against the manifest's own directory, the runner
-  finds the source as the unique `variants/**/<fixture>.bpf.c`, builds it in Docker under the
+  **basename** (`<sample>.bpf.o`), resolved against the manifest's own directory, the runner
+  finds the source as the unique `variants/**/<sample>.bpf.c`, builds it in Docker under the
   benchmark compile contract, and stages the object beside the manifest's copy. `attach` specs name
   the program plus its symbol/tracepoint/category (never two specs at the same hook in one
   manifest, schema validation rejects it before any object is opened). `trigger`/`verify`
@@ -442,5 +442,5 @@ malicious; discrimination lives in named signatures (e.g. `pamspy`/anti-debug de
 five benign cases tripped one** (behavioral verdict: not flagged, vs. the static scanners flagging all five).
 Operational notes from that era: Tracee needed `/etc/os-release` mounted as `os-release-host` and the sample
 loaded only after the `started tracee` log line; the WSL2 kernel exposed BTF so no BTFHUB blob was needed.
-Caveat: the benign cases are static fixtures, so Tracee's behavioral signal is limited without real
+Caveat: the benign cases are static samples, so Tracee's behavioral signal is limited without real
 attach points. Reference: <https://www.aquasec.com/blog/detecting-ebpf-malware-with-tracee/>.

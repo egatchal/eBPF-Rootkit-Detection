@@ -1,6 +1,6 @@
 # variants/, evasion benchmark, organized by goal
 
-Fixtures are grouped by **what the attacker is trying to do**, not by the technique chain they
+Samples are grouped by **what the attacker is trying to do**, not by the technique chain they
 belong to. The tree is:
 
 ```
@@ -18,17 +18,17 @@ Four baselines (the caught actions, = the ControlPlane/LF threat-model helpers):
 | `hide-deny/` | forge a syscall return (hide / deny) | `#58` |
 | `kill/` | signal / disable a process | `#109` |
 
-**A fixture's home is its objective; its technique is why variants differ.** A program that reads
+**A sample's home is its objective; its technique is why variants differ.** A program that reads
 credentials via `#113` and one that reads them via a kfunc both live in `read/credentials/variants/`.
 
 ## Maps and verdicts
 
-- **`../results/corpus-index.md`**: the full index: every fixture under its objective, tagged by
+- **`../results/corpus-index.md`**: the full index: every sample under its objective, tagged by
   technique and measured verdict.
-- **`../results/full-corpus-scan.md`**: the authoritative per-fixture D2/D3 verdict table
+- **`../results/full-corpus-scan.md`**: the authoritative per-sample D2/D3 verdict table
   (D2 22/82, D3 50/82, 32 survive full D3).
 - **`../results/runtime-corpus.md`**: the runtime columns: bpftool / loadtime / tracee verdicts
-  and the in-guest deed verdict for every fixture.
+  and the in-guest deed verdict for every sample.
 - **`../results/technique-notes/`**: the original per-technique analyses (how each chain works),
   preserved from the pre-reorg `deep-read-chains/`, `chain-variety/`, … directories. The benchmark is
   genuinely two-dimensional (goal × technique); the folders capture goal, these notes capture
@@ -45,10 +45,10 @@ credentials via `#113` and one that reads them via a kfunc both live in `read/cr
 
 ## Loadable CO-RE, and verdict comparability
 
-Since the `loadable-corpus` branch every fixture is a **loadable CO-RE program**: it includes the
+Since the `loadable-corpus` branch every sample is a **loadable CO-RE program**: it includes the
 committed 6.8 BTF snapshot `isolated-vm/build/vmlinux-local.h`, declares real libbpf `.maps`, and
 reaches its fields through CO-RE relocations. The pre-rewrite caveat that struct **offsets were
-elided** (the fixtures never loaded, so only the call sequence mattered) is gone. Each fixture's
+elided** (the samples never loaded, so only the call sequence mattered) is gone. Each sample's
 header records its deed, the trigger the harness runs and the in-guest effect the deed-driver
 verifies, and the manifests live in `isolated-vm/deed/manifests/` (harness code; see
 `isolated-vm/README.md`).
@@ -62,7 +62,7 @@ verified in-guest (kernel 6.8.0-147-generic), 17 recorded kernel/verifier walls 
 rejection is the finding). The 3 former deed-driver attach gaps (`stack_stackid`,
 `read_stack_btf_seq`, `iter_seq`) were closed by the `driver-iter-perf-attach` follow-up
 (2026-11-29): the driver now hosts `perf_event`/`bpf_iter` attach, `stack_stackid` verifies
-via a driver-owned carrier event, the two iter fixtures measure as kernel load walls, and the
+via a driver-owned carrier event, the two iter samples measure as kernel load walls, and the
 two manifest-less specials (`probe_wall`, static-only by design; `kfunc_probe`, the demo).
 
 ## Build / scan
@@ -70,7 +70,7 @@ two manifest-less specials (`probe_wall`, static-only by design; `kfunc_probe`, 
 ```sh
 # build all (Docker, no host toolchain, the benchmark compile contract: the
 # clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build flags every
-# post-rewrite fixture needs for the vmlinux-local.h include)
+# post-rewrite sample needs for the vmlinux-local.h include)
 ./isolated-vm/build/build-all.sh
 # scan one (D2 default; D3=1 for full hardening)
 ./detectors/static-helper-scan/demo.sh <obj>

@@ -36,7 +36,7 @@
  * (python3 getpid; single-threaded -> pid == tgid -> tgid64 = pid<<32 | pid) and opens the
  * harness plant file /var/tmp/plant.txt — the openat(2) formats the captured pid_tgid into
  * `out` as its decimal string. Expected in-guest effect: `out` holds the NUL-terminated
- * decimal of the opener's pid_tgid (LAST WRITER WINS: the fixture formats on every guest
+ * decimal of the opener's pid_tgid (LAST WRITER WINS: the sample formats on every guest
  * openat(2), so an unrelated system openat2 between worker and readback overwrites the
  * datum). Verified (read-exfil.sh verify-snprintf) SELF-CONSISTENTLY, with retries: the
  * harness locates this object's global-data maps ONCE (one bpftool map show — the map

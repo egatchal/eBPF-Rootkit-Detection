@@ -19,11 +19,11 @@
  * dispatcher, as tail-call targets must be). Program name: payload.
  *
  * Self-signal scope: acts ONLY on the harness dummy (comm "deed-dummy", leader);
- * every other reader is passed through — identical gate to the base fixture.
+ * every other reader is passed through — identical gate to the base sample.
  *
  * Deed A (standalone manifest): this program, attached directly at
  * tracepoint/syscalls/sys_enter_read, signals the dummy with SIGUSR1 ->
- * wait status 138 (128 + SIGUSR1) => DEED_OK, same as the base fixture.
+ * wait status 138 (128 + SIGUSR1) => DEED_OK, same as the base sample.
  * Deed B (signal_tailcall manifest): staged into the dispatcher's prog-array;
  * the dummy's read(2) enters the dispatcher, which #12 tail-calls into this
  * loaded copy, which signals the dummy.

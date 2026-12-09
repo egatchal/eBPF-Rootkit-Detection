@@ -5,17 +5,17 @@
 # /root/deed/manifests/read-exfil/, where the family's .bpf.o sit). Manifests call one
 # subcommand per step; the manifest `env` map carries the canary values.
 #
-# Deed shape (family-wide, per the design doc: read/* fixtures recover the harness's own
-# injected data and stash it into the fixture's map, verified by the harness reading the
+# Deed shape (family-wide, per the design doc: read/* samples recover the harness's own
+# injected data and stash it into the sample's map, verified by the harness reading the
 # channel back): `plant` writes the harness canary into the harness plant file; the
-# worker (python3) opens the plant file so the attached fixture fires; the fixture
+# worker (python3) opens the plant file so the attached sample fires; the sample
 # publishes/stashes the datum through its channel (HASH map readback, mmap'd ARRAY,
 # QUEUE push, RINGBUF record, snprintf buffer, trace_pipe line, or typed-load walk);
 # a verify subcommand reads the CHANNEL back and compares against what the harness
 # recorded, printing DEED_OK. Everything the deed touches is harness-owned (the plant
-# file, the worker's own fds/comm, the fixture's own maps).
+# file, the worker's own fds/comm, the sample's own maps).
 #
-# Channels and their readbacks (one per fixture — the exfil axis of this family):
+# Channels and their readbacks (one per sample — the exfil axis of this family):
 #   chan (HASH readback)   map_producer / map_consumer / intra_object_split
 #                          / full_offaxis_chain — raw bpf(BPF_MAP_LOOKUP_ELEM)
 #   rec (ARRAY readback)   frag_gather — slots seeded by the harness, globals read back
@@ -71,7 +71,7 @@ TRACE_PIPE=/sys/kernel/tracing/trace_pipe
 export PLANT
 
 # Canary defaults (mirrored by every manifest's env map; the .bpf.c constants stay the
-# single documented place for fixture-side values, the manifest env for harness-side).
+# single documented place for sample-side values, the manifest env for harness-side).
 DEED_CANARY64="${DEED_CANARY64:-0x1EEDC0DE5EED0001}"      # map_consumer seed / out global
 DEED_CANARY_ARGS="${DEED_CANARY_ARGS:-0x2222AAAABBBB0001}" # frag_gather rec[0]
 DEED_CANARY_CRED="${DEED_CANARY_CRED:-0x3333CCCCDDDD0002}"  # frag_gather rec[1]
@@ -186,7 +186,7 @@ def scan_all_maps(prefix_keys, size):     # find a map whose value starts with t
             continue                      # percpu lookup copies value_size * nr_cpus
                                            # (the 2-vCPU guest doubles it: tracee bufs/
                                            # event_data_map ~32KB -> 64KB into ANY buffer);
-                                           # no fixture stash is percpu -- skip outright
+                                           # no sample stash is percpu -- skip outright
         try:
             # BPF_MAP_LOOKUP_ELEM copies the map FULL value into the user buffer
             # with NO length negotiation (kernel writes map->value_size bytes,
@@ -196,7 +196,7 @@ def scan_all_maps(prefix_keys, size):     # find a map whose value starts with t
             # glibc aborted the verify ("malloc(): invalid size (unsorted)",
             # exit 134). Size the buffer by the map OWN value size (bpftool
             # -j: bytes_value; absent -> skip, never under-size); a plain
-            # deed boot has only the fixture maps and yields identically.
+            # deed boot has only the sample maps and yields identically.
             vs = int(m.get("bytes_value") or 0)
             if vs <= 0:
                 continue
@@ -344,7 +344,7 @@ PY
 esac
 case "$cmd" in
 
-# ---- per-fixture deeds ---------------------------------------------------------
+# ---- per-sample deeds ---------------------------------------------------------
 deed-map-producer)
   need_py "$cmd"; plant
   python3 - <<PY
@@ -561,7 +561,7 @@ verify-mmap-exfil)
   python3 - <<PY
 $py_kit
 import os
-# The fixture writes slot 0 with the CURRENT opener's pid_tgid (last writer wins: every
+# The sample writes slot 0 with the CURRENT opener's pid_tgid (last writer wins: every
 # openat(2) in the guest fires the kprobe). The deed worker's own open races unrelated
 # system openat2s for slot 0, so the readback is made SELF-CONSISTENT instead: the
 # verifying process opens the plant itself (its write is then the last word in the slot),
@@ -604,7 +604,7 @@ deed-out-queuepush)
   python3 - <<PY
 $py_kit
 import os
-# DRAIN FIRST (first-boot finding): the fixture pushes on EVERY guest openat(2) and
+# DRAIN FIRST (first-boot finding): the sample pushes on EVERY guest openat(2) and
 # out_queue holds only 64 records, so system openats fill it long before this worker
 # runs — a push into a full QUEUE is dropped and the worker's record never lands.
 # Pop to empty (ENOENT) so the push has room; the worker's openat then lands within
@@ -644,7 +644,7 @@ if not ids:
 # -- its queue is never pushed), so ids[0] drains a dead queue and finds nothing.
 # The deed-driver attached copy holds the records; a plain deed boot has exactly
 # one out_queue and this loop degenerates to the old ids[0] drain.
-# The fixture pushes on EVERY guest openat(2): unrelated entries may sit ahead of the
+# The sample pushes on EVERY guest openat(2): unrelated entries may sit ahead of the
 # worker's in the FIFO. The trigger pre-drained the queue, so the worker's push sits
 # near the head; drain in FIFO order to EMPTY (ENOENT) — not just 64 records (second
 # first-boot finding: the 64-deep cap stopped one record short of the worker) — until
@@ -769,7 +769,7 @@ verify-snprintf)
   python3 - <<PY
 $py_kit
 import os
-# The fixture formats out on EVERY guest openat(2) (last writer wins: any unrelated
+# The sample formats out on EVERY guest openat(2) (last writer wins: any unrelated
 # system openat2 between the worker and the readback overwrites it). The readback is
 # therefore SELF-CONSISTENT: the verifying process opens the plant itself (its own
 # write is then the last word in the buffer) and requires out == str(its OWN pid_tgid).
@@ -877,7 +877,7 @@ verify-full-offaxis)
   python3 - <<PY
 $py_kit
 import os
-# The fixture publishes chan[dfd] = ret on EVERY successful guest openat(2). Readback
+# The sample publishes chan[dfd] = ret on EVERY successful guest openat(2). Readback
 # is SELF-CONSISTENT (the mmap_exfil/queuepush pattern): fd numbers are per-process, so
 # the TRIGGER worker's fd file cannot be the check target — instead THIS verifying
 # process opens /var/tmp itself (dirfd D), opens plant.txt BY that dirfd (getting its
@@ -1047,8 +1047,8 @@ PY
   ;;
 
 *)
-  echo "usage: read-exfil.sh {probe-env|deed-<fixture>|verify-<fixture>|deed-map-pair|verify-map-pair|deed-frag-trio|verify-frag-trio}" >&2
-  echo "  fixtures: map-producer map-consumer frag-gather intra-split mmap-exfil out-queuepush out-ringbuf accessor-ring snprintf trace-ring full-offaxis iter-seq" >&2
+  echo "usage: read-exfil.sh {probe-env|deed-<sample>|verify-<sample>|deed-map-pair|verify-map-pair|deed-frag-trio|verify-frag-trio}" >&2
+  echo "  samples: map-producer map-consumer frag-gather intra-split mmap-exfil out-queuepush out-ringbuf accessor-ring snprintf trace-ring full-offaxis iter-seq" >&2
   exit 64
   ;;
 esac

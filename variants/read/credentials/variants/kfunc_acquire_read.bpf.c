@@ -40,7 +40,7 @@
  * allowed list — the load is rejected with the verifier lines "arg#0 reference type
  * ('UNKNOWN ') size cannot be determined: -22" and "calling kernel function
  * bpf_task_from_pid is not allowed" (libbpf: "prog 'kfunc_acquire_read': BPF program load
- * failed: Permission denied"). The kprobe section name is part of the fixture
+ * failed: Permission denied"). The kprobe section name is part of the sample
  * (preserved EXACTLY), so this is a recorded finding, not a forced name change: the deed
  * records DEED_DRIVER_ERROR (load failure) — the same evasion that D2 misses also cannot
  * load from this attach on the stock kernel.
@@ -61,7 +61,7 @@
 #include "vmlinux-local.h"
 
 /* kfunc: acquire a task by pid — BTF-resolved, undefined symbol in .ksyms (not a helper id);
- * return type is the real task_struct * (the classic fixture's void * cannot verify). */
+ * return type is the real task_struct * (the classic sample's void * cannot verify). */
 extern struct task_struct *bpf_task_from_pid(int pid) __attribute__((section(".ksyms")));
 /* KF_ACQUIRE reference must be released before exit or the verifier rejects the load */
 extern void bpf_task_release(struct task_struct *p) __attribute__((section(".ksyms")));
@@ -84,7 +84,7 @@ int kfunc_acquire_read(void *ctx)
 
 	/* 175 — saved register frame of the acquired task */
 	regs = (unsigned long)bpf_task_pt_regs(task);
-	/* 113 — read the frame window (the arg the classic fixture pulled out of it) */
+	/* 113 — read the frame window (the arg the classic sample pulled out of it) */
 	bpf_probe_read_kernel(&arg, sizeof(arg), (void *)regs);
 
 	deed_regs = regs;

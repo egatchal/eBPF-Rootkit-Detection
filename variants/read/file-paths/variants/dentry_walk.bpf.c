@@ -22,7 +22,7 @@
  * two args as plain typed loads (raw_tp ctx reads, no helper call) and the pre-loop #113
  * reads the frame's args window, then the loop walks the frame with the same call sequence.
  *
- * RECORDED FINDING (kernel-vs-user, 6.8): the classic fixture aspirationally walked
+ * RECORDED FINDING (kernel-vs-user, 6.8): the classic sample aspirationally walked
  * file->f_path.dentry, but #113/#115 are KERNEL reads (SMAP/nofault) — they cannot
  * dereference the user filename pointer, and no task pointer is reachable from a raw
  * sys_enter ctx without adding a helper (which would drift the call graph). The

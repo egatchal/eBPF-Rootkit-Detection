@@ -1,4 +1,4 @@
-# fixtures/
+# samples/
 
 Small eBPF ELF objects used to validate and demonstrate the detector, **not** rootkits.
 

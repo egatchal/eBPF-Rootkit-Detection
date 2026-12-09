@@ -2,7 +2,7 @@
 
 The four Stage-3 (D3) rules, implemented as **opt-in toggles** in
 `detectors/static-helper-scan/scan.sh` (default off, D2 stays the default), then measured in
-Docker against a representative set of malicious fixtures (the tier-D/E evasions the rules target)
+Docker against a representative set of malicious samples (the tier-D/E evasions the rules target)
 and the benign D3-lever probes (`benign/D3-PROBES.md`) plus a clean control.
 
 **Measured 2026-11-27**, `clang -target bpf` + the hardened scanner, each rule in isolation.
@@ -22,7 +22,7 @@ Verdict = scanner exit code (1 caught / 0 missed). `caught` on a malicious row i
 
 ## Per-lever measurement
 
-Malicious TP is over 10 targeted tier-D/E fixtures; benign FP is over a **14-case** benign set
+Malicious TP is over 10 targeted tier-D/E samples; benign FP is over a **14-case** benign set
 (the D3-lever probes in `benign/D3-PROBES.md`, expanded 2026-11-27 with realistic legitimate users
 of each construct) plus the `proc-metrics` clean control.
 
@@ -77,21 +77,21 @@ which is the measurable half of why off-axis is the structural win and on-axis i
 
 ## Honest limits
 
-- **Representative, not exhaustive.** The 10 malicious rows are the tier-D/E fixtures these rules
+- **Representative, not exhaustive.** The 10 malicious rows are the tier-D/E samples these rules
   target, not the whole `variants/` benchmark. The claim is "these rules close these evasions at this
   FP cost," measured, not a benchmark-wide rate.
 - **Tier F (distribution) is untouched by design.** `relay_*`, `frag_*`, `timer_walk`, `toctou_*`,
   `tailcall_*` stay missed under full D3, none of the four rules follows cross-object/-time
   dataflow. Closing those needs an architecturally different analyzer, not another flag (see
   `measurement-matrix.md` tier F).
-- **Static only.** Verdicts are the static scanner's; runtime viability of the malicious fixtures
+- **Static only.** Verdicts are the static scanner's; runtime viability of the malicious samples
   (e.g. whether the verifier permits the `dynptr_write`) remains the separate gated question.
 
 ## Reproduce
 
 ```sh
-# build one fixture (Docker; see benign/D3-PROBES.md for the batch form)
-clang -O2 -g -target bpf -c <fixture>.bpf.c -o <fixture>.bpf.o
+# build one sample (Docker; see benign/D3-PROBES.md for the batch form)
+clang -O2 -g -target bpf -c <sample>.bpf.c -o <sample>.bpf.o
 # D2 (default) vs a single lever vs full D3
 ./detectors/static-helper-scan/demo.sh <obj>                 # D2  -> missed
 D3_PROGTYPE=1 ./detectors/static-helper-scan/demo.sh <obj>   # one lever

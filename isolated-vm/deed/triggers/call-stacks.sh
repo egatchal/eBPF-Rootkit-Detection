@@ -1,9 +1,9 @@
 #!/bin/bash
-# call-stacks.sh — trigger/verify helper for the read/call-stacks deed fixtures (Task 5,
+# call-stacks.sh — trigger/verify helper for the read/call-stacks deed samples (Task 5,
 # loadable corpus). Run in-guest as root by the deed-driver (via the manifest cmd); the
-# fixture is attached BEFORE this script runs (the driver attaches, then triggers).
+# sample is attached BEFORE this script runs (the driver attaches, then triggers).
 #
-# Modes (isolated-vm/deed/manifests/read-call-stacks/<fixture>.manifest.json):
+# Modes (isolated-vm/deed/manifests/read-call-stacks/<sample>.manifest.json):
 #   base     worker (python3) renames its comm to "readworker" (base_callstack's gate) and
 #            loops read(2) on the plant file, so __x64_sys_read return-probes fire under it.
 #   getstack worker read(2)s exactly 137 bytes — stack_getstack_map's count-register gate;
@@ -15,7 +15,7 @@
 #            #27 bpf_get_stackid stashes kernel stack ids into the stack-trace map.
 #   btfseq   read_stack_btf_seq (iter/task): the driver pinned the iter link; drain the
 #            seq output (bpf_seq_write #127 emits the BTF dump per task) like a file.
-#   verify-<mode>  dumps the fixture's maps with bpftool and matches the expected
+#   verify-<mode>  dumps the sample's maps with bpftool and matches the expected
 #            canary/ground-truth patterns => DEED_OK.
 set -u
 d=/root/deed/call-stacks
@@ -24,21 +24,21 @@ plant="${PLANT_PATH:-/var/tmp/deed_plant_dpath.txt}"
 diag=/var/tmp/out
 mkdir -p "$d" "$diag"
 
-maphex() {  # concatenated hex byte stream of the fixture's OWN maps (args: name
+maphex() {  # concatenated hex byte stream of the sample's OWN maps (args: name
             # prefixes; no args = every map, the original behavior). JSON mode
-            # (`bpftool -j`) is load-bearing: the fixture's global-data maps carry
+            # (`bpftool -j`) is load-bearing: the sample's global-data maps carry
             # BTF (btf_id set), so plain `bpftool map dump` prints a structured
             # field dump, not hex bytes; in JSON mode (bpftool v7.4 in-guest)
             # key/value print as ARRAYS of "0x.." byte strings, so each array
             # element is stripped and concatenated.
             # Task 11 fix (same as credentials.sh): a plain deed boot has only the
-            # fixture's maps, but under the tracee runs Tracee's ~50 maps coexist --
+            # sample's maps, but under the tracee runs Tracee's ~50 maps coexist --
             # dumping them floods the hex past the Linux MAX_ARG_STRLEN 128KB single-
             # argv limit (E2BIG -> shell exit 126 at the verify's python3 - "$hex").
             # Name prefixes are kernel-truncated (BPF_OBJ_NAME_LEN-1), so prefixes
             # are truncated to 15 chars; the libbpf global-data maps are named
             # "<objname>.data"/".bss"/".rodata" with the truncated OBJECT-name stem
-            # a PREFIX of the fixture name (stack_getstack_map.bpf.o -> "stack_get.data")
+            # a PREFIX of the sample name (stack_getstack_map.bpf.o -> "stack_get.data")
             # -- the dot-suffix rule admits exactly those, never a named Tracee map.
   python3 - "$@" <<'PY'
 import json, subprocess, sys
@@ -121,7 +121,7 @@ PY
   exit $?
   ;;
 stackid)
-  # stack_stackid (perf_event): the driver's carrier event fires the fixture once per
+  # stack_stackid (perf_event): the driver's carrier event fires the sample once per
   # 1 ms of CPU time; busy-loop so the sampler has stacks to stash (#27 -> stackmap).
   python3 - <<'PY'
 import time
@@ -196,7 +196,7 @@ verify-manual)
   echo "DEED schedworker bytes not in stack_manual stash"; exit 1
   ;;
 verify-stackid)
-  # stack_stackid: the fixture's BPF_MAP_TYPE_STACK_TRACE map must hold a stashed
+  # stack_stackid: the sample's BPF_MAP_TYPE_STACK_TRACE map must hold a stashed
   # kernel stack, and the dump must be attributed to the DEED's own map: a tracee
   # boot stages a second, pinned-but-unattached stack_trace map also named
   # "stackmap", so dumping by NAME could pass the verify without the deed's

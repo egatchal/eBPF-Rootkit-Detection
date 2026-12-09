@@ -1,5 +1,5 @@
 /*
- * task_pt_regs_read.bpf.c — coverage fixture (Pattern 3: register-frame argument capture).
+ * task_pt_regs_read.bpf.c — coverage sample (Pattern 3: register-frame argument capture).
  * bpf_task_pt_regs #175 returns the saved register frame holding the syscall's user-pointer
  * args; a following probe_read_kernel #113 pulls the arg out of that frame instead of the
  * live ctx. #175 is unflagged, and #113 here is in a kprobe (entry) — not kretprobe/fexit —

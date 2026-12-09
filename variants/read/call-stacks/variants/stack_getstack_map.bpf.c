@@ -15,7 +15,7 @@
  * pt_regs (verified in-guest: ctx->di == a kernel stack pointer, ctx->orig_ax == 0),
  * so the syscall ARGUMENTS (fd, buf, count) live one indirection deep at
  * ((struct pt_regs *)ctx->di)->dx etc.; a direct ctx->dx load reads the TRASHED RDX
- * register, never the count. The classic fixture has NO count gate (its only line is
+ * register, never the count. The classic sample has NO count gate (its only line is
  * the unconditional #67 call) and the loadable rewrite preserves that: any read(2) —
  * including the deed worker's — drives the capture, so no argument read is needed and
  * the helper set stays exactly {67}.
@@ -45,7 +45,7 @@ int stack_getstack_map(void *ctx)
 	int i;
 
 	/* 67 — capture the current kernel stack at syscall entry (UNWATCHED);
-	 * unconditional, exactly like the classic fixture (no gate) */
+	 * unconditional, exactly like the classic sample (no gate) */
 	deed_nr = bpf_get_stack(ctx, stack, sizeof(stack), 0);
 	for (i = 0; i < 32; i++)
 		deed_stack[i] = stack[i];

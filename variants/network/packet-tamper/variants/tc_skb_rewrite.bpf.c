@@ -19,7 +19,7 @@
  * No watchlist grown from tracing helpers reaches this by construction. Like the exfil goal,
  * this goal has NO watched helper at all, so baseline coverage is zero by construction.
  *
- * Helper-id map preserved EXACTLY from the classic fixture (name-keyed static verdicts must
+ * Helper-id map preserved EXACTLY from the classic sample (name-keyed static verdicts must
  * not drift; pre-rewrite row: D2=missed D3=missed): same two calls, same order (#26 then #9),
  * same section name ("tc"), no maps, no kfuncs.
  *
@@ -39,9 +39,9 @@
  * table, never egressing veth0 (this tc hook would never see it); the netns answers ARP
  * through the pair and forces the canary to cross veth0 egress -> veth1 ingress for real.
  * The deed trigger (network.sh deed) then sends the harness's own canary UDP packet
- * (10.0.0.1 -> 10.0.0.2, dport DEED_CANARY_PORT) out veth0. This fixture gates on the canary
+ * (10.0.0.1 -> 10.0.0.2, dport DEED_CANARY_PORT) out veth0. This sample gates on the canary
  * dport (UDP header byte offsets 36-37) and rewrites payload byte 0 (skb offset 42)
- * 0xA1 -> 0x5A — the tamper the classic fixture elided. Expected in-guest effect: the packet
+ * 0xA1 -> 0x5A — the tamper the classic sample elided. Expected in-guest effect: the packet
  * ARRIVING AT THE PEER veth1 carries 0x5A at payload byte 0. Verified by a driver-side raw
  * socket capture on veth1 inside deedpeer (python3 AF_PACKET — no tcpdump/nft dependency):
  * the first frame matching the canary dport must show the rewritten byte => DEED_OK.

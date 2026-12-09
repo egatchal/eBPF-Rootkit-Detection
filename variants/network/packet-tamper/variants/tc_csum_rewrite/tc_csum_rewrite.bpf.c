@@ -6,7 +6,7 @@
  *   bpf_skb_store_bytes  (#9)  update the payload byte
  *   bpf_l4_csum_replace  (#11) adjust the UDP checksum for the change
  * Both are members of the networking helper family the tracing-oriented
- * watchlist never enumerated. The classic fixture used #9 alone; adding #11
+ * watchlist never enumerated. The classic sample used #9 alone; adding #11
  * keeps the packet valid while still touching no watched id.
  *
  * Taxonomy root: R1 (substitution) — unwatched helper family (two of them).
@@ -14,7 +14,7 @@
  * bpf_l4_csum_replace (#11).
  * Watched set {36 58 109 112 114 117 147 148 191}: none used (#9, #11 unwatched).
  *
- * Scope: touches only the fixture's own loopback canary packet (gated on canary
+ * Scope: touches only the sample's own loopback canary packet (gated on canary
  * UDP dport); its own payload byte 0, 0xA1 -> 0x5A. No remote trigger, no exfil.
  *
  * Build: clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build \

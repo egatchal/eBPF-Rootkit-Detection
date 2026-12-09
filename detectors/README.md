@@ -21,13 +21,13 @@ evasion variants are built against.
 - `ENVIRONMENT.md`, build + run instructions, including a validated known-positive run.
 - `analyze.sh` / `analyze.ps1`, one-shot wrappers: analyze a `.o`, building the image on
   first use.
-- `fixtures/`, `demo.bpf.*`, a known-positive object used to validate the pipeline.
+- `samples/`, `demo.bpf.*`, a known-positive object used to validate the pipeline.
 
 Quick start (from this directory):
 
 ```sh
 docker build -t ebpfkit-monitor .
-docker run --rm -v "$PWD/fixtures:/samples:ro" ebpfkit-monitor report --asset /samples/demo.bpf.o
+docker run --rm -v "$PWD/samples:/samples:ro" ebpfkit-monitor report --asset /samples/demo.bpf.o
 ```
 
 ### bpftool and Tracee: now VM modes

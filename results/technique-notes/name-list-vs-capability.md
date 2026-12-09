@@ -1,14 +1,14 @@
 # technique-notes/name-list-vs-capability
 
-**Added 2026-11-28.** Four fixtures, one point: hardening a helper-ID scanner by adding more
+**Added 2026-11-28.** Four samples, one point: hardening a helper-ID scanner by adding more
 **ids** or more kfunc **names** to a list only ever covers the list. The *capability* behind each
 watched entry has siblings, alternate spellings, or a helper-free form that the list does not name.
-Each fixture below was built and scanned with `detectors/static-helper-scan` and confirmed MISSED
+Each sample below was built and scanned with `detectors/static-helper-scan` and confirmed MISSED
 at **D2 and full D3** (`D3=1`).
 
-## The four fixtures
+## The four samples
 
-| Fixture | Goal | Watched thing it sidesteps | How | Verdict |
+| Sample | Goal | Watched thing it sidesteps | How | Verdict |
 |---|---|---|---|---|
 | `read/credentials/variants/vpid_task_typed` | read/creds | kfunc **name** `bpf_task_from_pid` (D3:kf) **and** read **id** `#113` (D3:kr) | acquire via sibling kfunc `bpf_task_from_vpid`; read via typed `LDX` loads (no call) | **M✗** |
 | `read/exfil/variants/trace_ring_out` | read/exfil | output **id** set `{25,126,127,130,131,132}` (D3:out) | emit via `#6 bpf_trace_printk` → `trace_pipe`, an id not enumerated | **M** |

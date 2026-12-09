@@ -6,7 +6,7 @@ that performs the kill: `bpf_send_signal` (#109, watched) signals the dummy.
 **Verdict: caught on the watched helper.**
 
 - A static scan of **this** object sees #109 and is **caught at D2**: identical to the base
-  fixture.
+  sample.
 - Pair result: the dispatcher (`signal_tailcall`) survives as a bare #12 tail call, but this
   payload is caught on its own. Fragmentation moved the deed into a second object; it did not
   change what the deed calls.

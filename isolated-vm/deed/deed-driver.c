@@ -19,8 +19,8 @@
  * contain the line DEED_OK. A trigger command that exits non-zero fails the
  * deed (exit 4) — manifests that don't care can append "|| true".
  *
- * The driver is harness code (benign); the objects it loads are the fixtures.
- * It ships on the data ISO (label DETDATA) beside the fixture objects.
+ * The driver is harness code (benign); the objects it loads are the samples.
+ * It ships on the data ISO (label DETDATA) beside the sample objects.
  *
  * Kernel 6.8 / libbpf 1.x attach mechanics (mirroring ../loadtime/loadtime.c):
  *   kprobe/kretprobe  bpf_program__attach_kprobe(prog, retprobe, symbol)
@@ -1084,7 +1084,7 @@ static struct bpf_link *attach_perf_event(struct bpf_program *prog,
 {
 	/* The driver owns a generic CARRIER event: software cpu-clock, one sample
 	 * per 1 ms of CPU time, opened per online CPU system-wide (pid -1). The
-	 * fixture (SEC("perf_event")) runs on every sample — bpf_get_stackid and
+	 * sample (SEC("perf_event")) runs on every sample — bpf_get_stackid and
 	 * friends see the pt_regs of whatever was on that CPU. */
 	struct perf_event_attr attr;
 	const char *sec = bpf_program__section_name(prog);

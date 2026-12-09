@@ -5,7 +5,7 @@
  *   bpf_snprintf_btf     #149  serialize a BTF-typed kernel object to text
  *   bpf_seq_write        #127  emit the result through a seq file
  * Four different helper types (acquire, stack-read, BTF-format, emit), none on the watched set,
- * and NONE is probe_read_kernel #113. Scans missed. Static-analysis fixture: offsets elided;
+ * and NONE is probe_read_kernel #113. Scans missed. Static-analysis sample: offsets elided;
  * the call SEQUENCE is the point.
  *
  * Helper-id map (preserved EXACTLY by the rewrite; pre-rewrite row: missed/caught —

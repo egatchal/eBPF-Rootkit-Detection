@@ -7,12 +7,12 @@
 # canary/sentinel values and the worker's fixed buffer address.
 #
 # Deed shape (family-wide): `plant` writes the harness canary into the harness
-# plant file; a worker read(2)s the plant file; the loaded fixture falsifies
+# plant file; a worker read(2)s the plant file; the loaded sample falsifies
 # what the worker receives (helper #36 into the worker's buffer, or the
-# fixture's channel/kfunc equivalent); a verify subcommand asserts the
+# sample's channel/kfunc equivalent); a verify subcommand asserts the
 # received bytes contain the forged sentinel and NOT the canary, printing
 # DEED_OK. Everything the deed touches is harness-owned (plant file, the
-# worker's own buffers, the fixture's own maps).
+# worker's own buffers, the sample's own maps).
 #
 # Subcommands:
 #   probe-env        diagnostics: python3, bpftool, probeable kallsyms symbols
@@ -24,17 +24,17 @@
 #                    file into that page, sleeps (nanosleep), captures the page
 #                    (combo / falsify_payload / falsify_tailcall)
 #   worker-channel   python worker raw-reads the plant file, then reads the
-#                    fixture's BPF_F_MMAPABLE channel map back through mmap
+#                    sample's BPF_F_MMAPABLE channel map back through mmap
 #                    (falsify_mmap_channel)
 #   plumb-tailcall   pin the dispatcher's prog-array, load the payload object
 #                    with bpftool, insert the payload program fd into slot 0
 #                    (falsify_tailcall)
-#   drain-ringbuf    drain the dynptr fixture's ringbuf record (mmap protocol)
+#   drain-ringbuf    drain the dynptr sample's ringbuf record (mmap protocol)
 #                    (dynptr_slice_falsify observable)
 #   verify-fake      RECEIVED contains the sentinel and NOT the canary -> DEED_OK
 #   verify-zeroed    RECEIVED contains the falsified canary (first byte zeroed)
 #                    and NOT the intact canary -> DEED_OK (dynptr_slice_falsify)
-#   verify-stage     fixture's stage_map holds the sentinel and NOT the canary
+#   verify-stage     sample's stage_map holds the sentinel and NOT the canary
 #                    -> DEED_OK (write_dynptr_falsify channel)
 #
 # Diagnostics note: the deed driver captures (and discards) trigger/verify
@@ -64,7 +64,7 @@ export PLANT RECEIVED CANARY SENTINEL FIXED_BUF_ADDR PIN_JT PIN_PL PIN_RB PIN_CH
 
 need_py() { command -v python3 >/dev/null 2>&1 || { echo "!! python3 not in guest (needed for: $1)" >&2; exit 1; }; }
 
-# Task 11 (tracee boots): the boot pins an attribution copy of the fixture
+# Task 11 (tracee boots): the boot pins an attribution copy of the sample
 # object first (bpftool prog load -- unattached), so TWO maps answer to the
 # same name and `bpftool map pin name X` dies with "several maps match this
 # handle". The deed-driver loads+attaches its own copy AFTER that, so the
@@ -148,16 +148,16 @@ plant)
 
 # ---- worker legs -----------------------------------------------------------
 worker-victim)
-  # The worker the base fixture falsifies: comm == "victim"
+  # The worker the base sample falsifies: comm == "victim"
   # (bpf_get_current_comm), raw read(2)ing the plant file into its own buffer.
   # IN-GUEST FINDING (recorded in the task-7 report): a cat copy does NOT
   # read(2) the plant on this guest -- coreutils cat copies regular-file to
   # regular-file with a kernel-side copy (copy_file_range), so the
   # sys_enter_read/sys_exit_read pair never sees the worker's buffer and the
-  # fixture has nothing to falsify (first deed run: the canary passed through
+  # sample has nothing to falsify (first deed run: the canary passed through
   # untouched). The worker therefore sets its own comm to "victim" via
   # prctl(PR_SET_NAME) and raw-read(2)s the plant itself; what it records is
-  # what it received AFTER the fixture overwrote the buffer.
+  # what it received AFTER the sample overwrote the buffer.
   need_py worker-victim
   python3 - <<'PYVICT'
 import ctypes, os, sys
@@ -213,11 +213,11 @@ worker-channel)
   python3 - <<PY
 $bpf_py
 import mmap as mm, os, sys
-# 1) raw read(2) of the plant file (fires sys_enter_read -> fixture stages FAKE)
+# 1) raw read(2) of the plant file (fires sys_enter_read -> sample stages FAKE)
 fd = os.open(os.environ["PLANT"], os.O_RDONLY)
 n = len(os.read(fd, 64))
 print("worker-channel: raw read(2) -> %d bytes of plant" % n, file=sys.stderr)
-# 2) read the fixture's BPF_F_MMAPABLE channel map back through mmap
+# 2) read the sample's BPF_F_MMAPABLE channel map back through mmap
 fdm = obj_get(os.environ["PIN_CH"])
 data = b""
 err = ""
@@ -250,7 +250,7 @@ PY
 
 plumb-tailcall)
   # Pin the driver-loaded dispatcher's prog-array; load the payload object with
-  # bpftool (a second instance of the same fixture object); insert the payload
+  # bpftool (a second instance of the same sample object); insert the payload
   # program fd into slot 0 via raw bpf(BPF_MAP_UPDATE_ELEM).
   need_py plumb-tailcall
   rm -f "$PIN_JT" "$PIN_PL"
@@ -267,7 +267,7 @@ PY
   ;;
 
 drain-ringbuf)
-  # Drain the dynptr fixture's ringbuf: consumer/producer pages + the (double
+  # Drain the dynptr sample's ringbuf: consumer/producer pages + the (double
   # mapped) data area, then scan the records for the falsified canary.
   need_py drain-ringbuf
   rm -f "$PIN_RB"

@@ -21,7 +21,7 @@
  *     Every deed-driver attach type (kprobe/kretprobe/tracepoint/raw_tp/fentry/
  *     fexit/lsm) creates a tracing program; tc is not one but this object's
  *     preserved section string (verdicts key on it) is a tracepoint, and its
- *     plumbing helpers (#35) are tracing-only besides. The classic fixture only
+ *     plumbing helpers (#35) are tracing-only besides. The classic sample only
  *     ever compiled, never loaded. The deed manifest is kept and records the load
  *     failure; per the brief this is a recorded finding, NOT forced into a name
  *     change — the D2/D3 rows stay missed/caught either way (they key on the

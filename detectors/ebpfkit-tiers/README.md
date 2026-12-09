@@ -77,7 +77,7 @@ Reading:
 ## Run
 
 ```sh
-detectors/ebpfkit-tiers/demo.sh                 # default: ../fixtures/demo.bpf.o
+detectors/ebpfkit-tiers/demo.sh                 # default: ../samples/demo.bpf.o
 detectors/ebpfkit-tiers/demo.sh <path-to.o>     # builds the image on first use
 ```
 

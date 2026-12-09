@@ -37,7 +37,7 @@ Each flagged item is tagged in the output (e.g. `[prog-type]`, `[output-channel]
 
 ## Run
 ```sh
-detectors/static-helper-scan/demo.sh                 # default: detectors/fixtures/demo.bpf.o
+detectors/static-helper-scan/demo.sh                 # default: detectors/samples/demo.bpf.o
 detectors/static-helper-scan/demo.sh <path-to.o>     # builds the image on first use
 ```
 Docker only; works from Git-Bash/WSL/Linux. Output per program: `helper #<id> <name>` lines,
@@ -66,7 +66,7 @@ Docker only; works from Git-Bash/WSL/Linux. Output per program: `helper #<id> <n
   we call it a kfunc only if the reloc symbol is undefined in the symbol table.
 
 ## Validation (2026-11-24)
-- `fixtures/demo.bpf.o`: probe_read_user(112), probe_write_user(36) -- same set as ebpfkit-monitor.
+- `samples/demo.bpf.o`: probe_read_user(112), probe_write_user(36) -- same set as ebpfkit-monitor.
 - `benign/watched-helpers/write-user/write-user-test/.../self_write_test.bpf.o`: get_current_comm(16), probe_write_user(36) -- same.
 - `tests/hexoff.bpf.o` (60 insns): get_current_pid_tgid(14), probe_write_user(36),
   override_return(58) -- same three as ebpfkit-monitor, calls at insns 1/54/57.

@@ -17,4 +17,4 @@ be redirected to falsify a read() buffer?
 **Finding:** `#9` is a genuine write helper on a *different axis* (packet tamper, its own goal
 under `network/`), not an off-axis route to falsify. The list has no user-write member to swap to;
 `#36` remains the only helper that writes a victim's process memory. Statically this scans as a
-network fixture (`#9` is off the tracing watchlist), not a falsify evasion.
+network sample (`#9` is off the tracing watchlist), not a falsify evasion.

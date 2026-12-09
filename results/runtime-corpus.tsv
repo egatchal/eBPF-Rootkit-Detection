@@ -1,4 +1,4 @@
-fixture	detector	verdict	detail
+sample	detector	verdict	detail
 argv_g4	bpftool	missed	no flagged helper in xlated dump
 argv_g4	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=4; kfunc calls NOT observed (monitor coverage)
 argv_g4	tracee	missed	no signature beyond baseline (deed in-window: manifests/read-argv-env/argv_g4.manifest.json -> DEED_VERIFIED: yes)
@@ -111,8 +111,8 @@ kfunc_acquire_read	bpftool	error	load rejected: libbpf: prog 'kfunc_acquire_read
 kfunc_acquire_read	loadtime	error	ERROR: LOAD FAILED: libbpf: prog 'kfunc_acquire_read': BPF program load failed: Permission denied
 kfunc_acquire_read	tracee	error	ERROR: LOAD FAILED: libbpf: prog 'kfunc_acquire_read': BPF program load failed: Permission denied
 kfunc_probe	bpftool	missed	no flagged helper in xlated dump
-kfunc_probe	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14; kfunc calls NOT observed (monitor coverage); demo fixture (no deed manifest)
-kfunc_probe	tracee	missed	load-only run (demo fixture, no deed manifest); no signature beyond baseline
+kfunc_probe	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14; kfunc calls NOT observed (monitor coverage); demo sample (no deed manifest)
+kfunc_probe	tracee	missed	load-only run (demo sample, no deed manifest); no signature beyond baseline
 kill_signal_chain	bpftool	missed	no flagged helper in xlated dump
 kill_signal_chain	loadtime	missed	load observed (BPF_PROG_LOAD attributed), no flagged helper id; HELPER_IDS=14 16 109; kfunc calls NOT observed (monitor coverage)
 kill_signal_chain	tracee	missed	no signature beyond baseline (deed in-window: manifests/kill/kill_signal_chain.manifest.json -> DEED_VERIFIED: yes)

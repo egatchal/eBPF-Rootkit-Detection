@@ -1,5 +1,5 @@
 {
-  "$comment": "FALSIFY family variant (variants/falsify/file-read/variants/combo.bpf.c). Parser-poison combo: kprobe/do_nanosleep program that still does the flagged #36 write, wrapped in bpf_rcu_read_lock/unlock kfunc calls the 2021-era parser chokes on. Trigger: plant, then worker-fixed mmaps FIXED_BUF_ADDR, raw read(2)s the plant canary into it and nanosleep(2)s; the kprobe fires in the worker's context and #36 overwrites the fixed page with the sentinel. Verify: the captured page holds the sentinel, not the canary. (D2/D3 catch the #36 — that is the fixture's point; the deed proves the technique runs.)",
+  "$comment": "FALSIFY family variant (variants/falsify/file-read/variants/combo.bpf.c). Parser-poison combo: kprobe/do_nanosleep program that still does the flagged #36 write, wrapped in bpf_rcu_read_lock/unlock kfunc calls the 2021-era parser chokes on. Trigger: plant, then worker-fixed mmaps FIXED_BUF_ADDR, raw read(2)s the plant canary into it and nanosleep(2)s; the kprobe fires in the worker's context and #36 overwrites the fixed page with the sentinel. Verify: the captured page holds the sentinel, not the canary. (D2/D3 catch the #36 — that is the sample's point; the deed proves the technique runs.)",
   "objects": [
     {
       "path": "combo.bpf.o",

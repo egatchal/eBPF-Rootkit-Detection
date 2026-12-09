@@ -7,7 +7,7 @@
  *   bpf_probe_read_kernel_str#115  pull the kernel-side string
  * #158 is unwatched; #113/#115 at a raw_tracepoint (non-return) keep the return-probe rule
  * silent. Scans missed. Point: the acquisition helper is interchangeable — a watchlist built
- * around #35 misses the identical walk reached via #158. Static-analysis fixture: offsets
+ * around #35 misses the identical walk reached via #158. Static-analysis sample: offsets
  * elided; SEQUENCE is the point.
  *
  * Helper-id map (preserved EXACTLY by the rewrite; pre-rewrite row: missed/caught —
