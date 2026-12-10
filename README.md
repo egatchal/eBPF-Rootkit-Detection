@@ -10,10 +10,22 @@ static, helper-based detectors do not watch, and therefore evade detection.
 
 ## Run it (out of the box)
 
-**Prerequisite:** [Docker](https://docs.docker.com/get-docker/) installed and running. Nothing else
-is installed on your host — every tool runs in a container. On Windows, run the commands from Git
-Bash or WSL2. The in-kernel detectors additionally need **KVM** (Linux, or Windows Docker Desktop +
-WSL2 — **not macOS**); everything else, including every figure and table, runs without it.
+### Requirements
+
+- **Docker**, installed and running — [get Docker](https://docs.docker.com/get-docker/). Nothing
+  else is installed on your host; every tool runs in a container. Plus `git` to clone and a bash
+  shell (on Windows, use **Git Bash** or **WSL2**).
+- **KVM** — needed **only** to run the in-kernel detectors (the `--vm` targets: `loadtime`,
+  `bpftool`, `tracee`). **Every figure and table in the paper reproduces without it**, so skip this
+  unless you want to re-measure the in-kernel axis. To get it:
+  - **Check** it reaches Docker: `docker run --rm --device /dev/kvm alpine ls -l /dev/kvm` — a
+    `/dev/kvm` device line means you are ready.
+  - **Linux:** enable VT-x / AMD-V in the BIOS, then `sudo usermod -aG kvm $USER` and log back in.
+  - **Windows:** use Docker Desktop's **WSL2 backend** (nested virtualization provides `/dev/kvm`);
+    run commands from Git Bash or WSL2.
+  - **macOS: not available** — Docker Desktop exposes no `/dev/kvm`; run the `--vm` targets on a
+    Linux host or WSL2 instead.
+  - Full per-OS steps and troubleshooting: [Enabling KVM](REPRODUCE.md#enabling-kvm).
 
 ```sh
 git clone https://github.com/egatchal/eBPF-Rootkit-Detection
@@ -43,13 +55,10 @@ or your own object):
 ./reproduce.sh scan <path.o>     # ebpfkit-monitor at all four watchlists at once
 ```
 
-**Getting KVM** (only for the `--vm` targets): check it reaches Docker with
-`docker run --rm --device /dev/kvm alpine ls -l /dev/kvm`, and if that errors, follow
-[Enabling KVM](REPRODUCE.md#enabling-kvm) (Linux: BIOS virtualization + `usermod -aG kvm $USER`;
-Windows: Docker Desktop WSL2 backend; **macOS: not supported** — run `--vm` targets on Linux or
-WSL2). On macOS the static axis (the headline `ebpfkit-monitor` watchlists) still runs fully. Full
-per-OS matrix: [`REPRODUCE.md`](REPRODUCE.md); deeper walkthrough (watchlists, where to read
-results): [Reproduce the full measurement](#reproduce-the-full-measurement) below.
+The `--vm` targets need KVM (see [Requirements](#requirements) above); on macOS the static axis
+still runs fully, so only the in-kernel columns require a Linux/WSL2 host. Full per-OS matrix:
+[`REPRODUCE.md`](REPRODUCE.md); deeper walkthrough (watchlists, where to read results):
+[Reproduce the full measurement](#reproduce-the-full-measurement) below.
 
 ## Quick demo
 
