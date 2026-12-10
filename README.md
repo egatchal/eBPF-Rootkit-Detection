@@ -141,6 +141,74 @@ whole corpus into `results/ebpfkit-tiers-persample.tsv`.
 The two in-VM detectors (load-time and bpftool) sit at the base watchlist, 9 each. **23 of 62
 attacks evade the widest watchlist, and 12 of those are caught by no watchlist at any width.**
 
+### Pick what to measure: variants, benign tools, or rootkits
+
+The benchmark has three input sets, and you can measure any one of them on its own against the
+detectors:
+
+| Corpus | What it measures | Static axis (any OS) | + in-kernel axis (KVM) |
+|--------|------------------|----------------------|------------------------|
+| **Variants** — the 62 constructed attacks | true-positive coverage | `./reproduce.sh measure` | `./reproduce.sh measure --vm` |
+| **Benign** — 85 real tools | false-positive cost | `./reproduce.sh benign-matrix` | `./reproduce.sh benign-matrix --vm` |
+| **Rootkits** — 6 real rootkits | positive controls | `./reproduce.sh rootkit-baselines`<br>`./reproduce.sh ebpfkit-baseline` | loadable ones via `measure --vm` |
+
+After any re-measurement, `./reproduce.sh all` rebuilds the table and figures from the fresh numbers.
+Recorded references: benign detail in [`benign/CASES.md`](benign/CASES.md), the rootkit table in
+[`results/baseline-rootkits.md`](results/baseline-rootkits.md). (`ebpfkit-baseline` needs the
+operator-supplied ebpfkit object dropped in `mal/ebpfkit/` — see
+[`rootkits/README.md`](rootkits/README.md); the other rootkits build from source.)
+
+And **any single program through any single detector** — a benign case by name, a variant `.o`, a
+rootkit `.o`, or your own object:
+
+```sh
+./reproduce.sh detector <static-scan|ebpfkit-monitor|bpftool|tracee|loadtime> <case-name-or-path.o>
+./reproduce.sh scan <path.o>     # ebpfkit-monitor at all four watchlists at once
+```
+
+### Re-running the detectors yourself (static vs. in-kernel)
+
+The paper measures three detectors — one **static** (`ebpfkit-monitor`, reads the on-disk ELF) and
+two **in-kernel** (**load-time** and **bpftool-based**). They re-run differently, because the
+in-kernel pair needs a real running kernel:
+
+| Detector | Where it reads | Re-run with | Needs |
+|----------|----------------|-------------|-------|
+| `ebpfkit-monitor` (base→V3) | on-disk ELF, before load | `./reproduce.sh measure` | Docker (any OS) |
+| **load-time** | at `BPF_PROG_LOAD`, in kernel | `./reproduce.sh measure --vm` | Docker **+ KVM** |
+| **bpftool-based** | loaded program's translated bytecode | `./reproduce.sh measure --vm` | Docker **+ KVM** |
+
+**Static axis — any OS, including macOS.** Re-scan every variant through the four watchlists, then
+rebuild the table and figures from your fresh numbers:
+
+```sh
+./reproduce.sh measure        # build + scan all variants on disk -> results/ebpfkit-tiers-persample.tsv
+./reproduce.sh benign-matrix  # re-scan the 85 benign tools (false positives)
+./reproduce.sh all            # rebuild the table + figures from your measurement
+```
+
+**In-kernel axis (load-time + bpftool) — Linux host with KVM, or Windows Docker Desktop + WSL2.**
+macOS cannot do this: Docker Desktop on macOS exposes no `/dev/kvm`. Each run boots a disposable
+Ubuntu 24.04 / kernel-6.8 guest under QEMU/KVM, loads the object into that kernel, reads the
+verdict, and discards the guest:
+
+```sh
+docker run --rm --device /dev/kvm alpine ls -l /dev/kvm   # confirm KVM reaches Docker first
+
+./reproduce.sh measure --vm       # re-measure the load-time + bpftool columns over the corpus
+./reproduce.sh all                # rebuild the table/figures  (or: ./reproduce.sh all --vm does both)
+
+# one object through one in-kernel detector (boots a fresh guest, runs it, discards it):
+./reproduce.sh detector loadtime <path.o>
+./reproduce.sh detector bpftool  <path.o>
+```
+
+Because the constructed variants are static source-only by design, the in-kernel columns are
+exercised mainly on the loadable rootkit baselines and any real object you supply; the paper's
+load-time / bpftool numbers (9 each, equal to base) come from that loadable set. Full KVM
+prerequisites and troubleshooting are in [`isolated-vm/README.md`](isolated-vm/README.md); the
+per-OS matrix is in [`REPRODUCE.md`](REPRODUCE.md).
+
 Where to read the results: **`results/README.md`** (the guide), **`results/ebpfkit-tiers.md`** (the
 four-watchlist coverage and the false-positive cost), **`results/deed-positive-corpus.md`** (how the
 62 attacks are defined), **`results/corpus-index.md`** (every sample by goal),
