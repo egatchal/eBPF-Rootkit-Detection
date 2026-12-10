@@ -72,10 +72,10 @@ samples **static / source-only, in-envelope**: see [Scope](#scope) below.
 ### Build and scan any program
 
 ```sh
-# build all samples (variants, benign, mal sources)
-for c in $(find variants benign mal -name '*.bpf.c' 2>/dev/null); do
-  clang -O2 -g -target bpf -c "$c" -o "${c%.c}.o"
-done
+# build all samples (variants, benign, mal sources) in Docker, no host toolchain.
+# This applies the benchmark compile contract every CO-RE sample needs:
+#   clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I isolated-vm/build
+./isolated-vm/build/build-all.sh
 
 # scan one object (D2 default; D3=1 for full hardening)
 ./detectors/static-helper-scan/demo.sh <obj>
