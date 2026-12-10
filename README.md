@@ -47,6 +47,14 @@ inputs — use the targets below, then `./reproduce.sh all` rebuilds the outputs
 | **Rootkits** — 6 real (positive controls) | `./reproduce.sh rootkit-baselines`<br>`./reproduce.sh ebpfkit-baseline` | loadable ones via `measure --vm` |
 | **Everything, then rebuild outputs** | `./reproduce.sh all` *(replay)* | `./reproduce.sh all --vm` *(full re-measure)* |
 
+**Browse the programs themselves:**
+
+| Input set | Where the source lives | Index to read |
+|-----------|------------------------|----------------|
+| **Variants** (the 62 attacks) | [`variants/`](variants/) — `.bpf.c` organized by goal (`read/ falsify/ hide-deny/ kill/`), each with a `base/` control and `variants/` evasions | [`results/corpus-index.md`](results/corpus-index.md) |
+| **Benign** (85 tools) | [`benign/`](benign/) — `.bpf.c` grouped by the watched helper each legitimately uses | [`benign/CASES.md`](benign/CASES.md) |
+| **Rootkits** (6 real) | [`rootkits/`](rootkits/) — build scripts + notes per rootkit (the compiled objects themselves are gitignored, built or dropped into `mal/`) | [`results/baseline-rootkits.md`](results/baseline-rootkits.md) |
+
 **One program through one detector** — a benign case by name, or any `.o` path (a variant, a rootkit,
 or your own object):
 
