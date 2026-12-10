@@ -8,20 +8,48 @@ static, helper-based detectors do not watch, and therefore evade detection.
 
 **Group:** Einar Gatchalian (`egatchal`), Jason Nguyen (`jasonqn`), Tarek Hariri (`haririt`)
 
-## Quick start (Linux, macOS, Windows)
+## Run it (out of the box)
 
-With Docker running, one driver regenerates the paper's figures and tables on any OS:
+**Prerequisite:** [Docker](https://docs.docker.com/get-docker/) installed and running. Nothing else
+is installed on your host — every tool runs in a container. On Windows, run the commands from Git
+Bash or WSL2. The in-kernel detectors additionally need **KVM** (Linux, or Windows Docker Desktop +
+WSL2 — **not macOS**); everything else, including every figure and table, runs without it.
 
 ```sh
-./reproduce.sh all     # table + figures from the committed measurements (Docker only)
-./reproduce.sh help    # list every target
+git clone https://github.com/egatchal/eBPF-Rootkit-Detection
+cd eBPF-Rootkit-Detection
+./reproduce.sh all        # regenerate every table + figure from the committed measurements
+./reproduce.sh help       # list every target
 ```
 
-On Windows run it from Git Bash or WSL2 (the same command). The in-kernel VM detectors
-need KVM and so want a Linux host, but every figure and table reproduces without the VM
-from the committed data. Full requirements and the per-OS matrix are in
-[`REPRODUCE.md`](REPRODUCE.md). The full walkthrough, including how the four watchlists
-work, is under [Reproduce the full measurement](#reproduce-the-full-measurement) below.
+`all` replays the committed measurements into the paper's table (`results/attack-labels.csv`) and
+figures (`figures/out/`). To **re-measure from scratch** — actually re-run the detectors over the
+inputs — use the targets below, then `./reproduce.sh all` rebuilds the outputs from your fresh run.
+
+**Measure any input set against the detectors:**
+
+| Measure… | Static axis — any OS (Docker) | + in-kernel axis — Linux/WSL2 + KVM |
+|----------|-------------------------------|-------------------------------------|
+| **Variants** — the 62 attacks (true positives) | `./reproduce.sh measure` | `./reproduce.sh measure --vm` |
+| **Benign** — 85 real tools (false positives) | `./reproduce.sh benign-matrix` | `./reproduce.sh benign-matrix --vm` |
+| **Rootkits** — 6 real (positive controls) | `./reproduce.sh rootkit-baselines`<br>`./reproduce.sh ebpfkit-baseline` | loadable ones via `measure --vm` |
+| **Everything, then rebuild outputs** | `./reproduce.sh all` *(replay)* | `./reproduce.sh all --vm` *(full re-measure)* |
+
+**One program through one detector** — a benign case by name, or any `.o` path (a variant, a rootkit,
+or your own object):
+
+```sh
+./reproduce.sh detector <static-scan|ebpfkit-monitor|bpftool|tracee|loadtime> <case-or-path.o>
+./reproduce.sh scan <path.o>     # ebpfkit-monitor at all four watchlists at once
+```
+
+**Getting KVM** (only for the `--vm` targets): check it reaches Docker with
+`docker run --rm --device /dev/kvm alpine ls -l /dev/kvm`, and if that errors, follow
+[Enabling KVM](REPRODUCE.md#enabling-kvm) (Linux: BIOS virtualization + `usermod -aG kvm $USER`;
+Windows: Docker Desktop WSL2 backend; **macOS: not supported** — run `--vm` targets on Linux or
+WSL2). On macOS the static axis (the headline `ebpfkit-monitor` watchlists) still runs fully. Full
+per-OS matrix: [`REPRODUCE.md`](REPRODUCE.md); deeper walkthrough (watchlists, where to read
+results): [Reproduce the full measurement](#reproduce-the-full-measurement) below.
 
 ## Quick demo
 
@@ -141,73 +169,28 @@ whole corpus into `results/ebpfkit-tiers-persample.tsv`.
 The two in-VM detectors (load-time and bpftool) sit at the base watchlist, 9 each. **23 of 62
 attacks evade the widest watchlist, and 12 of those are caught by no watchlist at any width.**
 
-### Pick what to measure: variants, benign tools, or rootkits
+### How the re-measurement targets work (static vs. in-kernel)
 
-The benchmark has three input sets, and you can measure any one of them on its own against the
-detectors:
+The targets in [Run it](#run-it-out-of-the-box) fall into two axes, and it helps to know why they
+differ:
 
-| Corpus | What it measures | Static axis (any OS) | + in-kernel axis (KVM) |
-|--------|------------------|----------------------|------------------------|
-| **Variants** — the 62 constructed attacks | true-positive coverage | `./reproduce.sh measure` | `./reproduce.sh measure --vm` |
-| **Benign** — 85 real tools | false-positive cost | `./reproduce.sh benign-matrix` | `./reproduce.sh benign-matrix --vm` |
-| **Rootkits** — 6 real rootkits | positive controls | `./reproduce.sh rootkit-baselines`<br>`./reproduce.sh ebpfkit-baseline` | loadable ones via `measure --vm` |
+- **Static axis — any OS.** `ebpfkit-monitor` reads the on-disk ELF, so `measure`, `benign-matrix`,
+  `rootkit-baselines`, and `scan` run anywhere Docker runs. `measure` first builds every variant
+  object (they are gitignored, so a fresh clone compiles them in Docker) and then scans each at
+  base/V1/V2/V3, rewriting `results/ebpfkit-tiers-persample.tsv`.
+- **In-kernel axis — KVM.** The **load-time** and **bpftool** detectors read inside a real kernel:
+  each `--vm` run boots a disposable Ubuntu 24.04 / kernel-6.8 guest under QEMU/KVM, loads the
+  object, reads the verdict, and discards the guest. These need `/dev/kvm` (Linux or WSL2, not
+  macOS) — see [Enabling KVM](REPRODUCE.md#enabling-kvm). Because the constructed variants are
+  static source-only by design, the in-kernel columns are exercised mainly on the loadable rootkit
+  baselines and any real object you supply, which is why the paper's load-time / bpftool numbers
+  (9 each) equal the `base` watchlist.
 
-After any re-measurement, `./reproduce.sh all` rebuilds the table and figures from the fresh numbers.
 Recorded references: benign detail in [`benign/CASES.md`](benign/CASES.md), the rootkit table in
-[`results/baseline-rootkits.md`](results/baseline-rootkits.md). (`ebpfkit-baseline` needs the
-operator-supplied ebpfkit object dropped in `mal/ebpfkit/` — see
-[`rootkits/README.md`](rootkits/README.md); the other rootkits build from source.)
-
-And **any single program through any single detector** — a benign case by name, a variant `.o`, a
-rootkit `.o`, or your own object:
-
-```sh
-./reproduce.sh detector <static-scan|ebpfkit-monitor|bpftool|tracee|loadtime> <case-name-or-path.o>
-./reproduce.sh scan <path.o>     # ebpfkit-monitor at all four watchlists at once
-```
-
-### Re-running the detectors yourself (static vs. in-kernel)
-
-The paper measures three detectors — one **static** (`ebpfkit-monitor`, reads the on-disk ELF) and
-two **in-kernel** (**load-time** and **bpftool-based**). They re-run differently, because the
-in-kernel pair needs a real running kernel:
-
-| Detector | Where it reads | Re-run with | Needs |
-|----------|----------------|-------------|-------|
-| `ebpfkit-monitor` (base→V3) | on-disk ELF, before load | `./reproduce.sh measure` | Docker (any OS) |
-| **load-time** | at `BPF_PROG_LOAD`, in kernel | `./reproduce.sh measure --vm` | Docker **+ KVM** |
-| **bpftool-based** | loaded program's translated bytecode | `./reproduce.sh measure --vm` | Docker **+ KVM** |
-
-**Static axis — any OS, including macOS.** Re-scan every variant through the four watchlists, then
-rebuild the table and figures from your fresh numbers:
-
-```sh
-./reproduce.sh measure        # build + scan all variants on disk -> results/ebpfkit-tiers-persample.tsv
-./reproduce.sh benign-matrix  # re-scan the 85 benign tools (false positives)
-./reproduce.sh all            # rebuild the table + figures from your measurement
-```
-
-**In-kernel axis (load-time + bpftool) — Linux host with KVM, or Windows Docker Desktop + WSL2.**
-macOS cannot do this: Docker Desktop on macOS exposes no `/dev/kvm`. Each run boots a disposable
-Ubuntu 24.04 / kernel-6.8 guest under QEMU/KVM, loads the object into that kernel, reads the
-verdict, and discards the guest:
-
-```sh
-docker run --rm --device /dev/kvm alpine ls -l /dev/kvm   # confirm KVM reaches Docker first
-
-./reproduce.sh measure --vm       # re-measure the load-time + bpftool columns over the corpus
-./reproduce.sh all                # rebuild the table/figures  (or: ./reproduce.sh all --vm does both)
-
-# one object through one in-kernel detector (boots a fresh guest, runs it, discards it):
-./reproduce.sh detector loadtime <path.o>
-./reproduce.sh detector bpftool  <path.o>
-```
-
-Because the constructed variants are static source-only by design, the in-kernel columns are
-exercised mainly on the loadable rootkit baselines and any real object you supply; the paper's
-load-time / bpftool numbers (9 each, equal to base) come from that loadable set. Full KVM
-prerequisites and troubleshooting are in [`isolated-vm/README.md`](isolated-vm/README.md); the
-per-OS matrix is in [`REPRODUCE.md`](REPRODUCE.md).
+[`results/baseline-rootkits.md`](results/baseline-rootkits.md), VM harness details in
+[`isolated-vm/README.md`](isolated-vm/README.md). (`ebpfkit-baseline` needs the operator-supplied
+ebpfkit object dropped in `mal/ebpfkit/` — see [`rootkits/README.md`](rootkits/README.md); the other
+rootkits build from source.)
 
 Where to read the results: **`results/README.md`** (the guide), **`results/ebpfkit-tiers.md`** (the
 four-watchlist coverage and the false-positive cost), **`results/deed-positive-corpus.md`** (how the

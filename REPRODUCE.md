@@ -56,6 +56,34 @@ TSVs) are **committed in `results/`**, so every figure and every table regenerat
 three platforms without the VM. You need the VM only to re-measure the in-kernel axis from
 scratch.
 
+### Enabling KVM
+
+You need this **only** for the in-kernel detectors (`measure --vm`, `all --vm`, and
+`detector loadtime|bpftool|tracee`). The one check that works on every platform:
+
+```sh
+docker run --rm --device /dev/kvm alpine ls -l /dev/kvm
+```
+
+If it prints a `/dev/kvm` device line, you are ready. If it errors, set it up for your
+platform:
+
+- **Linux** — KVM ships in the kernel; you mainly need CPU virtualization on and permission
+  to use the device.
+  1. Enable virtualization (Intel VT-x / AMD-V) in the BIOS/UEFI if it is off.
+  2. Confirm support: `sudo apt-get install cpu-checker && kvm-ok` should report *KVM
+     acceleration can be used*, and `ls /dev/kvm` should exist.
+  3. Grant your user access: `sudo usermod -aG kvm $USER`, then log out and back in.
+  4. Re-run the Docker check above (Docker Engine passes `--device /dev/kvm` straight through).
+- **Windows** — use **Docker Desktop with the WSL2 backend** (Settings → General → *Use the
+  WSL 2 based engine*). WSL2 provides nested virtualization, so `/dev/kvm` appears inside the
+  Docker VM on most recent Windows 11 builds. Run the repo's commands from a Git Bash or WSL2
+  shell and re-run the Docker check. If `/dev/kvm` is absent, `wsl --update` and retry; some
+  hosts still will not expose it, in which case use a Linux machine for the VM path.
+- **macOS** — not supported. Docker Desktop's Linux VM does not expose `/dev/kvm` and there is
+  no software fallback. Run the static targets on the Mac and the `--vm` targets on a Linux
+  host (a cloud Linux VM with nested virtualization enabled works too).
+
 ## Quick start
 
 From a clone, with Docker running:
