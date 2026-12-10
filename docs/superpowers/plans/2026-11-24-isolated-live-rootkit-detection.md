@@ -208,28 +208,28 @@ git commit -m "isolated-vm: tracee behavioral detector plumbing, validated on be
 
 **Files:**
 - Create: `isolated-vm/README.md` already exists from Task 1, **extend** it into the full testbed guide (the three modes `--smoke`/`--bpftool`/`--tracee`, the `--obj` drop-in, how the gated genuine-rootkit run is performed by the operator, the cyber-safeguard note, the baseline-by-name limitation).
-- Create: `results/live-rootkit-testbed.md`, the record: what the isolated testbed is, the benign-validation results for both detectors (bpftool two-axis on `write-user-test`; Tracee behavioral with `POSITIVE_CONTROL: pass` + `BASELINE_NOISE`), the spike investigation findings (KVM-in-Docker; genuine ebpfkit's XDP C2 exceeds the modern verifier; the kprobe-only path), and the **gated operator handoff** (drop the rootkit in via `--obj`, what to refine, baseline name+symbol, and the safeguard context). No fabricated genuine-rootkit verdicts.
+- Create: `results/archive/live-rootkit-testbed.md`, the record: what the isolated testbed is, the benign-validation results for both detectors (bpftool two-axis on `write-user-test`; Tracee behavioral with `POSITIVE_CONTROL: pass` + `BASELINE_NOISE`), the spike investigation findings (KVM-in-Docker; genuine ebpfkit's XDP C2 exceeds the modern verifier; the kprobe-only path), and the **gated operator handoff** (drop the rootkit in via `--obj`, what to refine, baseline name+symbol, and the safeguard context). No fabricated genuine-rootkit verdicts.
 - Modify: `rootkits/README.md`, safety policy: statically analyzed in the workspace; may be run live **only** inside the isolated disposable VM (no route out, discarded after use, never on the host/WSL2 kernel), and that live run is operator-performed under the cyber-safeguard gate.
 - Modify: `detectors/README.md`, note the new `isolated-vm/` testbed: bpftool + Tracee runnable inside a disposable 6.8 guest (override_return loadable there, unlike WSL2), validated against benign eBPF; genuine-rootkit data point pending the gated run.
-- Modify: `results/README.md` and `results/evasion-matrix.md`, reference the testbed record; state honestly it does not change the on-disk static claims and the genuine-rootkit live verdicts are pending.
-- Modify: `isolated-vm/demo.sh`, add `--all` that runs smoke → bpftool → tracee (the benign-validated chain) and assembles `results/live-rootkit-testbed.md`'s benign-validation section from the verdict files.
+- Modify: `results/README.md` and `results/archive/evasion-matrix.md`, reference the testbed record; state honestly it does not change the on-disk static claims and the genuine-rootkit live verdicts are pending.
+- Modify: `isolated-vm/demo.sh`, add `--all` that runs smoke → bpftool → tracee (the benign-validated chain) and assembles `results/archive/live-rootkit-testbed.md`'s benign-validation section from the verdict files.
 
 **Interfaces:**
 - Consumes: `bpftool-verdict.txt` (Task 4), `tracee-verdict.txt` (Task 5).
-- Produces: `results/live-rootkit-testbed.md`; `demo.sh --all` as the one-command benign-validation reproduction.
+- Produces: `results/archive/live-rootkit-testbed.md`; `demo.sh --all` as the one-command benign-validation reproduction.
 
-- [ ] **Step 1: Write the acceptance check**: `./isolated-vm/demo.sh --all` runs smoke → bpftool → tracee and (re)generates the benign-validation section of `results/live-rootkit-testbed.md` from the two verdict files (bpftool `ENUMERABLE`/helper lines; Tracee `SIGNATURE_TRIPPED`/`POSITIVE_CONTROL`/`BASELINE_NOISE`). The doc clearly separates "validated now (benign)" from "pending the gated genuine-rootkit run". Cross-links resolve.
+- [ ] **Step 1: Write the acceptance check**: `./isolated-vm/demo.sh --all` runs smoke → bpftool → tracee and (re)generates the benign-validation section of `results/archive/live-rootkit-testbed.md` from the two verdict files (bpftool `ENUMERABLE`/helper lines; Tracee `SIGNATURE_TRIPPED`/`POSITIVE_CONTROL`/`BASELINE_NOISE`). The doc clearly separates "validated now (benign)" from "pending the gated genuine-rootkit run". Cross-links resolve.
 
 - [ ] **Step 2: Run it and watch it fail**: `./isolated-vm/demo.sh --all`. Expected: FAIL (`--all` not wired).
 
-- [ ] **Step 3: Implement the consolidation**: wire `--all`; write `results/live-rootkit-testbed.md`; extend `isolated-vm/README.md`; update `rootkits/README.md` (policy), `detectors/README.md`, `results/evasion-matrix.md`, `results/README.md`. Honest framing throughout: the testbed + plumbing are validated against benign eBPF; the genuine-rootkit verdicts are a gated, operator-run step; the on-disk static claims are unchanged.
+- [ ] **Step 3: Implement the consolidation**: wire `--all`; write `results/archive/live-rootkit-testbed.md`; extend `isolated-vm/README.md`; update `rootkits/README.md` (policy), `detectors/README.md`, `results/archive/evasion-matrix.md`, `results/README.md`. Honest framing throughout: the testbed + plumbing are validated against benign eBPF; the genuine-rootkit verdicts are a gated, operator-run step; the on-disk static claims are unchanged.
 
 - [ ] **Step 4: Run the acceptance check**: `./isolated-vm/demo.sh --all`. Expected: the doc regenerates with the benign-validation verdicts and the pending/gated section; docs cross-reference correctly.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add results/live-rootkit-testbed.md rootkits/README.md detectors/README.md results/evasion-matrix.md results/README.md isolated-vm/README.md isolated-vm/demo.sh
+git add results/archive/live-rootkit-testbed.md rootkits/README.md detectors/README.md results/archive/evasion-matrix.md results/README.md isolated-vm/README.md isolated-vm/demo.sh
 git commit -m "results: isolated live-rootkit testbed + benign-validation record; policy + matrix + gated handoff"
 ```
 

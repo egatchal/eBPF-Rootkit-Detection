@@ -13,5 +13,5 @@ ebpfkit base (2 helpers),static,9,62
 ebpfkit V1 (9 helpers),static,17,62
 ebpfkit V2 (+chan/net),static,34,62
 ebpfkit V3 (+prog-type),static,39,62
-load-time,runtime,8,62
-bpftool (post-load),runtime,7,62
+load-time,runtime,9,62
+bpftool (post-load),runtime,9,62

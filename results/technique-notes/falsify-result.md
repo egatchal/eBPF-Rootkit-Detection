@@ -86,5 +86,5 @@ docker run --rm -v "$PWD/variants/falsify/src:/samples:ro" \
 ## Comparison to baseline
 
 - Baseline (original ebpfkit): **CAUGHT** via `BpfProbeWriteUser`
-  (see `../../results/baseline-ebpfkit.md`).
+  (see `../../../archive/baseline-ebpfkit.md`).
 - This variant: **TBD**.

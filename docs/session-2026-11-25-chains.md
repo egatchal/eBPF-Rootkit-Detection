@@ -85,7 +85,7 @@ two dirs do, they are all classic-eBPF style, no includes.)
    rules (`fmod_ret` deny), output-channel awareness (ringbuf/seq), cross-object/map dataflow
    (relay/frag). Each should be wired into `scan.sh` and re-measured with the before/after TP-vs-FP
    table, like the 2026-11-25 harden round in `results/technique-notes/read-chain-blindspot.md`.
-4. **Integrate into the suite's result tables**: these dirs are not yet in `results/evasion-matrix.md`.
+4. **Integrate into the suite's result tables**: these dirs are not yet in `results/archive/evasion-matrix.md`.
 5. **TripleCross baseline** still deferred (per `rootkits/README.md`).
 
 ## Guardrail note (important for future sessions)

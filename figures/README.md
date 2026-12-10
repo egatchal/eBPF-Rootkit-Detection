@@ -25,8 +25,10 @@ figures/render.sh    # build pinned image, render out/*.pdf + out/*.png
 | `fig1_capability` | RQ1 | Per capability, attacks detected by the widest external list (ebpfkit V3) vs. that evade, reads leak most; write/forge/kill are nearly forced onto a watched helper |
 | `fig2_coverage` | RQ2 | Detection coverage per **external** detector, ebpfkit at four widths (base→V1→V2→V3) **and** the two in-kernel helper-ID inspectors (load-time, post-load bpftool), all of 62 |
 | `fig3_tradeoff` | RQ3 | Evasion coverage (of 62) vs. benign false-positive cost (of 85) as the one helper list widens; the V1→V2 step is the inflection (27→55% coverage, 6→61% FP) |
-| `fig4_structural_floor` | RQ2/RQ3 | Attacks still missed at each width, split into the shrinkable substitution pool vs. the flat structural floor (12) no width reaches |
+| `fig4_floor` | RQ2/RQ3 | Attacks still missed at each width, split into the shrinkable substitution pool vs. the flat set (12) no width reaches |
 | `fig5_technique` | RQ2 | **Attack-type breakdown** (substitution / fragmentation / semantic-gap / mixed), detected by V3 vs. evades, fragmentation is now mostly **detected**, because an attack is caught if any leg uses a watched helper |
+| `fig6_class_by_detector` | RQ2 | Evasion class detected vs. evades, as small multiples, one panel per detector |
+| `fig7_capability_by_detector` | RQ2 | Capability detected vs. evades, as small multiples, one panel per detector |
 
 ## Data provenance
 
@@ -36,7 +38,9 @@ re-measured and validated on **2026-12-08** (see
 [`../results/ebpfkit-tiers.md`](../results/ebpfkit-tiers.md)). Each CSV header names its exact source.
 
 Headline numbers (of 62 attacks):
-- Coverage: ebpfkit base **9** · V1 **17** · V2 **34** · V3 **39** · load-time **8** · bpftool **7**.
+- Coverage: ebpfkit base **9** · V1 **17** · V2 **34** · V3 **39** · load-time **9** · bpftool **9**.
+  (load-time and bpftool enumerate every program of the object, so on the loadable set they
+  equal the ebpfkit `base` watchlist; re-measured 2026-12-09.)
 - Trade-off: evasion detected 15 → 28 → 57 → 65% · benign FP 0 → 6 → 61 → 61% (of 85).
 - Capability (detected by V3 / evades): read 16/17 · forge 12/1 · write 3/1 · kill 4/0 · network 4/4.
 - Structural floor = **12** (semantic-gap 5 + fragmentation 2 + mixed 5), flat at every width.

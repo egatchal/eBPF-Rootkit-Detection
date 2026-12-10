@@ -104,7 +104,7 @@ of the parser failing to see the program.
 Re-expresses tiers already scanned in `results/`: base ≈ `ebpfkit-monitor` D0 `{36,58}`;
 V1 ≈ `static-scan` D2 core; V2 ≈ `D3_OUTPUT ∪ D3_KREAD(any-attach) ∪ D4_NET`;
 V3 ≈ `D3_PROGTYPE ∪ attach-context` (+ `D3_KFUNC` as the cross-parser piece). Reconcile against
-`results/false-positives.md`, `results/d3-hardening.md`, `benign/D3-PROBES.md`, `detectors/LANDSCAPE.md`.
+`results/archive/false-positives.md`, `results/archive/d3-hardening.md`, `benign/D3-PROBES.md`, `detectors/LANDSCAPE.md`.
 
 ## Non-goals
 

@@ -118,9 +118,9 @@ out the (static-only) `.o`.
 
 **Carving the Hide object once a parent is in hand:** the embedded BPF modules are
 `ET_REL` ELF objects with `e_machine == 0xf7` (BPF). Scan the parent for ELF magic
-(`\x7fELF`) with that machine type and extract each region, no execution. Our
-`../tools/extract-assets/` already carves `ebpfkit`'s embedded objects and is the natural
-place to add a generic "carve BPF `.o` from any binary" mode.
+(`\x7fELF`) with that machine type and extract each region, no execution. The carved
+object can then be dropped into `../mal/` and scanned with the detector like any other
+sample.
 
 **Verifying a carved object is the right one:** confirm its SHA-256 is `b8c8f988…` and that
 it contains the Hide marker strings from the Synacktiv rule `MAL_LinkPro_Hide_ELF_BPF_Oct25`

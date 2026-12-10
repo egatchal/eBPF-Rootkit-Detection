@@ -8,6 +8,21 @@ static, helper-based detectors do not watch, and therefore evade detection.
 
 **Group:** Einar Gatchalian (`egatchal`), Jason Nguyen (`jasonqn`), Tarek Hariri (`haririt`)
 
+## Quick start (Linux, macOS, Windows)
+
+With Docker running, one driver regenerates the paper's figures and tables on any OS:
+
+```sh
+./reproduce.sh all     # table + figures from the committed measurements (Docker only)
+./reproduce.sh help    # list every target
+```
+
+On Windows run it from Git Bash or WSL2 (the same command). The in-kernel VM detectors
+need KVM and so want a Linux host, but every figure and table reproduces without the VM
+from the committed data. Full requirements and the per-OS matrix are in
+[`REPRODUCE.md`](REPRODUCE.md). The full walkthrough, including how the four watchlists
+work, is under [Reproduce the full measurement](#reproduce-the-full-measurement) below.
+
 ## Quick demo
 
 With Docker running, one command compiles the benign cases and runs the static
@@ -19,7 +34,8 @@ helper-based detector on each, printing a caught/missed table:
 
 Every benign case is a legitimate use of a flagged helper, yet the detector flags it,
 showing it keys on the helper, not intent (false positives). See `benign/CASES.md`. The
-real rootkit baseline (ebpfkit = CAUGHT) is in `results/baseline-ebpfkit.md`.
+real rootkit baselines (ebpfkit, bad-bpf, TripleCross, hide_ebpf, boopkit = CAUGHT) are in
+`results/baseline-rootkits.md`.
 
 To run **any detector against any program** (benign case name or a `.o` path) with one
 uniform caught/missed verdict:
@@ -83,74 +99,90 @@ Full prerequisites, the Git-Bash `MSYS_NO_PATHCONV=1` note, and details: **`isol
 
 ## Reproduce the full measurement
 
-Build every evasion sample and scan it under the detector **as it is today (D2)** and with the
-four **hardening rules on (D3)**. Docker only, nothing is installed on the host.
+The paper's numbers are regenerated with one driver, Docker only, nothing installed on the host.
+Full requirements and the cross-platform (Linux / macOS / Windows) guide are in
+[`REPRODUCE.md`](REPRODUCE.md):
 
 ```sh
-# 1. build all samples
-docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/w" -w /w debian:12-slim sh -c \
-  'apt-get update -qq>/dev/null 2>&1; apt-get install -y -qq clang llvm libbpf-dev>/dev/null 2>&1; \
-   for c in $(find variants -name "*.bpf.c"); do o="${c%.c}.o"; \
-     clang -O2 -g -target bpf -c "$c" -o "$o" 2>/dev/null \
-     || clang -O2 -g -target bpf -I/usr/include/x86_64-linux-gnu -c "$c" -o "$o"; done'
-
-# 2. scan EVERY sample under D2 and D3 -> a caught/missed table + totals
-for o in $(find variants -name '*.bpf.o'); do
-  ./detectors/static-helper-scan/demo.sh "$o"      >/dev/null 2>&1 && d2=missed || d2=caught
-  D3=1 ./detectors/static-helper-scan/demo.sh "$o" >/dev/null 2>&1 && d3=missed || d3=caught
-  printf '%-26s D2=%-7s D3=%s\n' "$(basename "${o%.bpf.o}")" "$d2" "$d3"
-done     # expect 22 caught@D2, 50 caught@D3 of 82 (a few minutes; one container per scan)
-
-# 3. inspect one sample (and see which rule fired)
-./detectors/static-helper-scan/demo.sh <obj>            # D2
-D3=1 ./detectors/static-helper-scan/demo.sh <obj>       # D3  (or D3_PROGTYPE=1 / D3_OUTPUT=1 / D3_KREAD=1 / D3_KFUNC=1 per-rule)
+./reproduce.sh attack-labels    # rebuild results/attack-labels.csv and print the validation totals
+./reproduce.sh figures          # render every figure from that table into figures/out/
+./reproduce.sh help             # list every target
 ```
 
-> **Benign and malicious, side by side:** `./demo.sh` (above) prints the **benign** false-positive
-> table; the loop here prints the **malicious** caught/missed table. Same detector, both corpora.
+`attack-labels.csv` is the canonical per-attack table (62 attacks, one row each, with the verdict
+under each watchlist). See `results/README.md` for the full reader's guide.
 
-**Headline result** (all 82 samples, `results/full-corpus-scan.md`):
+### The four watchlists (base → V1 → V2 → V3)
 
-| Detector | Caught | |
-|----------|:------:|--|
-| **D2**: today's watchlist | **22 / 82** | the obvious evasions slip past |
-| **D3**: + 4 hardening rules | **50 / 82** | catches the on-helper evasions, at a false-positive cost |
-| **survive D3** | **32 / 82** | off-helper-axis, no watchlist can reach them |
+The paper measures **one tool, `ebpfkit-monitor`, run at four widening watchlists** — not four
+separate versions of the tool. The watchlists are four *nested* helper sets, so a single scan
+runs the parser once and applies all four to that same parse, printing a `clean`/`FLAGGED`
+verdict at each width:
 
-Where to read the results: **`variants/README.md`** (the benchmark), **`results/corpus-index.md`**
-(every sample by goal), **`results/full-corpus-scan.md`** (the coverage table),
-**`results/d3-hardening.md`** (each rule's gain vs. false-positive cost),
-**`results/attack-surface.md`** (why read is the hard case),
-**`results/offaxis-parity.md`** (why the forge/write goals are chokepoints, not blind spots),
-**`results/cross-detector.md`** (same benchmark through ebpfkit-monitor vs D2 vs D3, strict nesting 9⊂22⊂50).
+```sh
+./reproduce.sh scan <path.o>    # one object → its verdict at base, V1, V2, and V3 in one run
+```
+
+So you never *select* a watchlist — you read the column you care about. Only *what counts as
+dangerous* changes between widths, never how the bytecode is parsed. The four helper sets are
+defined in [`detectors/ebpfkit-tiers/tiers.sh`](detectors/ebpfkit-tiers/tiers.sh); edit the lists
+there to change what a watchlist flags. `./reproduce.sh measure` re-applies all four across the
+whole corpus into `results/ebpfkit-tiers-persample.tsv`.
+
+**Headline result** (62 execution-verified attacks, `results/ebpfkit-tiers.md`):
+
+| Watchlist | What it adds | Attacks caught | Benign flagged (of 85) |
+|-----------|--------------|:--------------:|:----------------------:|
+| **base** | ebpfkit as published (2 helpers) | **9 / 62** (15%) | 0 (0%) |
+| **V1** | + core dangerous helpers | **17 / 62** (27%) | 6% |
+| **V2** | + output / kernel-read / net helpers | **34 / 62** (55%) | 61% |
+| **V3** | + program-type / attach context | **39 / 62** (63%) | 61% |
+
+The two in-VM detectors (load-time and bpftool) sit at the base watchlist, 9 each. **23 of 62
+attacks evade the widest watchlist, and 12 of those are caught by no watchlist at any width.**
+
+Where to read the results: **`results/README.md`** (the guide), **`results/ebpfkit-tiers.md`** (the
+four-watchlist coverage and the false-positive cost), **`results/deed-positive-corpus.md`** (how the
+62 attacks are defined), **`results/corpus-index.md`** (every sample by goal),
+**`results/attack-surface.md`** (why read is the hard case), **`results/baseline-rootkits.md`** (the
+real rootkits as positive controls).
+
+> **Per-object static scan (secondary).** The in-repo scanner verdicts any single object without a
+> VM. Use it to inspect one sample:
+>
+> ```sh
+> ./detectors/static-helper-scan/demo.sh <obj>      # baseline watchlist
+> D3=1 ./detectors/static-helper-scan/demo.sh <obj>  # with the hardening rules on
+> ```
 
 ## Findings
 
-Measured across 82 evasion/control samples and a 14-case benign set:
+Measured across 62 execution-verified attacks and an 85-program benign set:
 
-1. **Today's detector misses most evasions.** The baseline helper watchlist (**D2**) catches only
-   **22/82**: the majority reach their effect without ever calling a watched helper.
+1. **Today's detector misses most evasions.** The as-published watchlist (**base**) catches only
+   **9/62**: the majority reach their effect without ever calling a watched helper.
 
-2. **Hardening helps but cannot win.** Four added rules (**D3**) raise coverage to **50/82**, but
-   **32 survive**, and the gains carry a real false-positive cost: on a realistic benign set the
-   on-axis rules run roughly **1:1 to 1:2** true-to-false positives (they flag ordinary `#113`
-   tracers and normal ringbuf/seq telemetry).
+2. **Widening the watchlist helps but cannot win.** Widening to V3 raises coverage to **39/62**, but
+   **23 still evade**, and the gains carry a real false-positive cost: the step to V2 lifts benign
+   false positives from 6% to **61%** of 85 ordinary tracing tools, because output, kernel-read, and
+   network helpers are ubiquitous in benign observability.
 
-3. **On-axis vs off-axis is the structural result.** Evasions that swap one watched helper for an
-   unwatched sibling (`#112`→`#113`→`#116`→`#4`→typed loads) are an *endless arms race*, the list
-   can always be widened, but there is always another route, at rising FP cost. Evasions that leave
-   the helper axis entirely (`fmod_ret` program type, kfuncs, direct typed loads, plain-map output)
-   are **unreachable by any watchlist**: 13 of the 20 survivors.
+3. **Twelve attacks are caught by no watchlist at any width.** Evasions that swap one watched helper
+   for an unwatched sibling (`#112` to `#113` to `#116` to `#4` to typed loads) can be chased by a
+   wider list, at rising false-positive cost. Evasions that leave the helper axis entirely
+   (`fmod_ret` program type, kfuncs by name, direct typed loads, plain-map output, a packet drop by
+   return code) are **reachable by no watchlist**: 12 of the 23 that evade the widest list.
 
 4. **Detectability tracks how many primitives a goal has.** **read** has many interchangeable routes
-   → widely evadable; **falsify** has a single user-write helper (`#36`) → a genuine chokepoint;
-   **exfil** has *no* watched output helper → zero baseline coverage; **kill** is a hard chokepoint
-   → no evasion exists at all.
+   and is widely evadable (17 of 33 evade the widest list). **forge a return** and **kill** are near
+   chokepoints (1 of 13 and 0 of 4 evade). **network tamper** splits evenly (4 of 8 evade). The
+   capability with the most routes is the one the detector covers worst.
 
-**Bottom line:** static helper-ID detection, the field's standard approach, covers **under a third
-of the evasion space as deployed**, and hardening it is a false-positive-laden arms race on-axis and
-powerless off-axis. *A point watchlist cannot cover a combinatorial attack surface that has off-axis
-exits.* Full detail: `results/attack-surface.md`, `results/full-corpus-scan.md`, `results/d3-hardening.md`.
+**Bottom line:** static helper-ID detection, the field's standard approach, covers well under
+two-thirds of this attack set at the widest watchlist, and getting there flags most benign tracers.
+A watchlist keyed on which helpers a program calls cannot cover an attack surface that has routes off
+that axis. Full detail: `results/ebpfkit-tiers.md`, `results/attack-surface.md`,
+`results/deed-positive-corpus.md`.
 
 ---
 
@@ -228,19 +260,20 @@ verifier-accepted**.
 ### Results (measured, the guiding questions, answered)
 
 - **Can *permitted* (unflagged) helpers still reach malicious effects and evade detection?**
-  **Yes**: 60/82 evasions use no watched helper, and 32 evade even the hardened detector
-  (`results/full-corpus-scan.md`).
+  **Yes**: the as-published watchlist catches only 9 of 62 attacks, and 23 evade even the widest
+  watchlist (`results/ebpfkit-tiers.md`).
 - **Do benign programs using *flagged* helpers get falsely flagged?** **Yes**: the detector keys
-  on the helper, not intent; every benign use of a watched helper is flagged, and the hardening
-  rules add more false positives (`results/false-positives.md`, `results/d3-hardening.md`).
+  on the helper, not intent, so every benign use of a watched helper is flagged, and widening the
+  watchlist to V2 flags 61% of 85 benign tracers (`results/ebpfkit-tiers.md`, `benign/CASES.md`).
 - **Does combining/chaining helpers affect detection?** On the helper axis it does **not** help the
-  attacker hide (a chain of watched helpers is still caught), but *distributing* a chain so each
-  leg touches no watched helper **does** evade (`results/corpus-index.md`, `results/attack-surface.md`).
+  attacker hide (a chain of watched helpers is still caught, and a whole-object scan flags a chain
+  whenever any leg uses a watched helper), but a chain where no leg touches a watched helper **does**
+  evade (`results/corpus-index.md`, `results/attack-surface.md`).
 
-Delivered artifacts: the permitted-vs-watched capability map (`results/attack-surface.md`),
-per-sample caught/missed for every detector config (`results/full-corpus-scan.md`,
-`results/measurement-matrix.md`), the benign false-positive measurement
-(`results/false-positives.md`, `benign/D3-PROBES.md`), and the detector survey
+Delivered artifacts: the canonical per-attack table (`results/attack-labels.csv`), the four-watchlist
+coverage and false-positive measurement (`results/ebpfkit-tiers.md`), the attack-set definition
+(`results/deed-positive-corpus.md`), the capability map (`results/attack-surface.md`), the real
+rootkit baselines (`results/baseline-rootkits.md`), and the detector survey
 (`detectors/LANDSCAPE.md`). See **## Findings** (top) for the conclusions.
 
 ## Timeline
@@ -269,13 +302,15 @@ per-sample caught/missed for every detector config (`results/full-corpus-scan.md
 │   └── kill/               #   signal / disable a process
 │       #   each <subtype>/ holds base/ (caught control) + variants/ (the evasions) + result.md
 ├── benign/                 # Benign programs that legitimately use watched helpers (false-positive probes)
-├── results/                # Measured results + maps
+├── results/                # Measured results + maps (see results/README.md)
+│   ├── attack-labels.csv   #   the canonical per-attack verdict table (62 attacks)
+│   ├── ebpfkit-tiers.md    #   four-watchlist coverage + benign false-positive cost
+│   ├── deed-positive-corpus.md # how the 62 execution-verified attacks are defined
+│   ├── baseline-rootkits.md #  real rootkits as positive controls
 │   ├── corpus-index.md     #   every sample by goal → subtype → base/variants
-│   ├── full-corpus-scan.md #   D2 vs D3 coverage over all 49 samples
-│   ├── measurement-matrix.md #  benign-FP × malicious-FN grid, per-lever columns
-│   ├── d3-hardening.md     #   each detector rule's TP gain vs FP cost
 │   ├── attack-surface.md   #   the goal × building-block map
-│   └── technique-notes/    #   per-technique analyses (how each chain works)
+│   ├── technique-notes/    #   per-technique analyses (how each chain works)
+│   └── archive/            #   earlier snapshots, kept for provenance
 ├── rootkits/               # Known rootkits used as baselines (ebpfkit, TripleCross, ...)
 ├── isolated-vm/            # Gated load/run harness (bpftool / tracee / loadtime)
 ├── docs/                   # Report, methodology, notes

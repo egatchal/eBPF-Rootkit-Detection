@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Build baseline rootkit eBPF objects for STATIC/detector analysis (compile only; nothing is run).
 set +e
-REPO='/mnt/c/Users/Einar Gatchalian/eBPF-Rootkit-Detection'
+export MSYS_NO_PATHCONV=1
+# Repo root derived from this script's location, so it runs on any clone.
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO" || { echo "cannot cd to repo"; exit 1; }
 
 echo "=== [1/2] bad-bpf ==="

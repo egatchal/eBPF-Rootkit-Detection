@@ -77,10 +77,12 @@ and the 108-variant headline table above are unchanged; the figures use this exe
 | Tier | base | V1 | V2 | V3 |
 |------|:----:|:--:|:--:|:--:|
 | caught (of 62) | 9 | 17 | 34 | 39 |
-| % | 15% | 28% | 57% | 65% |
+| % | 15% | 27% | 55% | 63% |
 
-Runtime over the same 62: **load-time 8, bpftool 7** (the 10 new deeds use net #9/#11/#26 or signal
-#109/#117, not the #36/#58 axis, so both miss them).
+Runtime over the same 62: **load-time 9, bpftool 9**. Both enumerate every program in each loaded
+object (the whole-object fix: an earlier version scored only the first program and undercounted at
+8 and 7), so each catches the same 9 as base. The widening beyond base is a property of the external
+list, not of what loads, so neither runtime point reaches past base on this attack set.
 
 **Benign FP, ebpfkit over all 85 (tracing + network), UNCHANGED by the deed restriction:**
 
@@ -112,14 +114,15 @@ of any deed, so this is identical to the loadable-set measurement.)
 | Semantic-gap (R2) | 0 | 5 | 5 |
 | Mixed | 0 | 5 | 5 |
 
-The 23 V3-survivors = 12 structural floor (R2 5 + R3 2 + mixed 5, unreachable by any width) + 11 R1
-substitution (an unwatched sibling / output id / program type a wider list could chase, incl. ~2
-kfunc-by-name ebpfkit cannot name). **Fragmentation is mostly detected** (5 of 7): scored at the
+The 23 V3-survivors = 12 never caught by any watchlist (semantic-gap 5 + fragmentation 2 + mixed 5,
+unreachable by any width) + 11 substitution (an unwatched sibling / output id / program type a wider
+list could chase, incl. about 2 kfunc-by-name ebpfkit cannot name). **Fragmentation is mostly
+detected** (5 of 7): scored at the
 attack level, a chain is caught whenever any leg uses a watched helper.
 
 ## Reconciliation with prior tables
 
-Consistent with `d3-hardening.md` (V2 ≈ `D3_OUTPUT ∪ D3_KREAD ∪ D4_NET` FP cost) and the on-axis-D /
+Consistent with `archive/d3-hardening.md` (V2 ≈ `D3_OUTPUT ∪ D3_KREAD ∪ D4_NET` FP cost) and the on-axis-D /
 off-axis-E spine. V1 ≈ `static-scan` D2 core; base ≈ `ebpfkit-monitor` D0. Benign V2 rose vs the
 pre-fix count (39→44) because newly-visible benign `seq`/`iter` tools now flag on output channels,
 an honest increase, not a regression.

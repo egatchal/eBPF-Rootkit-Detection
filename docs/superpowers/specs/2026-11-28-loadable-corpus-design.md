@@ -168,7 +168,7 @@ Per sample × detector, the verdict table gains runtime columns:
 |---|---|---|---|---|---|---|
 | (82 rows) | re-measured | re-measured | re-measured | load+attach+helper visible | deed tripped signature? | helper ids seen |
 
-Recorded in a new `results/runtime-corpus.md` (plus reconciliation notes where the static
+Recorded in a new `results/archive/runtime-corpus.md` (plus reconciliation notes where the static
 re-measure changed a verdict). A sample that cannot load on the guest (e.g. BPF-LSM missing)
 is `error` with reason, itself a finding.
 

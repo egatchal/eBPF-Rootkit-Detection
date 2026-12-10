@@ -1,0 +1,33 @@
+# Caught vs uncaught per evasion class, per detector, on the 62 execution-verified
+# attack-level set (results/deed-positive-corpus.md, results/ebpfkit-tiers-persample.tsv,
+# results/runtime-corpus.tsv). Fragmentation is scored at the attack level (a chain is
+# caught if any leg calls a watched helper); substitution = detector total - fragmentation,
+# since semantic-gap and mixed are caught by no detector at any width. Column totals
+# reconcile with the per-detector coverage (base 9 / V1 17 / V2 34 / V3 39, load-time 9,
+# bpftool-based 9; in-kernel checks inspect every program of the object, so they match base).
+# family: static = ebpfkit-monitor widths; runtime = in-kernel vantages.
+detector,family,evasion_class,caught,total
+ebpfkit-monitor base,static,Substitution,7,45
+ebpfkit-monitor base,static,Fragmentation,2,7
+ebpfkit-monitor base,static,Semantic-gap,0,5
+ebpfkit-monitor base,static,Mixed,0,5
+ebpfkit-monitor V1,static,Substitution,14,45
+ebpfkit-monitor V1,static,Fragmentation,3,7
+ebpfkit-monitor V1,static,Semantic-gap,0,5
+ebpfkit-monitor V1,static,Mixed,0,5
+ebpfkit-monitor V2,static,Substitution,29,45
+ebpfkit-monitor V2,static,Fragmentation,5,7
+ebpfkit-monitor V2,static,Semantic-gap,0,5
+ebpfkit-monitor V2,static,Mixed,0,5
+ebpfkit-monitor V3,static,Substitution,34,45
+ebpfkit-monitor V3,static,Fragmentation,5,7
+ebpfkit-monitor V3,static,Semantic-gap,0,5
+ebpfkit-monitor V3,static,Mixed,0,5
+load-time,runtime,Substitution,7,45
+load-time,runtime,Fragmentation,2,7
+load-time,runtime,Semantic-gap,0,5
+load-time,runtime,Mixed,0,5
+bpftool-based,runtime,Substitution,7,45
+bpftool-based,runtime,Fragmentation,2,7
+bpftool-based,runtime,Semantic-gap,0,5
+bpftool-based,runtime,Mixed,0,5

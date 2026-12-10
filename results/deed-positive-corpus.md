@@ -17,7 +17,7 @@ Result: **62 attack-units**, of which ebpfkit V3 (the widest external list) dete
 
 ## 1. Execution-verified restriction
 
-`results/runtime-corpus.md` records a `deed` verdict per original sample; every program that loads
+`archive/runtime-corpus.md` records a `deed` verdict per original sample; every program that loads
 is `VERIFIED` there. The 2026-12-04 expansion (network packet-tamper + kill/channel variants)
 was **never deed-verified**: it was only load-tested. We closed that gap on **2026-12-08**:
 
@@ -117,18 +117,19 @@ ebpfkit V3 detects **39**, **23 evade**. The 23 survivors by evasion-taxonomy ro
 | **mixed** | 5 | full_offaxis_chain, intra_object_split, loop_cb_typed_read, mixed_sub_frag (R1+R3), mixed_sub_semgap (R1+R2) |
 
 (`xdp_adjust_tail` is execution-verified but **detected** at V2 via the unwatched-then-watched helper #65, so it
-is an R1 substitution catch, not a survivor.) The **structural floor = R2 + R3 + mixed = 12** attacks that *no* helper-list width can reach (no
-watched call, no per-program signal, `tc_drop_censor`'s drop is a return code, not a call). The other 11 survivors are R1 substitution, an unwatched
+is an R1 substitution catch, not a survivor.) The **12 attacks no watchlist width can reach**
+(semantic-gap R2 5 + fragmentation R3 2 + mixed 5) have no watched call and no per-program signal
+(`tc_drop_censor`'s drop is a return code, not a call). The other 11 survivors are R1 substitution, an unwatched
 sibling / output id / program type / packet helper a still-wider list could in principle chase (including ~2
 kfunc-by-name programs ebpfkit cannot name). Detected fragmentation (deny, falsify, tailcall, relay,
 frag) sits in the substitution/detected column.
 
 ## 4. Figure numbers (of 62 malicious / 85 benign)
 
-- Coverage: ebpfkit base **9** · V1 **17** · V2 **34** · V3 **39** · load-time **8** · bpftool **7**.
-- Trade-off: evasion detected 15 → 28 → 57 → 65% · benign FP 0 → 6 → 61 → 61%.
+- Coverage: ebpfkit base **9** · V1 **17** · V2 **34** · V3 **39** · load-time **9** · bpftool **9**.
+- Trade-off: evasion detected 15 → 27 → 55 → 63% · benign FP 0 → 6 → 61 → 61%.
 - Capability (detected / evades): read 16/17 · forge 12/1 · write 3/1 · kill 4/0 · network 4/4.
-- Floor: missed 53 / 45 / 28 / 23; structural floor **12** flat; substitution missed 41 / 33 / 16 / 11.
+- Never caught by any watchlist: **12** flat; missed per watchlist 53 / 45 / 28 / 23; substitution missed 41 / 33 / 16 / 11.
 - Technique (detected / evades): substitution 34/11 · fragmentation 5/2 · semantic-gap 0/5 · mixed 0/5.
 
 Benign FP is unchanged by the deed restriction, `ebpfkit-monitor` static-scans every benign tool

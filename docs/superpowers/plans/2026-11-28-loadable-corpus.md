@@ -232,9 +232,9 @@ Same shape as Task 4 for:
 
 **Files:**
 - Create: `isolated-vm/runtime-matrix.sh` (batch runner)
-- Create: `results/runtime-corpus.md` (the matrix, generated)
+- Create: `results/archive/runtime-corpus.md` (the matrix, generated)
 - Modify: `isolated-vm/guest/detect-tracee.sh` (add trigger+verify phase after load, before teardown)
-- Modify: `isolated-vm/README.md`, `results/corpus-index.md`, `results/cross-detector.md` (reconcile)
+- Modify: `isolated-vm/README.md`, `results/corpus-index.md`, `results/archive/cross-detector.md` (reconcile)
 - Test: matrix run over a small pilot set, then full run
 
 **Interfaces:**
@@ -242,20 +242,20 @@ Same shape as Task 4 for:
 - Per-sample verdict record (TSV/MD): `sample \t detector \t verdict(caught|missed|error) \t detail`.
 - Multi-leg: bpftool/loadtime per-leg rows; tracee per-family rows (combined manifests).
 - Batching: bpftool/loadtime may batch **different-hook** samples across boots; tracee always one boot per sample-or-family (baseline is per-run).
-- Produces: `results/runtime-corpus.md` generated from the TSV with per-detector coverage counts and a findings section (tracee uniformly-missed expected, kfunc loadtime-blindness, lsm_deny config row, probe_wall wall proof).
+- Produces: `results/archive/runtime-corpus.md` generated from the TSV with per-detector coverage counts and a findings section (tracee uniformly-missed expected, kfunc loadtime-blindness, lsm_deny config row, probe_wall wall proof).
 
 - [ ] **Step 1: Extend `detect-tracee.sh`**: after `LOADED`, run the manifest trigger + verify (deed happens inside the capture window), then teardown; verdict lines unchanged in format.
 - [ ] **Step 2: Write `runtime-matrix.sh`**: per Interfaces; a pilot mode `--sample` for one-off runs; reuses `test.sh` verdict parsing (flagged-helper regex from `test.sh:51`).
 - [ ] **Step 3: Pilot run**: one sample per family through all three detectors; expect three `DEED_VERIFIED`-backed verdict rows written.
 - [ ] **Step 4: Full run**: all 82 (+ family runs); this is the long step (batch bpftool/loadtime, per-boot tracee; expect hours; run in background, `run_in_background`).
-- [ ] **Step 5: Generate `results/runtime-corpus.md`**: coverage table, the D2/D3/monitor/static columns reconciled with the committed tables, findings.
+- [ ] **Step 5: Generate `results/archive/runtime-corpus.md`**: coverage table, the D2/D3/monitor/static columns reconciled with the committed tables, findings.
 - [ ] **Step 6: Commit**: `feat: runtime detector matrix + results (full benchmark, loadable)`.
 
 ### Task 12: Documentation reconciliation
 
 **Files:**
 - Modify: `isolated-vm/README.md` (new modes: `--deed-smoke`, `runtime-matrix.sh`, kernel-config axis, deed-driver/manifest docs)
-- Modify: `results/corpus-index.md` (runtime columns pointer), `results/cross-detector.md` (the "runtime ⊘" row flips to measured columns), `results/full-corpus-scan.md` (re-measured note)
+- Modify: `results/corpus-index.md` (runtime columns pointer), `results/archive/cross-detector.md` (the "runtime ⊘" row flips to measured columns), `results/archive/full-corpus-scan.md` (re-measured note)
 - Modify: `variants/README.md` (samples are now loadable; offsets no longer elided; verdict comparability note)
 
 - [ ] **Step 1: Update the four docs** per above; cross-link `runtime-corpus.md`.

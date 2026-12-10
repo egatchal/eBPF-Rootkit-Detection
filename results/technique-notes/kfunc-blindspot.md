@@ -4,7 +4,7 @@
 
 The 0/3 evasion results show the detector is robust *within the classic helper set*. This
 experiment tests the frontier that the helper-enumeration flagged (see
-`../../results/evasion-matrix.md`, Scope & limits): **kfuncs**, which are not helpers and are
+`../../../archive/evasion-matrix.md`, Scope & limits): **kfuncs**, which are not helpers and are
 not matched by the detector's helper-ID scan.
 
 ## What was tested

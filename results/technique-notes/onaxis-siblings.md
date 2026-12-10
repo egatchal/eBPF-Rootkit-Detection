@@ -38,7 +38,7 @@ helper, walks past the widened rule.
   escape hatch (a normal map) is always there.
 - **Contrast, the off-axis rules have no sibling-slide.** `fmod_ret` and the write/acquire kfuncs
   aren't one of many interchangeable helpers reaching the effect, so `prog-type` and `kfunc-cap`
-  genuinely close their hole (see `../../results/d3-hardening.md`). That asymmetry, on-axis
+  genuinely close their hole (see `../../../archive/d3-hardening.md`). That asymmetry, on-axis
   siblings endlessly, off-axis not, is the measured core of why on-axis is a losing arms race and
   off-axis is the structural win.
 

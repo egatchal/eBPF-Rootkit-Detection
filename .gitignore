@@ -10,6 +10,10 @@ vmlinux.h
 # eBPF / BPF CO-RE skeletons
 *.skel.h
 
+# Python caches
+__pycache__/
+*.pyc
+
 # Editors / OS
 .vscode/
 .idea/
@@ -37,3 +41,21 @@ rootkits/ebpfkit/
 docs/paper-outline.md
 docs/*.tex
 *.tex
+
+# Paper build (kept local; the figures/ and results/ in-repo are the artifact)
+main.bib
+main.pdf
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Reference/source PDFs and the compiled paper: local only, bucketed, never tracked.
+# Tracked figure result PDFs under figures/out/ are unaffected (not at repo root).
+/*.pdf
+reference-pdfs/
+
+# scratch
+tmp/

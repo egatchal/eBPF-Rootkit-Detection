@@ -4,7 +4,7 @@ Grouped by what each body of work contributes to this project: the threat we mod
 rootkits), the detection method we measure against (static helper-ID scanning), the defenses we
 point toward (behavioral/runtime), the static analysis that checks safety but not intent, and the
 evasion theory our taxonomy descends from. Cross-ref `detectors/LANDSCAPE.md` for how each detector
-is used as an instrument, and `results/cross-detector.md` for the measurements.
+is used as an instrument, and `results/archive/cross-detector.md` for the measurements.
 
 ## eBPF rootkits (the threat modeled)
 

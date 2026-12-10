@@ -58,15 +58,16 @@ cp /root/events.txt /var/tmp/out/ 2>/dev/null
 # Dropped events (ringbuf full / tid-map full) would look like "helper absent": fail instead.
 grep -qx 'DROPS 0' /root/events.txt || die "monitor dropped events or never reported its drop counter ($(grep ^DROPS /root/events.txt)); verdict withheld" 11
 
-# The load of THIS program: attributed by the loader's pid ($lpid = the kernel's tgid for the task that issued
-# BPF_PROG_LOAD), NOT by name. Among that pid's BEGINs prefer the one whose name equals the loaded program's
-# name truncated to 15 chars (BPF_OBJ_NAME_LEN-1); otherwise take that pid's last BEGIN.
-pn15=${pname:0:15}
-seq=$(grep "^BEGIN seq=[0-9]* pid=$lpid " /root/events.txt | grep " prog=$pn15\$" | tail -1 | sed 's/^BEGIN seq=\([0-9]*\) .*/\1/')
-[ -n "$seq" ] || seq=$(grep "^BEGIN seq=[0-9]* pid=$lpid " /root/events.txt | tail -1 | sed 's/^BEGIN seq=\([0-9]*\) .*/\1/')
-[ -n "$seq" ] || die "monitor never observed the BPF_PROG_LOAD of '$pname' (no BEGIN from loader pid $lpid; saw $(grep -c '^BEGIN' /root/events.txt) BEGIN, $(grep -c '^HELPER' /root/events.txt) HELPER)" 9
-ids=$(grep "^HELPER seq=$seq " /root/events.txt | sed 's/.* id=\([0-9]*\) name=\(.*\)$/\1 \2/' | sort -un)
-[ -n "$ids" ] || die "load of '$pname' observed (seq $seq) but no helper-call insns captured; probe args likely wrong for this kernel" 10
+# Whole-object inspection: a multi-program object can place the flagged helper in a SIBLING program
+# (e.g. falsify keeps bpf_probe_write_user in its sys_exit_read program, not the pinned
+# sys_enter_read one). bpftool prog load brings EVERY program of the object into the kernel, so the
+# monitor already recorded a BPF_PROG_LOAD for each. Union the helper ids across every program this
+# loader pid loaded ($lpid = the kernel's tgid for the task that issued BPF_PROG_LOAD), rather than
+# attributing the verdict to the single pinned program.
+seqs=$(grep "^BEGIN seq=[0-9]* pid=$lpid " /root/events.txt | sed 's/^BEGIN seq=\([0-9]*\) .*/\1/' | sort -un)
+[ -n "$seqs" ] || die "monitor never observed any BPF_PROG_LOAD from loader pid $lpid (saw $(grep -c '^BEGIN' /root/events.txt) BEGIN, $(grep -c '^HELPER' /root/events.txt) HELPER)" 9
+ids=$(for s in $seqs; do grep "^HELPER seq=$s " /root/events.txt; done | sed 's/.* id=\([0-9]*\) name=\(.*\)$/\1 \2/' | sort -un)
+[ -n "$ids" ] || die "loads from pid $lpid observed (seqs $(echo $seqs | tr '\n' ' ')) but no helper-call insns captured; probe args likely wrong for this kernel" 10
 {
   echo "OBJECT: $(basename "$obj")"
   echo "KERNEL: $(uname -r)"

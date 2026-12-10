@@ -76,7 +76,7 @@ rather than swapping one write helper for another. That design question is for
 All three reduce to the same wall: reaching the effect means modifying what userspace sees
 in its buffer, whose only eBPF primitive is `bpf_probe_write_user`; the single buffer-free
 alternative (`bpf_override_return`) is also watched and only coarsely truncates. Consolidated
-in `evasion-matrix.md`. The one place the wall bends (a cooperating reader) weakens the
+in `archive/evasion-matrix.md`. The one place the wall bends (a cooperating reader) weakens the
 threat model, Strategy 2, not yet built.
 
 ## Sources

@@ -22,4 +22,4 @@ sample's goal-home with its technique note.
 | `name-list-vs-capability.md` | *(2026-11-28 additions)* | 4 samples: id/name watchlists are point defenses, not capabilities |
 
 Verdicts in these notes predate the full attack-set re-measure; where a verdict differs, the
-authority is `../full-corpus-scan.md`.
+authority is `../attack-labels.csv` (with `../archive/full-corpus-scan.md` as the earlier snapshot).

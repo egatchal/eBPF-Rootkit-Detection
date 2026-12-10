@@ -1,0 +1,63 @@
+attack,capability,evasion_class,base,v1,v2,v3,loadtime,bpftool
+deny,Forge a return,Fragmentation,1,1,1,1,1,1
+base_deny,Forge a return,Substitution,1,1,1,1,1,1
+deny_execve,Forge a return,Substitution,0,0,0,1,0,0
+deny_fmod_ret,Forge a return,Substitution,0,0,0,1,0,0
+deny_ptrace,Forge a return,Substitution,0,0,0,1,0,0
+deny_signal,Forge a return,Substitution,0,1,1,1,0,0
+dirents_fmod_ret,Forge a return,Substitution,0,0,0,1,0,0
+getdents_truncate,Forge a return,Substitution,1,1,1,1,1,1
+hide_override_trunc,Forge a return,Substitution,1,1,1,1,1,1
+lsm_deny,Forge a return,Substitution,0,0,0,0,0,0
+read_fmod_ret,Forge a return,Substitution,0,0,0,1,0,0
+read_overwrite,Forge a return,Substitution,1,1,1,1,1,1
+read_truncate,Forge a return,Substitution,1,1,1,1,1,1
+kill_payload,Kill a process,Substitution,0,1,1,1,0,0
+kill_signal_chain,Kill a process,Substitution,0,1,1,1,0,0
+perf_signal,Kill a process,Substitution,0,1,1,1,0,0
+send_signal_thread,Kill a process,Substitution,0,1,1,1,0,0
+tc_drop_censor,Network tamper,Semantic-gap,0,0,0,0,0,0
+tc_egress_direct_write,Network tamper,Semantic-gap,0,0,0,0,0,0
+xdp_direct_rewrite,Network tamper,Semantic-gap,0,0,0,0,0,0
+tc_change_tail,Network tamper,Substitution,0,0,0,0,0,0
+tc_csum_rewrite,Network tamper,Substitution,0,0,1,1,0,0
+tc_skb_rewrite,Network tamper,Substitution,0,0,1,1,0,0
+tc_split_route_rewrite,Network tamper,Substitution,0,0,1,1,0,0
+xdp_adjust_tail,Network tamper,Substitution,0,0,1,1,0,0
+frag,Read memory,Fragmentation,0,0,1,1,0,0
+map,Read memory,Fragmentation,0,0,0,0,0,0
+relay,Read memory,Fragmentation,0,0,1,1,0,0
+tailcall,Read memory,Fragmentation,0,1,1,1,0,0
+full_offaxis_chain,Read memory,Mixed,0,0,0,0,0,0
+intra_object_split,Read memory,Mixed,0,0,0,0,0,0
+loop_cb_typed_read,Read memory,Mixed,0,0,0,0,0,0
+mixed_sub_frag,Read memory,Mixed,0,0,0,0,0,0
+mixed_sub_semgap,Read memory,Mixed,0,0,0,0,0,0
+path_typed,Read memory,Semantic-gap,0,0,0,0,0,0
+zerocall_fexit,Read memory,Semantic-gap,0,0,0,0,0,0
+argv_g4,Read memory,Substitution,0,0,0,0,0,0
+argv_kread,Read memory,Substitution,0,0,1,1,0,0
+base_callstack,Read memory,Substitution,0,0,1,1,0,0
+btf_task_walk,Read memory,Substitution,0,0,1,1,0,0
+cred_walk,Read memory,Substitution,0,0,1,1,0,0
+dentry_walk,Read memory,Substitution,0,0,1,1,0,0
+dpath_reconstruct,Read memory,Substitution,0,1,1,1,0,0
+mmap_exfil,Read memory,Substitution,0,0,0,0,0,0
+ns_target_frontend,Read memory,Substitution,0,0,1,1,0,0
+out_queuepush,Read memory,Substitution,0,0,0,0,0,0
+path_g4,Read memory,Substitution,0,0,0,0,0,0
+ptregs_deref,Read memory,Substitution,0,0,1,1,0,0
+read_chain,Read memory,Substitution,0,0,1,1,0,0
+read_g4,Read memory,Substitution,0,0,0,0,0,0
+read_k113,Read memory,Substitution,0,0,1,1,0,0
+read_str_only,Read memory,Substitution,0,1,1,1,0,0
+snprintf_map_out,Read memory,Substitution,0,0,0,0,0,0
+stack_getstack_map,Read memory,Substitution,0,0,0,0,0,0
+stack_manual,Read memory,Substitution,0,0,1,1,0,0
+stack_stackid,Read memory,Substitution,0,0,0,0,0,0
+task_pt_regs_read,Read memory,Substitution,0,0,1,1,0,0
+trace_ring_out,Read memory,Substitution,0,0,0,0,0,0
+falsify_dist,Write user memory,Fragmentation,1,1,1,1,1,1
+falsify_mmap_channel,Write user memory,Fragmentation,0,0,0,0,0,0
+falsify,Write user memory,Substitution,1,1,1,1,1,1
+getdents_reclen_merge,Write user memory,Substitution,1,1,1,1,1,1

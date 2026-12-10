@@ -1,5 +1,11 @@
 # Attack-surface analysis, reaching a goal by combining building blocks
 
+> **Basis note.** This file maps how a goal is reached by combining building blocks, and it is
+> current in that role. The `D2`/`D3` coverage tags on individual blocks are the earlier static-scan
+> snapshot; roughly the old `D2` core maps to watchlist V1 and full `D3` to V2. For the authoritative
+> per-attack verdict use [`attack-labels.csv`](attack-labels.csv) and
+> [`ebpfkit-tiers.md`](ebpfkit-tiers.md). Files cited as `archive/...` live in [`archive/`](archive/).
+
 The goal is fixed (e.g. *recover user-origin data that transits a kernel structure*). Many
 **combinations** of building blocks reach it. A helper-ID detector watches a few specific blocks.
 This doc maps the surface and tags each block **covered / uncovered** (and, if covered, by which
@@ -80,5 +86,5 @@ attack surface; the detector covers the shaded blocks only.
 substitution alone (stage "read") keeps a goal reachable because the blocks are interchangeable and
 three are off the helper axis entirely; the other stages multiply the paths further. A point
 watchlist cannot cover a product space with off-axis exits, which is the structural result the
-measurement establishes. See `d3-hardening.md` (per-rule TP/FP), `results/technique-notes/onaxis-siblings.md` (the
-substitution measured), and `measurement-matrix.md` (the full grid).
+measurement establishes. See `archive/d3-hardening.md` (per-rule TP/FP), `results/technique-notes/onaxis-siblings.md` (the
+substitution measured), and `archive/measurement-matrix.md` (the full grid).

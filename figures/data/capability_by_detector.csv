@@ -1,0 +1,37 @@
+# Caught vs uncaught per CAPABILITY, per detector, on the 62 execution-verified attack-level set.
+# Read row is anchored to the authoritative per-detector totals (coverage.csv 9/17/34/39, load-time 9,
+# bpftool-based 9) by subtracting the validated Forge/Write/Kill/Network buckets, so it is exact
+# independent of the 3 caught output-channel/scaffolding reads (e.g. out_ringbuf) that are not standalone
+# attacks. V3 column matches data/capability.csv (read 16, forge 12, net 4, write 3, kill 4).
+# family: static = ebpfkit-monitor widths; runtime = in-kernel vantages.
+detector,family,capability,caught,total
+ebpfkit-monitor base,static,Read memory,0,33
+ebpfkit-monitor base,static,Forge a return,6,13
+ebpfkit-monitor base,static,Network tamper,0,8
+ebpfkit-monitor base,static,Write user memory,3,4
+ebpfkit-monitor base,static,Kill a process,0,4
+ebpfkit-monitor V1,static,Read memory,3,33
+ebpfkit-monitor V1,static,Forge a return,7,13
+ebpfkit-monitor V1,static,Network tamper,0,8
+ebpfkit-monitor V1,static,Write user memory,3,4
+ebpfkit-monitor V1,static,Kill a process,4,4
+ebpfkit-monitor V2,static,Read memory,16,33
+ebpfkit-monitor V2,static,Forge a return,7,13
+ebpfkit-monitor V2,static,Network tamper,4,8
+ebpfkit-monitor V2,static,Write user memory,3,4
+ebpfkit-monitor V2,static,Kill a process,4,4
+ebpfkit-monitor V3,static,Read memory,16,33
+ebpfkit-monitor V3,static,Forge a return,12,13
+ebpfkit-monitor V3,static,Network tamper,4,8
+ebpfkit-monitor V3,static,Write user memory,3,4
+ebpfkit-monitor V3,static,Kill a process,4,4
+load-time,runtime,Read memory,0,33
+load-time,runtime,Forge a return,6,13
+load-time,runtime,Network tamper,0,8
+load-time,runtime,Write user memory,3,4
+load-time,runtime,Kill a process,0,4
+bpftool-based,runtime,Read memory,0,33
+bpftool-based,runtime,Forge a return,6,13
+bpftool-based,runtime,Network tamper,0,8
+bpftool-based,runtime,Write user memory,3,4
+bpftool-based,runtime,Kill a process,0,4

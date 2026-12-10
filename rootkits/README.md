@@ -22,27 +22,24 @@ samples confirms each detector flags them before we attempt any evasion.
 ### Reproduce the sample + scan (no rootkit is run)
 
 ebpfkit ships its *compiled* eBPF bytecode gzip-embedded in `pkg/assets/probe.go`
-(go-bindata of `bootstrap.o` + `main.o`). We extract those objects by decompressing that
-data in an **isolated** Go module, so none of the rootkit's own code is compiled or run.
+(go-bindata of `bootstrap.o` + `main.o`), not as loose `.o` files. To reproduce the
+baseline, decode those objects and scan them. No ebpfkit code is compiled or run.
 
 ```sh
-# 1. Clone the rootkit source (into this directory)
-git clone --depth 1 https://github.com/Gui774ume/ebpfkit.git rootkits/ebpfkit
+# 1. Clone the rootkit source
+git clone --depth 1 https://github.com/Gui774ume/ebpfkit.git /tmp/ebpfkit
 
-# 2. Extract the embedded eBPF objects into rootkits/ebpfkit/extracted/
-#    (uses the isolated extractor module kept under tools/extract-assets/)
-#    See tools/extract-assets/README.md for the one-liner; it copies the repo's
-#    pkg/assets/probe.go into a throwaway `package main` and calls Asset("/main.o").
+# 2. Decode the embedded objects out of pkg/assets/probe.go with any go-bindata
+#    tool. The data is gzip'd under the _bindata keys "/main.o" and "/bootstrap.o".
+#    Drop the decoded main.o into mal/ebpfkit/ (gitignored, the standard drop-in):
+mkdir -p mal/ebpfkit && cp /path/to/decoded/main.o mal/ebpfkit/main.o
 
-# 3. Scan with the detector (image built per ../detectors/ENVIRONMENT.md)
-docker run --rm -v "$PWD/rootkits/ebpfkit/extracted:/samples:ro" \
-  ebpfkit-monitor report --asset /samples/main.o
-docker run --rm -v "$PWD/rootkits/ebpfkit/extracted:/samples:ro" \
-  ebpfkit-monitor prog   --asset /samples/main.o --helper BpfProbeWriteUser
+# 3. Scan it at the four watchlists:
+./reproduce.sh ebpfkit-baseline
 ```
 
-The two objects we get: `main.o` (~2.3 MB, the bulk of the rootkit) and
-`bootstrap.o` (~628 KB, the loader stub).
+`main.o` (~2.3 MB) is the bulk of the rootkit and `bootstrap.o` (~628 KB) is the loader
+stub. The detector flags `main.o` at `base` via `BpfProbeWriteUser` and `BpfOverrideReturn`.
 
 ## bad-bpf, static baseline done
 

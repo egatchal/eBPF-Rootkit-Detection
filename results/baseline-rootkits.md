@@ -67,7 +67,7 @@ two in-kernel helper-ID inspectors (load-time, post-load, not static-scan, and n
 
 Real rootkits evade the in-kernel inspectors on the same off-`#36`/`#58` axis: `bpfdos` (`#109`) and
 `writeblocker` (`fmod_ret`) are missed by both; `pidhide` is caught by loadtime but missed by bpftool
-(the per-program blind spot documented in `runtime-corpus.md`). TripleCross and `textreplace` are
+(the per-program blind spot documented in `archive/runtime-corpus.md`). TripleCross and `textreplace` are
 kernel/verifier load walls on 6.8 (a finding, those components don't run, not a detection). Note
 TripleCross's own loader attaches each program separately; the generic all-or-nothing harness cannot,
 so its live verdict is *not-loaded* regardless of the XDP, and its detectable hook class is evidenced

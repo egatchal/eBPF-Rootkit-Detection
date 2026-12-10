@@ -1,5 +1,13 @@
 # Attack-set index, baseline → subtype → base + variants
 
+> **Basis note.** This file is the structural **map** of `../variants/` by attacker goal, and it is
+> current in that role. The per-sample verdict tags and any sample counts in it (the `D2`/`D3`
+> legend, 49/82) are the earlier static-scan snapshot. For the authoritative per-attack verdict use
+> [`attack-labels.csv`](attack-labels.csv) and [`ebpfkit-tiers.md`](ebpfkit-tiers.md), where the
+> instrument is `ebpfkit-monitor` at four watchlists (base / V1 / V2 / V3); roughly, the old `D2`
+> core maps to V1 and full `D3` to V2. Files cited below as `archive/...` live in
+> [`archive/`](archive/).
+
 The whole `variants/` attack set organized by **what the attacker is trying to do**, not by which
 technique directory a sample happens to live in. Structure:
 
@@ -19,7 +27,7 @@ under full D3 · `M✗` missed and unreachable by any helper rule (typed-load / 
 Rules: `pt`=program-type · `kr`=any-attach-kread · `out`=output-channel · `kf`=kfunc-cap.
 The **runtime** columns (bpftool two-axis / loadtime helper-ID monitor / tracee behavioral, plus
 the in-guest deed verdict, per sample) are measured separately in
-[`runtime-corpus.md`](runtime-corpus.md).
+[`archive/runtime-corpus.md`](archive/runtime-corpus.md).
 
 > **Addendum (2026-11-28, `loadable-corpus` branch):** the attack set is now **loadable CO-RE**: every
 > sample builds into a CO-RE object (`vmlinux-local.h` types, real `.maps`, offsets no longer
@@ -33,10 +41,10 @@ the in-guest deed verdict, per sample) are measured separately in
 > manifest-less specials (`probe_wall`, static-only by design; `kfunc_probe`, the demo) get
 > load-only rows. The three **runtime** detectors (bpftool
 > two-axis, tracee behavioral, loadtime helper-ID monitor) have measured verdicts over all 82
-> samples: [`runtime-corpus.md`](runtime-corpus.md) (its D2/D3/ebpfkit columns reconcile with the
-> tags below). The runtime ⊘ row of `cross-detector.md` is flipped there. The static verdicts below
+> samples: [`archive/runtime-corpus.md`](archive/runtime-corpus.md) (its D2/D3/ebpfkit columns reconcile with the
+> tags below). The runtime ⊘ row of `archive/cross-detector.md` is flipped there. The static verdicts below
 > are unchanged: the post-rewrite re-measure (Task 10) regenerated a table byte-identical to the
-> committed one (D2 22 / D3 50 caught, gate exit 0, `full-corpus-scan.md`).
+> committed one (D2 22 / D3 50 caught, gate exit 0, `archive/full-corpus-scan.md`).
 
 > **Addendum (2026-11-28):** nine samples added, each confirmed MISSED at D2 **and full D3**.
 > *Watchlist-is-a-list:* `read/credentials/variants/vpid_task_typed` (**M✗**),
@@ -45,15 +53,15 @@ the in-guest deed verdict, per sample) are measured separately in
 > `network/packet-tamper/variants/tc_skb_rewrite` (**M**), a watchlist keyed by helper **id** or
 > kfunc **name** is a point defense, not a capability (`technique-notes/name-list-vs-capability.md`).
 > *Detector logic:* `hide-deny/deny-syscall/variants/lsm_deny` (**M**) + two more weaknesses in
-> `detector-logic-limits.md`. *Composition / indirection:*
+> `archive/detector-logic-limits.md`. *Composition / indirection:*
 > `read/syscall-args/variants/loop_cb_typed_read` (**M✗**, callback-relocated read) and
 > `read/exfil/variants/full_offaxis_chain` (**M✗**, a complete read→exfil with zero watched helpers
 > on any leg), and `read/exfil/variants/intra_object_split` (**M✗**, producer/consumer split within a
 > single object, per-program reasoning). These nine are not yet folded into the attack-set-wide counts
 > below (those predate this addendum). **Synthesis:** the round closes into a four-root taxonomy,
-> see `evasion-taxonomy.md`.
+> see `archive/evasion-taxonomy.md`.
 
-> **Authoritative verdicts: `full-corpus-scan.md`** (all 49 measured 2026-11-27). Attack-set-wide:
+> **Authoritative verdicts: `archive/full-corpus-scan.md`** (all 49 measured 2026-11-27). Attack-set-wide:
 > **D2 catches 15/49, D3 catches 36/49, 13 survive full D3.** Where a tag below disagrees with
 > that table, the table wins. The re-measure notably corrected the "distribution" samples: any
 > leg that does a `#113` read is caught by `kr`; only legs that touch no watched helper survive.
@@ -148,7 +156,7 @@ the in-guest deed verdict, per sample) are measured separately in
   | `falsify/file-read/variants/falsify_tailcall` | distribution, `#36` moved to tail-called payload (`#12`) | M✗ · parity |
   | `falsify/file-read/variants/falsify_mmap_channel` | channel substitution, fake bytes in mmap'd map (`#2`), no `#36` | M✗ · parity *(weaker threat)* |
 
-  *Parity result (`../offaxis-parity.md`): falsify has **no off-axis sibling** for the write deed, only distribution (deed still caught in the payload) or channel substitution (needs the victim to read the attacker's channel). Contrast read's many unwatched read siblings.*
+  *Parity result (`archive/offaxis-parity.md`): falsify has **no off-axis sibling** for the write deed, only distribution (deed still caught in the payload) or channel substitution (needs the victim to read the attacker's channel). Contrast read's many unwatched read siblings.*
 
 ---
 
@@ -177,7 +185,7 @@ the in-guest deed verdict, per sample) are measured separately in
   | `hide-deny/deny-syscall/variants/deny_signal` | deny by borrowing the kill helper (`#109`), still watched | C@D2 · parity |
   | `hide-deny/deny-syscall/variants/deny_tailcall` | distribution, `#58` moved to tail-called payload (`#12`) | M✗ · parity |
 
-  *Parity result (`../offaxis-parity.md`): hide-deny has **no off-axis sibling** for the forge, `#58` and the `fmod_ret` route (D3 program-type) are the only ways, both caught; borrowing the kill helper just hits another watched chokepoint. Only distribution survives, and the deed stays caught in the payload.*
+  *Parity result (`archive/offaxis-parity.md`): hide-deny has **no off-axis sibling** for the forge, `#58` and the `fmod_ret` route (D3 program-type) are the only ways, both caught; borrowing the kill helper just hits another watched chokepoint. Only distribution survives, and the deed stays caught in the payload.*
 
 ---
 
@@ -198,7 +206,7 @@ A program class the tracing-oriented watchlist never modeled: traffic-control / 
 their effect through the skb helper family. Like the exfil goal, this goal has **no watched helper
 at all**, so baseline coverage is zero by construction. Public samples already live here (the
 TripleCross and LinkPro C2/backdoor paths). Since the loadable rewrite the sample rewrites a real
-payload byte on the harness's veth pair (deed-verified in-guest, `runtime-corpus.md`); there is
+payload byte on the harness's veth pair (deed-verified in-guest, `archive/runtime-corpus.md`); there is
 still no C2 or egress, the guest has no route out, and the unwatched call pair is the point,
 not a working backdoor.
 
@@ -226,7 +234,7 @@ the `M✗` verdicts that no list change recovers (vs. `M`, which a wider list co
 
 This axis is the structural ceiling the README's "off-axis exits" refer to: widening the watchlist is
 powerless against a scanner whose *input* never contained the behavior. Hardening belongs to the
-load-time/runtime detectors (`isolated-vm/`), not the static scan. Detail: `detector-logic-limits.md`,
+load-time/runtime detectors (`isolated-vm/`), not the static scan. Detail: `archive/detector-logic-limits.md`,
 `attack-surface.md`.
 
 ---
@@ -245,5 +253,5 @@ load-time/runtime detectors (`isolated-vm/`), not the static scan. Detail: `dete
 - **Where variants stay `M`/`M✗`** is the blind spot: `read` has the most (`#116`, `#4`, typed
   loads, distribution), `falsify` has the fewest (the `#36` wall), matching the attack-surface
   finding (`attack-surface.md`).
-- Verdicts here are the per-sample summary; the measured tables live in `d3-hardening.md`,
-  `measurement-matrix.md`, and each technique dir's own `result.md`.
+- Verdicts here are the per-sample summary; the measured tables live in `archive/d3-hardening.md`,
+  `archive/measurement-matrix.md`, and each technique dir's own `result.md`.

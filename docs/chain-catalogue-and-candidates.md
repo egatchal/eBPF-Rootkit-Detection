@@ -39,7 +39,7 @@ primitive, `bpf_probe_write_user` (#36). Every falsification/write behavior redu
 
 **Finding:** 0/3 write-behaviors evade as a pure-eBPF attack on an untouched victim; all hit
 the `#36`/`#58` chokepoint. This is the honest *limit* of the evasion claim. (See
-`results/evasion-matrix.md`.)
+`results/archive/evasion-matrix.md`.)
 
 ### Axis 1, program type (the effect lives in the attach type, not a helper)
 
@@ -166,7 +166,7 @@ flat-static detection, and each new rule is another data point for it.
   grouping is a start) to show whether the catalogue *spans* the detection-axis space or has
   redundancy. Gaps in the matrix are where a genuinely new *axis* (not a new target) would be
   worth a sample, purely to motivate a detector rule.
-- **False-positive accounting.** Extend `results/false-positives.md`: for each candidate rule
+- **False-positive accounting.** Extend `results/archive/false-positives.md`: for each candidate rule
   above, the TP gained vs. FP incurred, tied to the ControlPlane / Linux Foundation *eBPF
   Security Threat Model* helper set as the authoritative baseline.
 - **Baseline mapping.** Finish mapping the public rootkits already referenced (ebpfkit,
@@ -214,6 +214,6 @@ use no `#113`, and `write_dynptr_falsify` reaches a write with no `#36`). See
 - Per-behavior detail: `variants/<behavior>/result.md` (esp. `results/technique-notes/read-chain-blindspot.md`,
   `results/technique-notes/read-composition-chains.md`, and `results/technique-notes/deep-read-chains.md`).
 - Detector: `detectors/static-helper-scan/scan.sh` and its `DETECTION-NOTES.md`.
-- Measurements: `results/evasion-matrix.md`, `results/false-positives.md`,
+- Measurements: `results/archive/evasion-matrix.md`, `results/archive/false-positives.md`,
   `results/helper-table.md`.
 - Real-world anchor: `docs/linkpro.md`.

@@ -11,7 +11,7 @@ config, etc.).
 | `kprobe/fa_override_content_user` | `bpf_probe_write_user` (`BpfProbeWriteUser`) | overwrites the userspace buffer the victim passed to `read()` with falsified bytes |
 | `kretprobe/__x64_sys_read` | `bpf_probe_write_user` + `bpf_override_return` | same, applied at read return / adjusts the return value |
 
-Baseline evidence: `../../results/baseline-ebpfkit.md`, `main.o` has **11** programs
+Baseline evidence: `../../../archive/baseline-ebpfkit.md`, `main.o` has **11** programs
 using `BpfProbeWriteUser`; the detector (`ebpfkit-monitor` static mode) **catches** it by
 the presence of that helper call.
 

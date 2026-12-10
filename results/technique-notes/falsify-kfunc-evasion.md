@@ -11,7 +11,7 @@ Two distinct ideas:
 - **Idea A, kfunc as the write primitive** (replace `bpf_probe_write_user`): **No.** kfuncs
   hit the same wall, the verifier gates every memory-writing kfunc to trusted/typed
   pointers, and no kfunc exposes an arbitrary user-memory write. (Consistent with
-  `../../../results/evasion-matrix.md` Scope & limits and `strategy1-wall/`.)
+  `../../../../archive/evasion-matrix.md` Scope & limits and `strategy1-wall/`.)
 - **Idea B, kfunc as parser-poison** (hide the real write): **Yes, against this detector.**
   Keep `bpf_probe_write_user` doing the work; add a throwaway kfunc so the detector's
   parser crashes and never sees the flagged helper.

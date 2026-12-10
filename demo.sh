@@ -78,7 +78,7 @@ done
 
 echo
 echo "Baseline (ebpfkit, the real rootkit): CAUGHT via BpfProbeWriteUser + BpfOverrideReturn."
-echo "  -> see results/baseline-ebpfkit.md"
+echo "  -> see results/archive/baseline-ebpfkit.md (or run ./reproduce.sh ebpfkit-baseline)"
 echo
 echo "All benign cases above are legitimate uses of a flagged helper, yet the static"
 echo "detector flags them — it keys on the helper, not intent. Per-case detail:"

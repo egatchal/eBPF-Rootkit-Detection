@@ -43,5 +43,5 @@ Three of the four survive full D3 only because a list is finite; one (`vpid_task
 because its read has no call to list at all. The consistent lesson matches the README's
 on-axis / off-axis split: on-axis entries can always be added at rising false-positive cost, and
 off-axis forms (typed loads, a different program class) are unreachable by any watchlist. Cross-ref:
-`../attack-surface.md`, `../full-corpus-scan.md`, `read-chain-blindspot.md`, `kfunc-blindspot.md`,
+`../attack-surface.md`, `../archive/full-corpus-scan.md`, `read-chain-blindspot.md`, `kfunc-blindspot.md`,
 `onaxis-siblings.md`.
